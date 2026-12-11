@@ -625,6 +625,11 @@ export interface PopupCard {
   action_url?: string;
   action_text?: string;
   placement_type: 'POPUP' | 'BANNER';
+  display_mode: 'STANDARD' | 'CREATIVE';
+  show_badge: boolean;
+  show_description: boolean;
+  cta_style: 'BUTTON' | 'LINK' | 'NONE';
+  overlay: 'NONE' | 'SOFT' | 'STRONG';
   impressions_count: number;
   clicks_count: number;
   order: number;

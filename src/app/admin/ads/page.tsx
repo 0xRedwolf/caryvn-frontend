@@ -4,6 +4,9 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi, PopupCard, Announcement } from '@/lib/api';
+import CustomSelect from '@/components/CustomSelect';
+import PromoBannerCard from '@/components/PromoBannerCard';
+import ScaledStage from '@/components/ScaledStage';
 
 const ANNOUNCEMENT_COLORS: {
   id: 'emerald' | 'primary' | 'amber' | 'purple' | 'rose';
@@ -28,6 +31,16 @@ function getDotColor(color: string) {
     default: return 'bg-primary';
   }
 }
+
+/** Soft copy budgets for the in-feed banner: it is one line tall at any width. */
+const BANNER_HEADLINE_MAX = 48;
+const BANNER_DESCRIPTION_MAX = 90;
+
+/**
+ * Real rendered width of the banner card, measured from the dashboard shell:
+ * lg viewport → max-w-4xl minus p-8, phone viewport → p-4.
+ */
+const PREVIEW_WIDTHS = { DESKTOP: 832, MOBILE: 360 } as const;
 
 function AdminTickerPreview({ announcements }: { announcements: Announcement[] }) {
   const activeAnnouncements = announcements.filter((a) => a.is_active);
@@ -194,11 +207,18 @@ export default function AdminAdsPage() {
   const [actionUrl, setActionUrl] = useState('');
   const [actionText, setActionText] = useState('Learn More');
   const [placementType, setPlacementType] = useState<'POPUP' | 'BANNER'>('POPUP');
+  const [displayMode, setDisplayMode] = useState<'STANDARD' | 'CREATIVE'>('STANDARD');
+  const [showBadge, setShowBadge] = useState(true);
+  const [showDescription, setShowDescription] = useState(true);
+  const [ctaStyle, setCtaStyle] = useState<'BUTTON' | 'LINK' | 'NONE'>('BUTTON');
+  const [overlay, setOverlay] = useState<'NONE' | 'SOFT' | 'STRONG'>('NONE');
   const [order, setOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
 
   // Preview Mode inside Modal
   const [previewTab, setPreviewTab] = useState<'POPUP' | 'BANNER'>('POPUP');
+  const [previewDevice, setPreviewDevice] = useState<'DESKTOP' | 'MOBILE'>('DESKTOP');
+  const [previewScale, setPreviewScale] = useState(1);
 
   const loadPopups = async () => {
     if (!token) return;
@@ -274,6 +294,11 @@ export default function AdminAdsPage() {
     setActionUrl('');
     setActionText('Learn More');
     setPlacementType('POPUP');
+    setDisplayMode('STANDARD');
+    setShowBadge(true);
+    setShowDescription(true);
+    setCtaStyle('BUTTON');
+    setOverlay('NONE');
     setPreviewTab('POPUP');
     setOrder(0);
     setIsActive(true);
@@ -289,6 +314,11 @@ export default function AdminAdsPage() {
     setActionUrl(card.action_url || '');
     setActionText(card.action_text || 'Learn More');
     setPlacementType(card.placement_type || 'POPUP');
+    setDisplayMode(card.display_mode || 'STANDARD');
+    setShowBadge(card.show_badge ?? true);
+    setShowDescription(card.show_description ?? true);
+    setCtaStyle(card.cta_style || 'BUTTON');
+    setOverlay(card.overlay || 'NONE');
     setPreviewTab(card.placement_type || 'POPUP');
     setOrder(card.order || 0);
     setIsActive(card.is_active ?? true);
@@ -365,6 +395,11 @@ export default function AdminAdsPage() {
       action_url: actionUrl,
       action_text: actionText || 'Learn More',
       placement_type: placementType,
+      display_mode: displayMode,
+      show_badge: showBadge,
+      show_description: showDescription,
+      cta_style: ctaStyle,
+      overlay,
       order,
       is_active: isActive,
     };
@@ -1066,7 +1101,7 @@ export default function AdminAdsPage() {
       {/* Editor Modal with Real-Time Interactive Device Preview */}
       {isModalOpen && (
         <div className="fixed inset-0 z-200 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-white w-full max-w-5xl rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+          <div className="bg-white w-full max-w-6xl rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
             {/* Modal Header */}
             <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
               <div>
@@ -1091,7 +1126,7 @@ export default function AdminAdsPage() {
             {/* Modal Body: Split Screen Form & Live Preview */}
             <div className="overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
               {/* Form Controls (Left 7 Columns) */}
-              <form id="popup-form" onSubmit={handleSubmit} className="lg:col-span-7 space-y-4">
+              <form id="popup-form" onSubmit={handleSubmit} className="lg:col-span-6 space-y-4">
                 {modalError && (
                   <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
                     {modalError}
@@ -1151,33 +1186,185 @@ export default function AdminAdsPage() {
                   </div>
                 </div>
 
-                {/* Title */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Headline
-                  </label>
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g., 50% Weekend Deposit Bonus"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                    required
-                  />
-                </div>
+                {/* Banner-only presentation controls */}
+                {placementType === 'BANNER' && (
+                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                    <div>
+                      <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Banner Display
+                      </span>
+                      <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold w-fit">
+                        <button
+                          type="button"
+                          onClick={() => setDisplayMode('STANDARD')}
+                          className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                            displayMode === 'STANDARD' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Standard
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDisplayMode('CREATIVE')}
+                          className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                            displayMode === 'CREATIVE' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Creative only
+                        </button>
+                      </div>
+                      <p className="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
+                        {displayMode === 'STANDARD'
+                          ? 'Headline, copy and button sit on the creative.'
+                          : 'No text block. The artwork carries the message and the whole card becomes the link.'}
+                      </p>
+                    </div>
 
-                {/* Description */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Description Body
-                  </label>
-                  <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe your promotion, terms, or announcement in detail..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary min-h-22.5"
-                  />
-                </div>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={showBadge}
+                          onChange={(e) => setShowBadge(e.target.checked)}
+                          className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
+                        />
+                        <span className="text-[11px] font-bold text-slate-700">Badge</span>
+                      </label>
+
+                      {displayMode === 'STANDARD' && (
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={showDescription}
+                            onChange={(e) => setShowDescription(e.target.checked)}
+                            className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
+                          />
+                          <span className="text-[11px] font-bold text-slate-700">Description</span>
+                        </label>
+                      )}
+                    </div>
+
+                    {displayMode === 'STANDARD' ? (
+                      <div>
+                        <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                          Call to action
+                        </span>
+                        <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold w-fit">
+                          {([
+                            ['BUTTON', 'Button'],
+                            ['LINK', 'Text link'],
+                            ['NONE', 'None'],
+                          ] as const).map(([value, label]) => (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => setCtaStyle(value)}
+                              className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
+                                ctaStyle === value ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={ctaStyle !== 'NONE'}
+                          onChange={(e) => setCtaStyle(e.target.checked ? 'BUTTON' : 'NONE')}
+                          className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
+                        />
+                        <span className="text-[11px] font-bold text-slate-700">Corner CTA pill</span>
+                      </label>
+                    )}
+
+                    <div>
+                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Image overlay
+                      </span>
+                      <CustomSelect
+                        value={overlay}
+                        onChange={(value) => setOverlay(value as 'NONE' | 'SOFT' | 'STRONG')}
+                        options={[
+                          { value: 'NONE', label: 'None', sublabel: 'Full brightness — no shade at all' },
+                          { value: 'SOFT', label: 'Soft', sublabel: 'Light shade behind the copy' },
+                          { value: 'STRONG', label: 'Strong', sublabel: 'Heavy shade for busy artwork' },
+                        ]}
+                        placeholder="Choose an overlay"
+                      />
+                      <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                        {overlay === 'NONE'
+                          ? 'No shade at all. The glyph shadow carries legibility.'
+                          : 'A shade is drawn under the copy so light artwork cannot swallow the text.'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Headline and description only exist in standard mode — creative-only has no copy block */}
+                {(placementType !== 'BANNER' || displayMode === 'STANDARD') && (
+                  <>
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3 mb-1">
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          Headline
+                        </label>
+                        {placementType === 'BANNER' && (
+                          <span
+                            className={`text-[10px] font-bold tabular-nums ${
+                              title.length > BANNER_HEADLINE_MAX ? 'text-amber-700' : 'text-slate-500'
+                            }`}
+                          >
+                            {title.length}/{BANNER_HEADLINE_MAX}
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="e.g., 50% Weekend Deposit Bonus"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
+                        required
+                      />
+                      {placementType === 'BANNER' && (
+                        <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                          The banner shows one line at any width, so anything past {BANNER_HEADLINE_MAX} characters is clipped.
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-baseline justify-between gap-3 mb-1">
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          Description Body
+                        </label>
+                        {placementType === 'BANNER' && (
+                          <span
+                            className={`text-[10px] font-bold tabular-nums ${
+                              description.length > BANNER_DESCRIPTION_MAX ? 'text-amber-700' : 'text-slate-500'
+                            }`}
+                          >
+                            {description.length}/{BANNER_DESCRIPTION_MAX}
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Describe your promotion, terms, or announcement in detail..."
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary min-h-22.5"
+                      />
+                      {placementType === 'BANNER' && (
+                        <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
+                          Two lines max on the banner. Past {BANNER_DESCRIPTION_MAX} characters the tail is cut, so lead with the offer.
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 {/* Image Upload (Cloudinary CDN) */}
                 <div>
@@ -1295,7 +1482,7 @@ export default function AdminAdsPage() {
               </form>
 
               {/* Live Interactive Preview Device (Right 5 Columns) */}
-              <div className="lg:col-span-5 flex flex-col space-y-3">
+              <div className="lg:col-span-6 flex flex-col space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -1374,60 +1561,66 @@ export default function AdminAdsPage() {
                       </div>
                     </div>
                   ) : (
-                    /* Dashboard In-Feed Banner Preview (Full-Bleed, ZERO dark scrim, ZERO plaque covering image) */
-                    <div className="relative w-full min-h-48 rounded-3xl overflow-hidden shadow-md border border-slate-200/50 flex flex-col justify-between p-4 bg-slate-900">
-                      {/* Background Image (Full-Bleed) */}
-                      {imageUrl ? (
-                        <Image
-                          src={imageUrl}
-                          alt="Banner preview"
-                          fill
-                          className="object-cover object-center"
-                          unoptimized
+                    /* In-Feed Banner Preview — renders the real production card, scaled into the panel */
+                    <div className="w-full">
+                      <ScaledStage
+                        width={PREVIEW_WIDTHS[previewDevice]}
+                        onScaleChange={setPreviewScale}
+                      >
+                        <PromoBannerCard
+                          size={previewDevice === 'DESKTOP' ? 'desktop' : 'mobile'}
+                          interactive={false}
+                          title={title || 'Banner Headline Here'}
+                          description={description || 'Promotional message text displayed inside the dashboard.'}
+                          image={imageUrl || null}
+                          actionText={actionText || 'Learn More'}
+                          actionUrl={actionUrl || '/preview'}
+                          isExternal={actionUrl.startsWith('http')}
+                          displayMode={displayMode}
+                          showBadge={showBadge}
+                          showDescription={showDescription}
+                          ctaStyle={ctaStyle}
+                          overlay={overlay}
+                          dots={
+                            <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/80 shadow-xs">
+                              <span className="w-3 h-1 bg-primary rounded-full" />
+                              <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                            </div>
+                          }
+                          emptyState={
+                            <div className="absolute inset-0 z-10 bg-slate-900 flex items-center justify-center">
+                              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                Upload Banner Creative
+                              </span>
+                            </div>
+                          }
                         />
-                      ) : (
-                        <div className="absolute inset-0 bg-slate-900 flex items-center justify-center">
-                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                            Upload Banner Creative
-                          </span>
-                        </div>
-                      )}
+                      </ScaledStage>
 
-                      {/* Top Bar: Badge & Slide Dots */}
-                      <div className="relative z-10 flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-white/95 text-primary backdrop-blur-md border border-white/90 shadow-sm">
-                          Special Announcement
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
+                          {previewDevice === 'DESKTOP' ? 'Desktop' : 'Mobile'} · {PREVIEW_WIDTHS[previewDevice]}px wide ·
+                          shown at {Math.round(previewScale * 100)}%
                         </span>
-                        <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/80 shadow-xs">
-                          <span className="w-3 h-1 bg-primary rounded-full" />
-                          <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                        </div>
-                      </div>
-
-                      {/* Main Text Content: DIRECT ON IMAGE with pure white typography and targeted shadow */}
-                      <div className="relative z-10 mt-3 max-w-md">
-                        <h4
-                          className="text-sm font-black tracking-tight leading-snug line-clamp-1"
-                          style={{
-                            color: '#ffffff',
-                            textShadow: '0 2px 10px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.9)'
-                          }}
-                        >
-                          {title || 'Banner Headline Here'}
-                        </h4>
-                        <p
-                          className="text-[11px] font-medium mt-0.5 line-clamp-2 leading-relaxed"
-                          style={{
-                            color: 'rgba(255, 255, 255, 0.95)',
-                            textShadow: '0 1px 6px rgba(0, 0, 0, 0.95), 0 1px 3px rgba(0, 0, 0, 0.85)'
-                          }}
-                        >
-                          {description || 'Promotional message text displayed inside the dashboard.'}
-                        </p>
-                        <div className="mt-3">
-                          <span className="inline-block px-3.5 py-1.5 rounded-xl bg-white text-slate-900 text-[11px] font-black shadow-lg">
-                            {actionText || 'Learn More'}
-                          </span>
+                        <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg text-[10px] font-bold">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDevice('DESKTOP')}
+                            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                              previewDevice === 'DESKTOP' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            Desktop
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDevice('MOBILE')}
+                            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                              previewDevice === 'MOBILE' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            Mobile
+                          </button>
                         </div>
                       </div>
                     </div>
