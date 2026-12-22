@@ -1,123 +1,146 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatCurrency } from '@/lib/utils';
 import Logo from '@/components/Logo';
 import MobileProfileDropdown from '@/components/MobileProfileDropdown';
+import { useMotionPreference } from '@/components/landing/MotionContext';
+
+interface MobileNavItem {
+  name: string;
+  href: string;
+  badge?: string;
+}
 
 export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [progress, setProgress] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const { paused, reducedMotion, toggle } = useMotionPreference();
+  const isLanding = pathname === '/';
 
-  // Close dropdown on route change
-  useEffect(() => {
+  // Dropdown is closed automatically on route change via the `key` on the
+  // mobile nav panel; no effect needed for that.
+  const closeMenu = useCallback(() => {
     setDropdownOpen(false);
-  }, [pathname]);
+    menuButtonRef.current?.focus();
+  }, []);
 
-  // Close dropdown on outside click
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      setScrolled(y > 24);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, y / max) : 0);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setDropdownOpen(false);
       }
     };
-
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && dropdownOpen) closeMenu();
+    };
     if (dropdownOpen) {
       document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('keydown', onKey);
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
     }
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = '';
     };
-  }, [dropdownOpen]);
+  }, [dropdownOpen, closeMenu]);
 
-  const navLinks = [
-    {
-      name: 'Home',
-      href: '/',
-      icon: (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-      ),
-    },
-    {
-      name: 'Services',
-      href: '/services',
-      icon: (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
-      ),
-    },
-    {
-      name: 'Virtual Numbers',
-      href: '/dashboard/virtual-numbers',
-      badge: 'OTP',
-      icon: (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-        </svg>
-      ),
-    },
-    {
-      name: 'About',
-      href: '/about',
-      icon: (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      ),
-    },
-    {
-      name: 'FAQ',
-      href: '/faq',
-      icon: (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      ),
-    },
-    {
-      name: 'Blog',
-      href: '/blog',
-      icon: (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
-        </svg>
-      ),
-    },
-    {
-      name: 'API Docs',
-      href: '/api-docs',
-      icon: (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-        </svg>
-      ),
-    },
+  const primaryLinks: MobileNavItem[] = [
+    { name: 'Home', href: '/' },
+    { name: 'Services', href: '/services' },
+    { name: 'Virtual Numbers', href: '/dashboard/virtual-numbers', badge: 'OTP' },
+    { name: 'API', href: '/api-docs' },
+    { name: 'Blog', href: '/blog' },
   ];
 
+  const moreLinks: MobileNavItem[] = [
+    { name: 'About', href: '/about' },
+    { name: 'FAQ', href: '/faq' },
+  ];
+
+  const allMobileLinks = [...primaryLinks, ...moreLinks];
+
+  const navBg = isLanding
+    ? scrolled
+      ? 'bg-[#070a12]/92 backdrop-blur-xl border-b border-white/10'
+      : 'bg-[#070a12]/55 backdrop-blur-md border-b border-white/[0.06]'
+    : scrolled
+      ? 'bg-white/95 backdrop-blur-xl border-b border-slate-200 shadow-[0_1px_0_rgba(15,23,42,0.04)]'
+      : 'bg-white/80 backdrop-blur-md border-b border-slate-200/70';
+
+  const linkBase = isLanding
+    ? 'text-[13.5px] font-medium tracking-[-0.005em] transition-colors'
+    : 'text-[13.5px] font-semibold tracking-[-0.005em] transition-colors';
+
+  const getLinkClass = (href: string, active: boolean) => {
+    if (isLanding) {
+      return `${linkBase} ${active ? 'text-white' : 'text-slate-300 hover:text-white'}`;
+    }
+    return `${linkBase} ${active ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'}`;
+  };
+
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md h-16 flex items-center justify-center border-b border-slate-200">
+    <nav
+      className={`fixed top-0 left-0 right-0 z-40 h-16 flex items-center transition-[background-color,border-color,box-shadow] duration-300 ${navBg}`}
+      aria-label="Main"
+    >
+      {isLanding && (
+        <div
+          className="absolute left-0 top-0 h-[2px] w-full origin-left bg-gradient-to-r from-[#3d6bff] via-[#6fa8ff] to-[#3ee6b4] transition-opacity duration-200"
+          style={{ transform: `scaleX(${progress})`, opacity: progress > 0.005 ? 1 : 0 }}
+          aria-hidden="true"
+        />
+      )}
+
       <div className="w-full max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Mobile Left: Custom Hamburger Dropdown Button */}
-        <div className="md:hidden relative" ref={dropdownRef}>
+        {/* Mobile Left: Hamburger */}
+        <div key={pathname} className="md:hidden relative" ref={dropdownRef}>
           <button
+            ref={menuButtonRef}
             onClick={() => setDropdownOpen((prev) => !prev)}
             type="button"
-            aria-label="Navigation menu"
-            className={`p-2 rounded-xl border transition-all cursor-pointer ${
-              dropdownOpen
-                ? 'bg-blue-50 text-primary border-blue-200'
-                : 'text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border-slate-200'
+            aria-label={dropdownOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={dropdownOpen}
+            aria-controls="mobile-nav-menu"
+            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+              isLanding
+                ? 'text-slate-200 border-white/10 bg-white/5 hover:bg-white/10'
+                : dropdownOpen
+                  ? 'bg-blue-50 text-primary border-blue-200'
+                  : 'text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border-slate-200'
             }`}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               {dropdownOpen ? (
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
               ) : (
@@ -126,232 +149,230 @@ export default function Navbar() {
             </svg>
           </button>
 
-          {/* Backdrop for Mobile Dropdown */}
           {dropdownOpen && (
-            <div
-              className="fixed inset-0 z-40 bg-slate-900/20 backdrop-blur-2xs md:hidden"
-              onClick={() => setDropdownOpen(false)}
-            />
-          )}
-
-          {/* Clean Floating Dropdown Menu (Matches MobileProfileDropdown behavior) */}
-          {dropdownOpen && (
-            <div className="absolute left-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl py-2 animate-in fade-in slide-in-from-top-2 duration-150">
-              {/* Header inside dropdown */}
-              <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
-                {isAuthenticated ? (
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 truncate">
-                      {user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'My Account'}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate mb-2">
-                      @{user?.username || 'user'}
-                    </p>
-                    <div className="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-                      <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Balance
-                      </span>
-                      <span className="text-xs font-bold text-primary">
-                        {formatCurrency(user?.balance || '0')}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 mb-0.5">Welcome to Caryvn</p>
-                    <p className="text-[11px] text-slate-500 mb-2">Grow socials & verify accounts instantly</p>
-                    <div className="flex gap-2">
-                      <Link
-                        href="/login"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex-1 py-1.5 text-center rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-xs"
-                      >
-                        Login
-                      </Link>
-                      <Link
-                        href="/register"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex-1 py-1.5 text-center rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-all"
-                      >
-                        Sign Up
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Navigation Links */}
-              <div className="py-2 px-2 space-y-0.5">
-                {isAuthenticated && (
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setDropdownOpen(false)}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-primary bg-blue-50 mb-1"
-                  >
-                    <div className="flex items-center gap-3">
-                      <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                      </svg>
-                      <span>Dashboard</span>
-                    </div>
-                    <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-primary text-white">
-                      ACTIVE
-                    </span>
-                  </Link>
-                )}
-
-                {navLinks.map((link) => {
-                  const isActive = pathname === link.href;
-                  return (
-                    <Link
-                      key={link.name}
-                      href={link.href}
-                      onClick={() => setDropdownOpen(false)}
-                      className={`flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                        isActive
-                          ? 'bg-blue-50 text-primary font-bold'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className={isActive ? 'text-primary' : 'text-slate-400'}>
-                          {link.icon}
-                        </span>
-                        <span className="truncate">{link.name}</span>
+            <>
+              <div
+                className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] md:hidden"
+                onClick={() => setDropdownOpen(false)}
+                aria-hidden="true"
+              />
+              <div
+                id="mobile-nav-menu"
+                className="absolute left-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl py-2 nav-menu-in"
+              >
+                <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+                  {isAuthenticated ? (
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 truncate">
+                        {user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'My Account'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate mb-2">@{user?.username || 'user'}</p>
+                      <div className="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                        <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Balance</span>
+                        <span className="text-xs font-bold text-primary">{formatCurrency(user?.balance || '0')}</span>
                       </div>
-                      {link.badge && (
-                        <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          {link.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-
-              {/* Logout Option if Authenticated */}
-              {isAuthenticated && (
-                <div className="pt-2 border-t border-slate-100 px-2 pb-1">
-                  <button
-                    onClick={async () => {
-                      setDropdownOpen(false);
-                      await logout();
-                    }}
-                    type="button"
-                    className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
-                  >
-                    <svg className="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                    </svg>
-                    <span>Log out</span>
-                  </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <p className="text-xs font-bold text-slate-900 mb-0.5">Welcome to Caryvn</p>
+                      <p className="text-[11px] text-slate-500 mb-2">Verify accounts & grow socials instantly</p>
+                      <div className="flex gap-2">
+                        <Link
+                          href="/login"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex-1 py-1.5 text-center rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
+                        >
+                          Login
+                        </Link>
+                        <Link
+                          href="/register"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex-1 py-1.5 text-center rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors"
+                        >
+                          Sign Up
+                        </Link>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+
+                <div className="py-2 px-2 space-y-0.5">
+                  {isAuthenticated && (
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-primary bg-blue-50 mb-1"
+                    >
+                      <span>Dashboard</span>
+                      <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-primary text-white">ACTIVE</span>
+                    </Link>
+                  )}
+                  {allMobileLinks.map((link) => {
+                    const active = isActive(link.href);
+                    return (
+                      <Link
+                        key={link.name}
+                        href={link.href}
+                        onClick={() => setDropdownOpen(false)}
+                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors ${
+                          active ? 'bg-blue-50 text-primary font-bold' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-semibold'
+                        }`}
+                      >
+                        <span className="truncate">{link.name}</span>
+                        {link.badge && (
+                          <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            {link.badge}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                {isAuthenticated && (
+                  <div className="pt-2 border-t border-slate-100 px-2 pb-1">
+                    <button
+                      onClick={async () => {
+                        setDropdownOpen(false);
+                        await logout();
+                      }}
+                      type="button"
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                    >
+                      <span>Log out</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
 
-        {/* Logo (Centered on mobile, left on desktop) */}
+        {/* Logo */}
         <div className="flex-1 md:flex-none flex items-center justify-center md:justify-start">
-          <Link href="/" className="flex items-center cursor-pointer">
+          <Link href="/" className="flex items-center cursor-pointer" aria-label="Caryvn home">
             <Logo width={140} height={36} />
           </Link>
         </div>
 
-        {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center gap-6 ml-8 flex-1">
-          <Link
-            href="/"
-            className={`text-sm font-semibold transition-colors ${
-              pathname === '/' ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Home
-          </Link>
-          <Link
-            href="/services"
-            className={`text-sm font-semibold transition-colors ${
-              pathname === '/services' ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Services
-          </Link>
-          <Link
-            href="/dashboard/virtual-numbers"
-            className={`flex items-center gap-1.5 text-sm font-semibold transition-colors ${
-              pathname.startsWith('/dashboard/virtual-numbers') ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <span>Virtual Numbers</span>
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
-              OTP
-            </span>
-          </Link>
-          <Link
-            href="/about"
-            className={`text-sm font-semibold transition-colors ${
-              pathname === '/about' ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            About
-          </Link>
-          <Link
-            href="/faq"
-            className={`text-sm font-semibold transition-colors ${
-              pathname === '/faq' ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            FAQ
-          </Link>
-          <Link
-            href="/blog"
-            className={`text-sm font-semibold transition-colors ${
-              pathname.startsWith('/blog') ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Blog
-          </Link>
-          {isAuthenticated && (
-            <Link
-              href="/dashboard"
-              className={`text-sm font-semibold transition-colors ${
-                pathname === '/dashboard' ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-              }`}
+        {/* Desktop Links */}
+        <div className="hidden md:flex items-center gap-7 ml-9 flex-1">
+          {primaryLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.name}
+                href={link.href}
+                className={`relative ${getLinkClass(link.href, active)} group inline-flex items-center gap-1.5`}
+                aria-current={active ? 'page' : undefined}
+              >
+                {link.name}
+                {link.badge && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-black border transition-colors ${
+                      isLanding
+                        ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/25'
+                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    }`}
+                  >
+                    {link.badge}
+                  </span>
+                )}
+                <span
+                  className={`absolute -bottom-[22px] left-0 h-[2px] w-full rounded-full origin-left transition-transform duration-300 ${
+                    active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                  } ${isLanding ? 'bg-[#6fa8ff]' : 'bg-primary'}`}
+                  aria-hidden="true"
+                />
+              </Link>
+            );
+          })}
+
+          {/* More disclosure for About / FAQ */}
+          <div className="relative group">
+            <button
+              type="button"
+              className={`${linkBase} ${isLanding ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'} inline-flex items-center gap-1`}
+              aria-haspopup="true"
             >
-              Dashboard
-            </Link>
-          )}
-          <Link
-            href="/api-docs"
-            className={`text-sm font-semibold transition-colors ${
-              pathname === '/api-docs' ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            API Docs
-          </Link>
+              More
+              <svg className="w-3.5 h-3.5 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div className="absolute left-1/2 top-full -translate-x-1/2 pt-5 opacity-0 invisible translate-y-[-6px] scale-[.96] group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:scale-100 transition-all duration-150 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+              <div
+                className={`w-44 rounded-[14px] border p-1.5 ${
+                  isLanding
+                    ? 'border-white/10 bg-[#0c1220] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.6)]'
+                    : 'border-slate-200 bg-white shadow-[0_16px_40px_-12px_rgba(15,23,42,0.18)]'
+                }`}
+              >
+                {moreLinks.map((link) => (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    className={`block px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+                      isLanding ? 'text-slate-200 hover:bg-white/[0.07] hover:text-white' : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {link.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Right Section */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {isLanding && (
+            <button
+              type="button"
+              onClick={toggle}
+              disabled={reducedMotion}
+              aria-pressed={paused}
+              title={
+                reducedMotion
+                  ? 'Motion is reduced by your system settings'
+                  : paused
+                    ? 'Resume motion'
+                    : 'Pause motion'
+              }
+              className={`hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-full border text-[11px] font-mono tracking-[0.02em] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                paused
+                  ? 'border-white/25 bg-white/10 text-white'
+                  : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${paused ? 'bg-amber-300' : 'bg-[#3ee6b4]'}`}
+                aria-hidden="true"
+              />
+              {paused ? 'Resume motion' : 'Pause motion'}
+            </button>
+          )}
+
           {isAuthenticated ? (
             <>
-              {/* Desktop Balance Badge */}
-              <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <span className="text-slate-500 font-medium">Balance:</span>
-                <span className="text-primary font-black">
+              <div
+                className={`hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs ${
+                  isLanding ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <span className={isLanding ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium'}>Balance</span>
+                <span className={`font-mono font-semibold ${isLanding ? 'text-white' : 'text-primary'}`}>
                   {formatCurrency(user?.balance || '0')}
                 </span>
               </div>
 
-              {/* Desktop Dashboard Button */}
               <Link
                 href="/dashboard"
-                className="hidden md:flex h-9 px-4 items-center justify-center rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-all shadow-xs"
+                className="hidden md:flex h-9 px-4 items-center justify-center rounded-full bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
               >
                 Dashboard
               </Link>
 
-              {/* Mobile Profile Dropdown on Right */}
               <div className="md:hidden">
                 <MobileProfileDropdown user={user} logout={logout} />
               </div>
@@ -360,13 +381,15 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="flex h-9 px-4 items-center justify-center rounded-xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-primary/90 transition-all"
+                className={`hidden sm:inline-flex h-9 px-3 items-center justify-center text-xs font-semibold rounded-full transition-colors ${
+                  isLanding ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                Login
+                Log in
               </Link>
               <Link
                 href="/register"
-                className="hidden sm:flex h-9 px-4 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:text-slate-900 text-xs font-bold hover:bg-slate-50 transition-all"
+                className="flex h-9 px-4 items-center justify-center rounded-full bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
               >
                 Sign Up
               </Link>

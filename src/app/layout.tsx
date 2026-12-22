@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { MotionProvider } from "@/components/landing/MotionContext";
 import SessionTimeoutModal from "@/components/SessionTimeoutModal";
 
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+});
+
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
 });
 
 export const metadata: Metadata = {
@@ -84,8 +95,10 @@ export const metadata: Metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 };
+
+// Applied before first paint so the stored theme never flashes.
+const themeInitScript = `(function(){try{var t=localStorage.getItem('caryvn_theme')||'system';var d=t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;r.classList.remove('light','dark');r.classList.add(d?'dark':'light');r.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -93,12 +106,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="light" suppressHydrationWarning>
-      <body className={`${inter.variable} font-display antialiased bg-slate-50 text-slate-900`}>
+    <html lang="en" className={`light ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className={`${inter.variable} font-display antialiased bg-slate-50 text-slate-900 dark:bg-[#070a12] dark:text-[#eef1f7]`}>
         <ThemeProvider>
           <AuthProvider>
-            {children}
-            <SessionTimeoutModal />
+            <MotionProvider>
+              {children}
+              <SessionTimeoutModal />
+            </MotionProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

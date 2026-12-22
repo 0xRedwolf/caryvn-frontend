@@ -81,27 +81,28 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="bg-[#0b1220] border-t border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <footer className="bg-[#070a12] border-t border-white/[0.07]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8">
           {/* Brand & Socials */}
           <div className="lg:col-span-4 flex flex-col items-start space-y-4">
-            <Link href="/" className="block">
-              <Logo width={150} height={30} className="object-left" />
+            <Link href="/" className="block" aria-label="Caryvn home">
+              <Logo width={150} height={30} className="object-left" variant="dark" />
             </Link>
-            <p className="text-[#94a3b8] text-sm max-w-xs leading-relaxed">
-              The world&apos;s most trusted partner for social media growth and presence management. Secure, fast, and reliable.
+            <p className="text-[#8b93a7] text-sm max-w-xs leading-relaxed">
+              Virtual numbers for SMS verification and social media growth tools — one account, one wallet, automatic refunds.
             </p>
             
             <div className="flex flex-col gap-4">
-               <span className="text-xs font-bold uppercase tracking-widest text-[#94a3b8]">You can contact us on:</span>
-               <div className="flex gap-4">
+               <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#6b7386]">You can contact us on:</span>
+               <div className="flex gap-3">
                 {socialLinks.map((social) => (
                   <a 
                     key={social.name}
                     href={social.href} 
-                    className={`p-2.5 rounded-full bg-[#020617] border border-white/10 text-[#94a3b8] transition-all transform hover:-translate-y-1 ${social.color}`}
+                    className={`p-2.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-[#8b93a7] transition-colors hover:border-white/20 hover:text-white ${social.color}`}
                     title={social.name}
+                    aria-label={social.name}
                   >
                     {social.icon}
                   </a>
@@ -110,17 +111,38 @@ export default function Footer() {
             </div>
           </div>
 
+          {/* Virtual Numbers */}
+          <div className="lg:col-span-2">
+             <h3 className="text-white font-mono font-medium text-[11px] uppercase tracking-[0.08em] mb-6 pb-3 border-b border-white/[0.07]">Virtual Numbers</h3>
+             <ul className="space-y-3.5">
+                {[
+                  { name: 'Rent a number', href: '/dashboard/virtual-numbers' },
+                  { name: 'WhatsApp OTP', href: '/dashboard/virtual-numbers' },
+                  { name: 'Telegram OTP', href: '/dashboard/virtual-numbers' },
+                  { name: 'Google / OpenAI', href: '/dashboard/virtual-numbers' },
+                ].map((item) => (
+                  <li key={item.name}>
+                    <Link 
+                      href={item.href} 
+                      className="text-[#8b93a7] hover:text-white text-sm transition-colors"
+                    >
+                      {item.name}
+                    </Link>
+                  </li>
+                ))}
+             </ul>
+          </div>
+
           {/* Instagram Services */}
-          <div className="lg:col-span-3">
-             <h3 className="text-white! font-bold text-sm uppercase tracking-widest mb-8 border-b border-white/5 pb-4">Instagram Services</h3>
-             <ul className="space-y-4">
+          <div className="lg:col-span-2">
+             <h3 className="text-white font-mono font-medium text-[11px] uppercase tracking-[0.08em] mb-6 pb-3 border-b border-white/[0.07]">Instagram Services</h3>
+             <ul className="space-y-3.5">
                 {['Followers', 'Likes', 'Views', 'Comments'].map((item) => (
                   <li key={item}>
                     <Link 
                       href={`/services?platform=instagram`} 
-                      className="text-[#94a3b8] hover:text-primary text-sm transition-colors flex items-center gap-2 group"
+                      className="text-[#8b93a7] hover:text-white text-sm transition-colors"
                     >
-                      <span className="w-1 h-1 rounded-full bg-primary/40 group-hover:bg-primary transition-colors"></span>
                       Instagram {item}
                     </Link>
                   </li>
@@ -129,16 +151,15 @@ export default function Footer() {
           </div>
 
           {/* TikTok Services */}
-          <div className="lg:col-span-3">
-             <h3 className="text-white! font-bold text-sm uppercase tracking-widest mb-8 border-b border-white/5 pb-4">TikTok Services</h3>
-             <ul className="space-y-4">
+          <div className="lg:col-span-2">
+             <h3 className="text-white font-mono font-medium text-[11px] uppercase tracking-[0.08em] mb-6 pb-3 border-b border-white/[0.07]">TikTok Services</h3>
+             <ul className="space-y-3.5">
                 {['Followers', 'Likes', 'Views', 'Shares'].map((item) => (
                   <li key={item}>
                     <Link 
                       href={`/services?platform=tiktok`} 
-                      className="text-[#94a3b8] hover:text-primary text-sm transition-colors flex items-center gap-2 group"
+                      className="text-[#8b93a7] hover:text-white text-sm transition-colors"
                     >
-                      <span className="w-1 h-1 rounded-full bg-primary/40 group-hover:bg-primary transition-colors"></span>
                       TikTok {item}
                     </Link>
                   </li>
@@ -148,19 +169,20 @@ export default function Footer() {
 
           {/* Company */}
           <div className="lg:col-span-2">
-             <h3 className="text-white! font-bold text-sm uppercase tracking-widest mb-8 border-b border-white/5 pb-4">Company</h3>
-             <ul className="space-y-4">
+             <h3 className="text-white font-mono font-medium text-[11px] uppercase tracking-[0.08em] mb-6 pb-3 border-b border-white/[0.07]">Company</h3>
+             <ul className="space-y-3.5">
                 {[
                   { name: 'About Us', href: '/about' },
                   { name: 'Blog', href: '/blog' },
                   { name: 'FAQ', href: '/faq' },
+                  { name: 'API Docs', href: '/api-docs' },
                   { name: 'Privacy Policy', href: '/privacy' },
                   { name: 'Terms of Service', href: '/terms' },
                 ].map((link) => (
                   <li key={link.name}>
                     <Link 
                       href={link.href} 
-                      className="text-[#94a3b8] hover:text-white! text-sm transition-colors"
+                      className="text-[#8b93a7] hover:text-white text-sm transition-colors"
                     >
                       {link.name}
                     </Link>
@@ -170,12 +192,12 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-2 pt-2 border-t border-white/5">
-           <div className="flex flex-wrap justify-center lg:justify-start items-center gap-8 md:gap-12">
+        <div className="mt-10 pt-8 border-t border-white/[0.07]">
+           <div className="flex flex-wrap items-center gap-6 md:gap-10">
               {paymentMethods.map((method) => (
                 <div 
                   key={method.name} 
-                  className="transition-all duration-300 transform hover:scale-110 cursor-default" 
+                  className="opacity-80 hover:opacity-100 transition-opacity cursor-default" 
                   title={method.name}
                 >
                   {method.icon}
@@ -185,19 +207,19 @@ export default function Footer() {
         </div>
 
         {/* Bottom Strip */}
-        <div className="mt-2 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
-           <p className="text-[#94a3b8] text-sm font-medium">
-             &copy; {currentYear} <span className="text-primary! font-bold">Caryvn</span>. All rights reserved.
+        <div className="mt-8 pt-6 border-t border-white/[0.07] flex flex-col md:flex-row justify-between items-center gap-5">
+           <p className="text-[#8b93a7] text-[13px]">
+             &copy; {currentYear} <span className="text-white font-semibold">Caryvn</span>. All rights reserved.
            </p>
 
-           <div className="flex items-center gap-8 md:gap-12">
-              <div className="flex items-center gap-2.5 text-blue-500/60 group cursor-default">
-                 <svg className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                 <span className="text-[11px] font-bold uppercase tracking-widest group-hover:text-blue-500! transition-colors">Secure Payment</span>
+           <div className="flex items-center gap-7">
+              <div className="flex items-center gap-2 text-[#6b7386]">
+                 <svg className="w-4 h-4 text-[#3ee6b4]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                 <span className="text-[10.5px] font-mono uppercase tracking-[0.08em]">Secure Payment</span>
               </div>
-              <div className="flex items-center gap-2.5 text-blue-500/60 group cursor-default">
-                 <svg className="w-4 h-4 text-primary group-hover:text-[#00ff88] group-hover:scale-110 transition-all" fill="currentColor" viewBox="0 0 24 24"><path d="M23,11.99l-2.44-2.79l0.34-3.69l-3.61-0.82L15.4,1.5L12,2.96L8.6,1.5L6.71,4.69L3.1,5.5L3.44,9.2L1,11.99l2.44,2.79 l-0.34,3.7l3.61,0.82L8.6,22.5l3.4-1.47l3.4,1.46l1.89-3.19l3.61-0.82l-0.34-3.69L23,11.99z M19.05,13.47l-0.56,0.65l0.08,0.85 l0.18,1.95l-1.9,0.43l-0.84,0.19l-0.44,0.74l-0.99,1.68l-1.78-0.77L12,18.85l-0.79,0.34l-1.78,0.77l-0.99-1.67l-0.44-0.74 l-0.84-0.19l-1.9-0.43l0.18-1.96l0.08-0.85l-0.56-0.65l-1.29-1.47l1.29-1.48l0.56-0.65L5.43,9.01L5.25,7.07l1.9-0.43l0.84-0.19 l0.44-0.74l0.99-1.68l1.78,0.77L12,5.14l0.79-0.34l1.78-0.77l0.99,1.68l0.44,0.74l0.84,0.19l1.9,0.43l-0.18,1.95l-0.08,0.85 l0.56,0.65l1.29,1.47L19.05,13.47z"/><polygon points="10.09,13.75 7.77,11.42 6.29,12.91 10.09,16.72 17.43,9.36 15.95,7.87"/></svg>
-                 <span className="text-[11px] font-bold uppercase tracking-widest group-hover:text-blue-500 transition-colors">Trusted Provider</span>
+              <div className="flex items-center gap-2 text-[#6b7386]">
+                 <svg className="w-4 h-4 text-[#3ee6b4]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                 <span className="text-[10.5px] font-mono uppercase tracking-[0.08em]">Trusted Provider</span>
               </div>
            </div>
         </div>
