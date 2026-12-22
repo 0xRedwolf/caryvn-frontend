@@ -7,6 +7,7 @@ import { adminApi, PopupCard, Announcement } from '@/lib/api';
 import CustomSelect from '@/components/CustomSelect';
 import PromoBannerCard from '@/components/PromoBannerCard';
 import ScaledStage from '@/components/ScaledStage';
+import CarouselDots from '@/components/CarouselDots';
 
 const ANNOUNCEMENT_COLORS: {
   id: 'emerald' | 'primary' | 'amber' | 'purple' | 'rose';
@@ -786,7 +787,11 @@ export default function AdminAdsPage() {
                 className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs hover:border-slate-300 transition-all flex flex-col"
               >
                 {/* Visual Banner Header */}
-                <div className="relative aspect-video bg-slate-100 overflow-hidden">
+                <div
+                  className={`relative bg-slate-100 overflow-hidden ${
+                    popup.placement_type === 'BANNER' ? 'aspect-[3/1]' : 'aspect-video'
+                  }`}
+                >
                   {popup.image && !imageErrorIds[popup.id] ? (
                     <Image
                       src={popup.image}
@@ -1215,7 +1220,7 @@ export default function AdminAdsPage() {
                       </div>
                       <p className="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
                         {displayMode === 'STANDARD'
-                          ? 'Headline, copy and button sit on the creative.'
+                          ? 'Headline, copy and button render in HTML over the left 55% of the creative (phones) or the bottom band (desktop).'
                           : 'No text block. The artwork carries the message and the whole card becomes the link.'}
                       </p>
                     </div>
@@ -1331,7 +1336,7 @@ export default function AdminAdsPage() {
                       />
                       {placementType === 'BANNER' && (
                         <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                          The banner shows one line at any width, so anything past {BANNER_HEADLINE_MAX} characters is clipped.
+                          Phones show one line over the creative (about {BANNER_HEADLINE_MAX} characters), desktop shows two.
                         </p>
                       )}
                     </div>
@@ -1359,7 +1364,7 @@ export default function AdminAdsPage() {
                       />
                       {placementType === 'BANNER' && (
                         <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                          Two lines max on the banner. Past {BANNER_DESCRIPTION_MAX} characters the tail is cut, so lead with the offer.
+                          Phones show one line over the creative, desktop two. Past {BANNER_DESCRIPTION_MAX} characters the tail is cut, so lead with the offer.
                         </p>
                       )}
                     </div>
@@ -1374,6 +1379,15 @@ export default function AdminAdsPage() {
                     </label>
                     <span className="text-[10px] text-primary font-bold">Cloudinary WebP Delivery</span>
                   </div>
+
+                  {placementType === 'BANNER' && (
+                    <p className="text-[10px] text-slate-500 mb-2 leading-relaxed">
+                      Mobile creative: <strong className="text-slate-700">3:1 · 1200 × 400 px</strong> (~115 px tall),
+                      copy on the left 55%, subject on the right. Desktop creative:{' '}
+                      <strong className="text-slate-700">5:1 · 1440 × 288 px</strong> (max 1200 px wide on screen,
+                      ~240 px tall). Upload a separate creative per breakpoint if one crop cannot serve both.
+                    </p>
+                  )}
 
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
@@ -1582,10 +1596,7 @@ export default function AdminAdsPage() {
                           ctaStyle={ctaStyle}
                           overlay={overlay}
                           dots={
-                            <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/80 shadow-xs">
-                              <span className="w-3 h-1 bg-primary rounded-full" />
-                              <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                            </div>
+                            <CarouselDots count={3} activeIndex={0} tone="light" />
                           }
                           emptyState={
                             <div className="absolute inset-0 z-10 bg-slate-900 flex items-center justify-center">

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, X, ZoomIn } from 'lucide-react';
+import CarouselDots from '@/components/CarouselDots';
 
 export interface GalleryImage {
   src: string;
@@ -62,16 +63,6 @@ export default function BlogGallery({ images, aspect }: BlogGalleryProps) {
     setActiveIndex(idx);
   };
 
-  const nextSlide = () => {
-    const next = (activeIndex + 1) % images.length;
-    scrollToSlide(next);
-  };
-
-  const prevSlide = () => {
-    const prev = (activeIndex - 1 + images.length) % images.length;
-    scrollToSlide(prev);
-  };
-
   // Keyboard navigation for lightbox
   useEffect(() => {
     if (lightboxIndex === null) return;
@@ -129,51 +120,16 @@ export default function BlogGallery({ images, aspect }: BlogGalleryProps) {
                 </div>
               ))}
             </div>
-
-            {/* Previous / Next Arrow Controls */}
-            {images.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={prevSlide}
-                  aria-label="Previous image"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-800 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={nextSlide}
-                  aria-label="Next image"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-800 shadow-md flex items-center justify-center hover:bg-white transition-all cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </>
-            )}
-
-            {/* Counter Badge - matches pagination buttons */}
-            <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-white/90 text-slate-800 shadow-md border border-slate-200/50 backdrop-blur-xs text-xs font-black tracking-tight select-none">
-              {activeIndex + 1} / {images.length}
-            </div>
           </div>
 
-          {/* Dots Indicator */}
-          {images.length > 1 && (
-            <div className="flex items-center justify-center gap-1.5 mt-3">
-              {images.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => scrollToSlide(i)}
-                  aria-label={`Go to slide ${i + 1}`}
-                  className={`transition-all rounded-full cursor-pointer ${
-                    activeIndex === i ? 'w-5 h-2 bg-primary' : 'w-2 h-2 bg-slate-300 hover:bg-slate-400'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
+          {/* Subtle pagination dots */}
+          <CarouselDots
+            count={images.length}
+            activeIndex={activeIndex}
+            onSelect={scrollToSlide}
+            tone="dark"
+            className="mt-2"
+          />
         </div>
 
         {/* Desktop Layout (visible on >= md screens) */}

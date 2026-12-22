@@ -324,9 +324,11 @@ export const adminApi = {
   getDashboard: (token: string) =>
     api('/admin/dashboard/', { token }),
 
-  getUsers: (token: string, params?: { search?: string; limit?: number; offset?: number }) => {
+  getUsers: (token: string, params?: { search?: string; status?: 'active' | 'inactive'; sort?: string; limit?: number; offset?: number }) => {
     const searchParams = new URLSearchParams();
     if (params?.search) searchParams.set('search', params.search);
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.sort) searchParams.set('sort', params.sort);
     if (params?.limit) searchParams.set('limit', params.limit.toString());
     if (params?.offset) searchParams.set('offset', params.offset.toString());
     const query = searchParams.toString();

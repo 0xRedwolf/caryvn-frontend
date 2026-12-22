@@ -39,6 +39,15 @@
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 2px 14px rgb(0 0 0 / 0.35);
 }
 
+/* Promo banner copy always sits on artwork; beat the global `html.light .text-white` override */
+@utility banner-on-art {
+  color: #ffffff !important;
+}
+
+@utility banner-on-art-muted {
+  color: rgb(255 255 255 / 0.9) !important;
+}
+
 html, body {
   background-color: #f8fafc !important;
   color: #0f172a;

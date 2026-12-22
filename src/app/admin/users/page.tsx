@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, formatRelativeTime } from '@/lib/utils';
+import CustomSelect from '@/components/CustomSelect';
 
 interface Activity {
   id: string;
@@ -23,9 +24,34 @@ interface User {
   last_name: string;
   balance: string;
   total_orders: number;
+  total_spent: string;
   is_active: boolean;
   date_joined: string;
+  last_login: string | null;
 }
+
+const USER_SORT_OPTIONS = [
+  { value: 'recent', label: 'Newest registered', sublabel: 'Newest accounts first', badge: 'Default' },
+  { value: 'oldest', label: 'Oldest registered', sublabel: 'Earliest accounts first' },
+  { value: 'name_asc', label: 'Name A → Z', sublabel: 'First name, then username' },
+  { value: 'name_desc', label: 'Name Z → A', sublabel: 'First name, then username' },
+  { value: 'username_asc', label: 'Username A → Z', sublabel: 'Alphabetical username' },
+  { value: 'username_desc', label: 'Username Z → A', sublabel: 'Reverse alphabetical username' },
+  { value: 'last_login_desc', label: 'Recently active', sublabel: 'Most recent login first' },
+  { value: 'last_login_asc', label: 'Least recently active', sublabel: 'Oldest login first, never-logged-in last' },
+  { value: 'balance_desc', label: 'Balance: high → low', sublabel: 'Highest wallet balance first' },
+  { value: 'balance_asc', label: 'Balance: low → high', sublabel: 'Lowest wallet balance first' },
+  { value: 'orders_desc', label: 'Most orders', sublabel: 'Highest order count first' },
+  { value: 'orders_asc', label: 'Fewest orders', sublabel: 'Lowest order count first' },
+  { value: 'spent_desc', label: 'Top spenders', sublabel: 'Highest completed spend first' },
+  { value: 'spent_asc', label: 'Lowest spenders', sublabel: 'Lowest completed spend first' },
+];
+
+const STATUS_FILTERS: { value: 'all' | 'active' | 'inactive'; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Locked' },
+];
 
 interface Transaction {
   id: string;
@@ -43,7 +69,9 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortBy, setSortBy] = useState('recent');
   const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState({ all: 0, active: 0, inactive: 0 });
   const [actionLoading, setActionLoading] = useState('');
   const [actionResult, setActionResult] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<User | null>(null);
@@ -77,11 +105,11 @@ export default function AdminUsersPage() {
       loadUsers();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, search, offset]);
+  }, [token, search, statusFilter, sortBy, offset]);
 
   useEffect(() => {
     setOffset(0);
-  }, [search, statusFilter]);
+  }, [search, statusFilter, sortBy]);
 
   useEffect(() => {
     if (actionResult) {
@@ -96,14 +124,21 @@ export default function AdminUsersPage() {
 
     const result = await adminApi.getUsers(token, {
       search: search || undefined,
+      status: statusFilter === 'all' ? undefined : statusFilter,
+      sort: sortBy,
       limit: PAGE_SIZE,
       offset,
     });
 
     if (result.data) {
-      const data = result.data as { users: User[]; total: number };
+      const data = result.data as {
+        users: User[];
+        total: number;
+        counts?: { all: number; active: number; inactive: number };
+      };
       setUsers(data.users || []);
       setTotal(data.total || 0);
+      if (data.counts) setCounts(data.counts);
     }
     setLoading(false);
   }
@@ -250,11 +285,13 @@ export default function AdminUsersPage() {
     };
   }, []);
 
-  const filteredUsers = users.filter((u) => {
-    if (statusFilter === 'active') return u.is_active;
-    if (statusFilter === 'inactive') return !u.is_active;
-    return true;
-  });
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      if (statusFilter === 'active') return u.is_active;
+      if (statusFilter === 'inactive') return !u.is_active;
+      return true;
+    });
+  }, [users, statusFilter]);
 
   return (
     <div className="space-y-6 text-slate-900">
@@ -268,7 +305,7 @@ export default function AdminUsersPage() {
         </div>
 
         <div className="text-xs font-bold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs self-start sm:self-auto">
-          Total Registered: <span className="text-slate-900 font-black">{total}</span>
+          Total Registered: <span className="text-slate-900 font-black">{counts.all}</span>
         </div>
       </div>
 
@@ -289,56 +326,55 @@ export default function AdminUsersPage() {
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="relative flex-1">
-          <svg
-            className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search by name, username, or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-primary shadow-xs"
-          />
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <svg
+              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search by name, username, or email..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-primary shadow-xs"
+            />
+          </div>
+
+          <div className="sm:w-60 shrink-0">
+            <CustomSelect
+              options={USER_SORT_OPTIONS}
+              value={sortBy}
+              onChange={(value) => setSortBy(String(value))}
+              placeholder="Sort users..."
+            />
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-              statusFilter === 'all'
-                ? 'bg-primary text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            All ({total})
-          </button>
-          <button
-            onClick={() => setStatusFilter('active')}
-            className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-              statusFilter === 'active'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Active
-          </button>
-          <button
-            onClick={() => setStatusFilter('inactive')}
-            className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
-              statusFilter === 'inactive'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Locked
-          </button>
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {STATUS_FILTERS.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              onClick={() => setStatusFilter(filter.value)}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+                statusFilter === filter.value
+                  ? filter.value === 'active'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : filter.value === 'inactive'
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'bg-primary text-white shadow-xs'
+                  : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {filter.label} ({counts[filter.value]})
+            </button>
+          ))}
         </div>
       </div>
 
@@ -368,6 +404,9 @@ export default function AdminUsersPage() {
                       </h3>
                       <p className="text-[11px] text-slate-500 truncate">
                         @{user.username || 'user'} • {user.email}
+                      </p>
+                      <p className="text-[10px] text-slate-400 mt-0.5">
+                        {user.last_login ? `Last seen ${formatRelativeTime(user.last_login)}` : 'Never signed in'}
                       </p>
                     </div>
                   </div>

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { popupsApi, PopupCard } from '@/lib/api';
+import CarouselDots from '@/components/CarouselDots';
 
 export default function DashboardPopup() {
   const { token } = useAuth();
@@ -76,16 +77,6 @@ export default function DashboardPopup() {
     setIsVisible(false);
   }, [dontShowToday]);
 
-  const handleNext = () => {
-    setIsPaused(true);
-    setCurrentIndex((prev) => (prev + 1 >= popups.length ? 0 : prev + 1));
-  };
-
-  const handlePrev = () => {
-    setIsPaused(true);
-    setCurrentIndex((prev) => (prev === 0 ? popups.length - 1 : prev - 1));
-  };
-
   const handleCtaClick = (popupId: number) => {
     popupsApi.trackClick(popupId).catch(() => {});
   };
@@ -136,48 +127,18 @@ export default function DashboardPopup() {
             </div>
           )}
 
-          {/* Navigation Arrows for Multiple Cards */}
+          {/* Subtle pagination dots */}
           {popups.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={handlePrev}
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all opacity-0 group-hover:opacity-100 backdrop-blur-xs cursor-pointer"
-                aria-label="Previous announcement"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onClick={handleNext}
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-8 h-8 flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-slate-800 shadow-sm border border-slate-200/80 transition-all opacity-0 group-hover:opacity-100 backdrop-blur-xs cursor-pointer"
-                aria-label="Next announcement"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </>
-          )}
-
-          {/* Slide Dots Indicator */}
-          {popups.length > 1 && (
-            <div className="absolute bottom-3 left-0 right-0 z-20 flex justify-center gap-1.5">
-              {popups.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    setIsPaused(true);
-                    setCurrentIndex(idx);
-                  }}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === currentIndex ? 'bg-primary w-5' : 'bg-slate-300 hover:bg-slate-400 w-1.5'
-                  }`}
-                  aria-label={`Go to announcement ${idx + 1}`}
-                />
-              ))}
+            <div className="absolute inset-x-0 bottom-1.5 z-20">
+              <CarouselDots
+                count={popups.length}
+                activeIndex={currentIndex}
+                onSelect={(idx) => {
+                  setIsPaused(true);
+                  setCurrentIndex(idx);
+                }}
+                tone="light"
+              />
             </div>
           )}
         </div>

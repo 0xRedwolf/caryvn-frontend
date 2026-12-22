@@ -38,10 +38,9 @@ interface PromoBannerCardProps {
  * the admin editor renders the exact same markup inside a scaled stage.
  *
  * Shape follows the creative rather than the other way round:
- * - Phone: a 16:9 creative with the copy in a white panel underneath. The text can
- *   never sit on the artwork.
- * - Desktop: a cinematic 21:9 card (instead of the old 4.7:1 strip that cropped ~62%
- *   of a 16:9 creative) with the copy on a bottom band of the scrim.
+ * - Phone: a 3:1 creative (1200×400 export) with the copy overlaid on the left 55%
+ *   over a left-to-right scrim, leaving the right side clear for the subject.
+ * - Desktop: a 5:1 creative (1440×288 export) with the copy on a bottom band.
  * - CREATIVE mode removes the copy block for posters that already carry their own type.
  *
  * `size` mirrors the production breakpoint (`auto` = responsive to the viewport).
@@ -49,35 +48,41 @@ interface PromoBannerCardProps {
  * viewport width.
  */
 const MEDIA: Record<PromoBannerSize, string> = {
-  auto: 'aspect-video sm:aspect-[21/9]',
-  mobile: 'aspect-video',
-  desktop: 'aspect-[21/9]',
+  auto: 'aspect-[3/1] sm:aspect-[5/1]',
+  mobile: 'aspect-[3/1]',
+  desktop: 'aspect-[5/1]',
 };
 
 const COPY: Record<PromoBannerSize, string> = {
-  auto: 'relative p-4 sm:absolute sm:inset-x-0 sm:bottom-0 sm:z-10 sm:max-w-md sm:p-6',
-  mobile: 'relative p-4',
+  auto: 'absolute inset-y-0 left-0 z-10 flex w-[55%] flex-col justify-center p-3 sm:inset-x-0 sm:inset-y-auto sm:bottom-0 sm:w-auto sm:max-w-md sm:p-6',
+  mobile: 'absolute inset-y-0 left-0 z-10 flex w-[55%] flex-col justify-center p-3',
   desktop: 'absolute inset-x-0 bottom-0 z-10 max-w-md p-6',
 };
 
 /**
- * The default is no shade at all, so legibility falls back to a tight glyph shadow
- * that never darkens the artwork. Authors can opt into a scrim per campaign.
+ * Copy always sits on artwork, so it carries a tight glyph shadow. Authors can opt
+ * into a stronger scrim per campaign.
  */
 const COPY_SHADOW: Record<PromoBannerSize, string> = {
-  auto: 'sm:banner-copy-shadow',
-  mobile: '',
+  auto: 'banner-copy-shadow',
+  mobile: 'banner-copy-shadow',
   desktop: 'banner-copy-shadow',
 };
 
-/** The phone layout puts its copy on white, so the shade is desktop-only. */
+/** Desktop scrim is optional; the phone scrim is always on because copy overlays the art. */
 const SCRIM_VISIBILITY: Record<PromoBannerSize, string> = {
   auto: 'hidden sm:block',
   mobile: 'hidden',
   desktop: 'block',
 };
 
-/** Per-campaign shade, chosen by the author. NONE renders nothing at all. */
+/** Left-to-right scrim that keeps the phone copy readable on the left 55%. */
+const MOBILE_SCRIM: Record<Exclude<PromoOverlay, 'NONE'>, string> = {
+  SOFT: 'bg-linear-to-r from-slate-950/70 via-slate-950/35 to-transparent',
+  STRONG: 'bg-linear-to-r from-slate-950/92 via-slate-950/65 to-transparent',
+};
+
+/** Per-campaign shade, chosen by the author. NONE renders nothing at all on desktop. */
 const OVERLAY_TONE = {
   SOFT: {
     up: 'bg-linear-to-t from-slate-950/55 to-transparent',
@@ -90,34 +95,59 @@ const OVERLAY_TONE = {
 } as const;
 
 const TITLE: Record<PromoBannerSize, string> = {
-  auto: 'text-base sm:text-xl text-slate-900 sm:text-white line-clamp-1 sm:line-clamp-2',
-  mobile: 'text-base text-slate-900 line-clamp-1',
-  desktop: 'text-xl text-white line-clamp-2',
+  auto: 'text-[13px] leading-tight banner-on-art line-clamp-1 sm:text-xl sm:leading-snug sm:line-clamp-2',
+  mobile: 'text-[13px] leading-tight banner-on-art line-clamp-1',
+  desktop: 'text-xl banner-on-art line-clamp-2',
 };
 
 const BODY: Record<PromoBannerSize, string> = {
-  auto: 'text-xs sm:text-sm text-slate-600 sm:text-white/90',
-  mobile: 'text-xs text-slate-600',
-  desktop: 'text-sm text-white/90',
+  auto: 'text-[10px] leading-snug banner-on-art-muted line-clamp-1 sm:text-sm sm:line-clamp-2',
+  mobile: 'text-[10px] leading-snug banner-on-art-muted line-clamp-1',
+  desktop: 'text-sm banner-on-art-muted',
 };
 
 const CTA_WIDTH: Record<PromoBannerSize, string> = {
-  auto: 'w-full sm:w-auto text-sm px-5 py-3 sm:py-2.5',
-  mobile: 'w-full text-sm px-5 py-3',
-  desktop: 'w-auto text-sm px-5 py-2.5',
+  auto: 'w-auto self-start text-[10px] px-2.5 py-1 sm:text-xs sm:px-4 sm:py-2',
+  mobile: 'w-auto self-start text-[10px] px-2.5 py-1',
+  desktop: 'w-auto text-xs px-4 py-2',
+};
+
+const CTA_WRAP: Record<PromoBannerSize, string> = {
+  auto: 'mt-2 sm:mt-4',
+  mobile: 'mt-2',
+  desktop: 'mt-4',
 };
 
 const LINK_TONE: Record<PromoBannerSize, string> = {
-  auto: 'text-primary sm:text-white',
-  mobile: 'text-primary',
-  desktop: 'text-white',
+  auto: 'banner-on-art',
+  mobile: 'banner-on-art',
+  desktop: 'banner-on-art',
 };
 
-/** Padding for the badge/dots row sitting on the creative. */
-const MEDIA_PAD: Record<PromoBannerSize, string> = {
-  auto: 'p-4 sm:p-6',
-  mobile: 'p-4',
-  desktop: 'p-6',
+/** Badge sits top-left on desktop only; phones keep the left column clear for the copy. */
+const BADGE_POS: Record<PromoBannerSize, string> = {
+  auto: 'absolute top-3 left-3 z-30 hidden sm:flex sm:top-6 sm:left-6',
+  mobile: 'hidden',
+  desktop: 'absolute top-6 left-6 z-30 flex',
+};
+
+/** Dots sit bottom-center on phones (clear of the copy) and bottom-right on desktop. */
+const DOTS_POS: Record<PromoBannerSize, string> = {
+  auto: 'absolute bottom-0 left-1/2 z-30 -translate-x-1/2 pointer-events-auto sm:left-auto sm:right-4 sm:translate-x-0',
+  mobile: 'absolute bottom-0 left-1/2 z-30 -translate-x-1/2 pointer-events-auto',
+  desktop: 'absolute bottom-2 right-4 z-30 pointer-events-auto',
+};
+
+const CARD_RADIUS: Record<PromoBannerSize, string> = {
+  auto: 'rounded-[20px] sm:rounded-3xl',
+  mobile: 'rounded-[20px]',
+  desktop: 'rounded-3xl',
+};
+
+const CREATIVE_PILL: Record<PromoBannerSize, string> = {
+  auto: 'bottom-2 right-2 px-3 py-1.5 text-[10px] sm:bottom-6 sm:right-6 sm:px-4 sm:py-2 sm:text-xs',
+  mobile: 'bottom-2 right-2 px-3 py-1.5 text-[10px]',
+  desktop: 'bottom-6 right-6 px-4 py-2 text-xs',
 };
 
 export default function PromoBannerCard({
@@ -148,7 +178,7 @@ export default function PromoBannerCard({
     !isCreative &&
     Boolean(title || (showDescription && description) || hasCta);
 
-  const ctaClass = `inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white font-black shadow-sm transition-colors ${
+  const ctaClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-black shadow-sm transition-colors ${
     interactive ? 'hover:bg-primary-hover cursor-pointer' : ''
   } ${CTA_WIDTH[size]}`;
 
@@ -156,18 +186,18 @@ export default function PromoBannerCard({
     <>
       <span>{actionText || 'Learn More'}</span>
       {isExternal ? (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
         </svg>
       ) : (
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
         </svg>
       )}
     </>
   );
 
-  const ctaLinkClass = `inline-flex items-center gap-1.5 text-sm font-bold underline underline-offset-4 decoration-1 transition-opacity ${
+  const ctaLinkClass = `inline-flex items-center gap-1.5 text-[11px] sm:text-sm font-bold underline underline-offset-4 decoration-1 transition-opacity ${
     interactive ? 'hover:opacity-75 cursor-pointer' : ''
   } ${LINK_TONE[size]}`;
 
@@ -207,21 +237,31 @@ export default function PromoBannerCard({
 
   return (
     <article
-      className={`relative overflow-hidden rounded-3xl border border-slate-200/60 bg-white shadow-md select-none group ${className}`}
+      className={`relative overflow-hidden border border-slate-200/60 bg-white shadow-md select-none group ${CARD_RADIUS[size]} ${className}`}
     >
-      {/* Creative: never overlaid on phones, cinematic on desktop */}
+      {/* Creative: 3:1 on phones with copy over the left 55%, 5:1 on desktop */}
       <div className={`relative w-full overflow-hidden bg-slate-900 ${MEDIA[size]}`}>
         {image && !imageFailed ? (
           <Image
             src={image}
             alt={title || 'Announcement'}
             fill
-            className="object-cover object-center group-hover:scale-102 transition-transform duration-700"
+            className={`object-cover group-hover:scale-102 transition-transform duration-700 ${
+              showsCopy ? 'object-[70%_center] sm:object-center' : 'object-center'
+            }`}
             unoptimized
             onError={onImageError}
           />
         ) : (
           emptyState ?? <div className="absolute inset-0 bg-slate-900" />
+        )}
+
+        {/* Phone: left-to-right scrim only when the author chose an overlay */}
+        {showsCopy && overlay !== 'NONE' && (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 z-[1] sm:hidden ${MOBILE_SCRIM[overlay]}`}
+          />
         )}
 
         {overlay !== 'NONE' && (
@@ -237,25 +277,20 @@ export default function PromoBannerCard({
           </>
         )}
 
-        {(showBadge || dots) && (
-          <div
-            className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 ${MEDIA_PAD[size]}`}
+        {showBadge && (
+          <span
+            className={`pointer-events-none items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/95 text-primary backdrop-blur-md border border-white/90 shadow-sm ${BADGE_POS[size]}`}
           >
-            {showBadge ? (
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/95 text-primary backdrop-blur-md border border-white/90 shadow-sm">
-                Special Announcement
-              </span>
-            ) : (
-              <span />
-            )}
-            {dots && <div className="pointer-events-auto">{dots}</div>}
-          </div>
+            Special Announcement
+          </span>
         )}
+
+        {dots && <div className={DOTS_POS[size]}>{dots}</div>}
 
         {/* Creative mode: the art carries the message, the CTA stays quiet in the corner */}
         {isCreative && hasCta && (
           <span
-            className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-10 pointer-events-none inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md px-4 py-2 text-xs font-black text-slate-900 shadow-sm border border-white/80 transition-colors group-hover:bg-white"
+            className={`absolute z-10 pointer-events-none inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md font-black text-slate-900 shadow-sm border border-white/80 transition-colors group-hover:bg-white ${CREATIVE_PILL[size]}`}
           >
             {actionText || 'Learn More'}
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -265,21 +300,21 @@ export default function PromoBannerCard({
         )}
 
         {wholeCardLink}
+
+        {/* Copy: over the left 55% on phones, over the bottom band on desktop. Absent in creative mode. */}
+        {showsCopy && (
+          <div className={`${COPY[size]} ${COPY_SHADOW[size]}`}>
+            {title && <h3 className={`font-black tracking-tight ${TITLE[size]}`}>{title}</h3>}
+            {showDescription && description && (
+              <p className={`font-medium mt-0.5 sm:mt-1.5 ${BODY[size]}`}>
+                {description}
+              </p>
+            )}
+
+            {ctaElement && <div className={CTA_WRAP[size]}>{ctaElement}</div>}
+          </div>
+        )}
       </div>
-
-      {/* Copy: in-flow on phones, over the band on desktop. Absent in creative mode. */}
-      {showsCopy && (
-        <div className={`${COPY[size]} ${COPY_SHADOW[size]}`}>
-          {title && <h3 className={`font-black tracking-tight leading-snug ${TITLE[size]}`}>{title}</h3>}
-          {showDescription && description && (
-            <p className={`font-medium line-clamp-2 leading-relaxed mt-1.5 ${BODY[size]}`}>
-              {description}
-            </p>
-          )}
-
-          {ctaElement && <div className="mt-4">{ctaElement}</div>}
-        </div>
-      )}
     </article>
   );
 }

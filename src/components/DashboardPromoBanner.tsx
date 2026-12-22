@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { popupsApi, PopupCard } from '@/lib/api';
 import PromoBannerCard from '@/components/PromoBannerCard';
+import CarouselDots from '@/components/CarouselDots';
 
 export default function DashboardPromoBanner() {
   const { token } = useAuth();
@@ -86,7 +87,7 @@ export default function DashboardPromoBanner() {
 
   return (
     <div
-      className="animate-in fade-in"
+      className="animate-in fade-in w-full max-w-[1200px] mx-auto"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}
@@ -110,19 +111,12 @@ export default function DashboardPromoBanner() {
         overlay={current.overlay}
         dots={
           banners.length > 1 ? (
-            <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/80 shadow-xs">
-              {banners.map((_, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => setCurrentIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === currentIndex ? 'w-4 bg-primary' : 'w-1.5 bg-slate-300 hover:bg-slate-400'
-                  }`}
-                  aria-label={`Slide ${idx + 1}`}
-                />
-              ))}
-            </div>
+            <CarouselDots
+              count={banners.length}
+              activeIndex={currentIndex}
+              onSelect={setCurrentIndex}
+              tone="light"
+            />
           ) : null
         }
       />
