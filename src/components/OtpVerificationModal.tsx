@@ -1,8 +1,11 @@
 'use client';
 
+import Image from 'next/image';
+
 import React, { useState, useEffect, useRef } from 'react';
 import { OTPOrder, otpApi } from '@/lib/api';
 import { getToken } from '@/lib/tokenStore';
+import Modal from '@/components/ui/Modal';
 
 interface OtpVerificationModalProps {
   order: OTPOrder | null;
@@ -89,19 +92,6 @@ export default function OtpVerificationModal({
     setShowCancelConfirm(false);
   }, [order?.id]);
 
-  // Escape closes the dialog
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
   if (!isOpen || !order) return null;
 
   const handleCopyNumber = () => {
@@ -155,36 +145,34 @@ export default function OtpVerificationModal({
   const secondsUntilCancel = Math.max(0, 120 - secondsElapsed);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      label={`${order.service_name} verification number ${order.phone_number}`}
+      showClose={false}
+      panelClassName="bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 sm:p-8 max-w-lg w-full text-center animate-in zoom-in-95 duration-150 relative dark:bg-[#0d111c] dark:border-white/9 dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)] text-slate-900 dark:text-[#eef1f7]"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${order.service_name} verification number ${order.phone_number}`}
-        className="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 max-w-lg w-full text-center ring-1 ring-black/5 animate-in zoom-in-95 duration-150 relative"
-      >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Close verification dialog"
-          className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-[#8a94a8] dark:hover:bg-white/6 dark:hover:text-white"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
         {/* Top Service Badge */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-primary mb-4">
-          <img
+        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-primary dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]">
+          <Image
             src={`/flags/${(order.country || '').toLowerCase()}.svg`}
             alt={order.country}
-            className="w-4 h-3 object-cover rounded-xs border border-slate-200/80 shadow-2xs"
+            width={16}
+            height={12}
+            unoptimized
+            className="h-3 w-4 rounded-xs border border-slate-200/80 object-cover dark:border-white/10"
             onError={(e) => {
               (e.target as HTMLElement).style.display = 'none';
             }}
@@ -197,59 +185,59 @@ export default function OtpVerificationModal({
         {/* Status Pill */}
         <div className="mb-4">
           {order.status === 'PENDING' && (
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 bg-amber-50 border border-amber-200/80 rounded-full text-xs font-bold text-amber-700">
+            <span className="inline-flex items-center gap-2 rounded-full border border-amber-200/80 bg-amber-50 px-3.5 py-1 text-xs font-semibold text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
+                <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75 animate-ping" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
               </span>
-              <span>Listening for incoming SMS...</span>
+              <span>Listening for incoming SMS…</span>
             </span>
           )}
           {order.status === 'RECEIVED' && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-emerald-50 border border-emerald-200/80 rounded-full text-xs font-bold text-emerald-700">
-              <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]">
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
-              <span>SMS Code Received!</span>
+              <span>SMS code received</span>
             </span>
           )}
           {(order.status === 'REFUNDED' || order.status === 'CANCELED' || order.status === 'EXPIRED') && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-slate-100 border border-slate-200 rounded-full text-xs font-semibold text-slate-600">
-              <span>{order.formatted_status || order.status} (100% Refunded)</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3.5 py-1 text-xs font-medium text-slate-600 dark:border-white/8 dark:bg-white/5 dark:text-[#a6b0c3]">
+              <span>{order.formatted_status || order.status} (100% refunded)</span>
             </span>
           )}
         </div>
 
         {/* Assigned Number Card */}
-        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 mb-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-            Allocated Virtual Phone Number
+        <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/70">
+          <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+            Allocated virtual phone number
           </p>
-          <p className="text-2xl sm:text-3xl font-black text-slate-900 font-mono tracking-tight select-all">
+          <p className="font-mono text-2xl font-bold tracking-tight select-all sm:text-3xl">
             {order.phone_number}
           </p>
           <button
             type="button"
             onClick={handleCopyNumber}
-            className={`mt-2.5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            className={`mt-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-semibold transition-colors ${
               copiedNumber
                 ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-xs'
+                : 'border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-100 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8'
             }`}
           >
             {copiedNumber ? (
               <>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                 </svg>
-                <span>Copied to Clipboard!</span>
+                <span>Copied to clipboard</span>
               </>
             ) : (
               <>
-                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                <svg className="h-3.5 w-3.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                 </svg>
-                <span>Copy Number</span>
+                <span>Copy number</span>
               </>
             )}
           </button>
@@ -257,16 +245,16 @@ export default function OtpVerificationModal({
 
         {/* Code Delivery or Listening Area */}
         {order.status === 'RECEIVED' && order.sms_code ? (
-          <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-5 mb-5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block mb-1">
-              Verification Code
+          <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/8">
+            <span className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-800 dark:text-[#7ff0cd]">
+              Verification code
             </span>
-            <span className="text-4xl sm:text-5xl font-mono font-black text-emerald-700 tracking-widest block my-2 select-all">
+            <span className="my-2 block font-mono text-4xl font-bold tracking-widest text-emerald-700 select-all sm:text-5xl dark:text-[#3ee6b4]">
               {order.sms_code}
             </span>
 
             {order.full_sms && (
-              <p className="text-xs text-slate-600 font-mono bg-white/90 border border-emerald-100 rounded-xl p-3 my-2 text-left wrap-break-word">
+              <p className="my-2 rounded-xl border border-emerald-100 bg-white/90 p-3 text-left font-mono text-xs wrap-break-word text-slate-600 dark:border-[#3ee6b4]/20 dark:bg-white/4 dark:text-[#a6b0c3]">
                 {order.full_sms}
               </p>
             )}
@@ -274,43 +262,41 @@ export default function OtpVerificationModal({
             <button
               type="button"
               onClick={handleCopyCode}
-              className={`mt-2 inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
-                copiedCode
-                  ? 'bg-emerald-700 text-white shadow-md'
-                  : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+              className={`mt-2 inline-flex cursor-pointer items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-semibold transition-all ${
+                copiedCode ? 'bg-emerald-700 text-white shadow-md' : 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
               }`}
             >
-              {copiedCode ? 'Code Copied!' : 'Copy Code'}
+              {copiedCode ? 'Code copied' : 'Copy code'}
             </button>
           </div>
         ) : order.status === 'PENDING' ? (
-          <div className="py-4 mb-4">
-            <div className="flex items-center justify-center gap-2 text-xs font-mono font-bold text-slate-600 mb-2">
-              <svg className="w-4 h-4 text-slate-400 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="mb-4 py-4">
+            <div className="mb-2 flex items-center justify-center gap-2 font-mono text-xs font-semibold text-slate-600 dark:text-[#a6b0c3]">
+              <svg className="h-4 w-4 text-slate-400 animate-pulse dark:text-[#6b7386]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span>Time Remaining: {formatTimer(timeLeft)}</span>
+              <span>Time remaining: {formatTimer(timeLeft)}</span>
             </div>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Enter this phone number in {order.service_name}. As soon as the SMS is sent, the code will appear here.
+            <p className="mx-auto max-w-sm text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+              Enter this phone number in {order.service_name}. As soon as the SMS is sent, the code appears here.
             </p>
           </div>
         ) : (
-          <div className="p-4 mb-4 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-500">
+          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500 dark:border-white/[0.07] dark:bg-[#121828]/70 dark:text-[#8a94a8]">
             This verification session has ended. Your wallet has been 100% refunded.
           </div>
         )}
 
-        {/* In-Modal Custom Cancellation Confirmation */}
+        {/* Cancellation confirmation */}
         {showCancelConfirm && (
-          <div className="bg-rose-50/90 border border-rose-200/90 rounded-2xl p-4 my-3 text-left animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-2 text-rose-800 font-bold text-xs mb-1">
-              <svg className="w-4 h-4 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="animate-in fade-in zoom-in-95 my-3 rounded-2xl border border-rose-200/90 bg-rose-50/90 p-4 text-left duration-150 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10">
+            <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-rose-800 dark:text-[#ffb3ad]">
+              <svg className="h-4 w-4 shrink-0 text-rose-600 dark:text-[#ff8c84]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span>Cancel Number & 100% Full Refund</span>
+              <span>Cancel number &amp; full refund</span>
             </div>
-            <p className="text-xs text-rose-700 leading-relaxed mb-3">
+            <p className="mb-3 text-xs leading-relaxed text-rose-700 dark:text-[#ffb3ad]">
               Are you sure you want to cancel this number? Your wallet balance will be 100% refunded immediately.
             </p>
             <div className="flex items-center gap-2">
@@ -318,29 +304,29 @@ export default function OtpVerificationModal({
                 type="button"
                 onClick={executeCancel}
                 disabled={isCanceling}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                className="cursor-pointer rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:opacity-50"
               >
-                {isCanceling ? 'Canceling...' : 'Yes, Cancel & Refund'}
+                {isCanceling ? 'Canceling…' : 'Yes, cancel & refund'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowCancelConfirm(false)}
                 disabled={isCanceling}
-                className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition-all cursor-pointer"
+                className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
               >
-                Keep Waiting
+                Keep waiting
               </button>
             </div>
           </div>
         )}
 
         {/* Footer actions */}
-        <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-            <svg className="w-3.5 h-3.5 text-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs sm:flex-row dark:border-white/[0.07]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-500 dark:text-[#8a94a8]">
+            <svg className="h-3.5 w-3.5 shrink-0 text-primary dark:text-[#8ab4ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
-            <span>100% Auto-Refund Guarantee</span>
+            <span>100% auto-refund guarantee</span>
           </span>
 
           {order.status === 'PENDING' && !showCancelConfirm && (
@@ -348,27 +334,18 @@ export default function OtpVerificationModal({
               type="button"
               onClick={handleCancel}
               disabled={!cancelUnlocked || isCanceling}
-              className={`px-3.5 py-1.5 rounded-xl font-bold text-xs transition-colors cursor-pointer ${
+              className={`cursor-pointer rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 cancelUnlocked
-                  ? 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                  : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                  ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad] dark:hover:bg-[#ff5a52]/18'
+                  : 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 dark:border-white/[0.07] dark:bg-white/4 dark:text-[#6b7386]'
               }`}
             >
-              {isCanceling
-                ? 'Canceling...'
-                : cancelUnlocked
-                ? 'Cancel & Refund'
-                : `Cancel in ${secondsUntilCancel}s`}
+              {isCanceling ? 'Canceling…' : cancelUnlocked ? 'Cancel & refund' : `Cancel in ${secondsUntilCancel}s`}
             </button>
           )}
         </div>
 
-        {cancelError && (
-          <p className="text-rose-600 text-xs font-medium mt-2">
-            {cancelError}
-          </p>
-        )}
-      </div>
-    </div>
+        {cancelError && <p className="mt-2 text-xs font-medium text-rose-600 dark:text-[#ff8c84]">{cancelError}</p>}
+    </Modal>
   );
 }

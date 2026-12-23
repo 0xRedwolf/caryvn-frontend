@@ -220,7 +220,7 @@ export default function DashboardPage() {
       {/* Greeting header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.1em] text-slate-500 dark:text-[#8a94a8]">
+          <p className="text-[11px] font-mono uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
             Account overview
           </p>
           <h1 className="text-2xl sm:text-[1.75rem] font-bold text-slate-900 dark:text-[#eef1f7] tracking-tight mt-1">
@@ -232,14 +232,14 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
-          <Link href="/dashboard/new-order" className="btn-primary inline-flex items-center gap-2 !px-4 !py-2.5 !text-xs sm:!text-sm">
+          <Link href="/dashboard/new-order" className="btn-primary inline-flex items-center gap-2 px-4! py-2.5! text-xs! sm:text-sm!">
             <Plus className="w-4 h-4" strokeWidth={2.4} aria-hidden="true" />
             <span>New order</span>
           </Link>
           {isOtpActive && (
             <Link
               href="/dashboard/virtual-numbers"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition-colors dark:bg-[#0d111c] dark:border-white/10 dark:text-[#dde3ee] dark:hover:bg-white/[0.05]"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold transition-colors dark:bg-[#0d111c] dark:border-white/10 dark:text-[#dde3ee] dark:hover:bg-white/5"
             >
               <Smartphone className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
               <span>Virtual number</span>
@@ -256,9 +256,9 @@ export default function DashboardPage() {
             : announcements;
 
         return (
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#0d111c] dark:border-white/[0.08]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:bg-[#0d111c] dark:border-white/8">
             <div className="flex items-center">
-              <div className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 bg-primary/10 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff] border-r border-slate-200 dark:border-white/[0.08]">
+              <div className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 bg-primary/10 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff] border-r border-slate-200 dark:border-white/8">
                 <Megaphone className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
                 <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.08em]">Updates</span>
               </div>
@@ -339,7 +339,7 @@ export default function DashboardPage() {
       {/* KPI bento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Balance hero */}
-        <div className="sm:col-span-2 rounded-2xl p-6 bg-white border border-slate-200 shadow-xs dark:bg-[#0d111c] dark:border-white/[0.08] relative overflow-hidden">
+        <div className="sm:col-span-2 rounded-2xl p-6 bg-white border border-slate-200 shadow-xs dark:bg-[#0d111c] dark:border-white/8 relative overflow-hidden">
           <div
             className="pointer-events-none absolute inset-0 opacity-[0.07] dark:opacity-[0.14]"
             style={{ background: 'radial-gradient(420px 200px at 100% 0%, #3d6bff, transparent 70%)' }}
@@ -348,7 +348,7 @@ export default function DashboardPage() {
           <div className="relative flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Wallet className="w-4 h-4 text-primary" strokeWidth={2} aria-hidden="true" />
-              <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-[#8a94a8]">
+              <span className="text-[10px] font-mono font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
                 Wallet balance
               </span>
             </div>
@@ -356,7 +356,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleRefresh}
               disabled={isRefreshingBalance}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-blue-50 dark:text-[#6b7386] dark:hover:text-[#8ab4ff] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-blue-50 dark:text-[#6b7386] dark:hover:text-[#8ab4ff] dark:hover:bg-white/6 transition-colors cursor-pointer"
               title="Refresh balance"
               aria-label="Refresh balance"
             >
@@ -387,7 +387,7 @@ export default function DashboardPage() {
             </Link>
             <Link
               href="/dashboard/wallet"
-              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-[#a6b0c3] dark:hover:text-white dark:hover:bg-white/[0.05] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 dark:text-[#a6b0c3] dark:hover:text-white dark:hover:bg-white/5 transition-colors"
             >
               <span>Transactions</span>
               <ArrowRight className="w-3.5 h-3.5" strokeWidth={2.2} aria-hidden="true" />
@@ -402,14 +402,14 @@ export default function DashboardPage() {
               ? 'bg-blue-50 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff]'
               : kpi.tone === 'mint'
                 ? 'bg-emerald-50 text-emerald-600 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]'
-                : 'bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-[#a6b0c3]';
+                : 'bg-slate-100 text-slate-600 dark:bg-white/6 dark:text-[#a6b0c3]';
           return (
             <div
               key={kpi.label}
-              className="rounded-2xl p-5 flex flex-col justify-between bg-white border border-slate-200 shadow-xs dark:bg-[#0d111c] dark:border-white/[0.08]"
+              className="rounded-2xl p-5 flex flex-col justify-between bg-white border border-slate-200 shadow-xs dark:bg-[#0d111c] dark:border-white/8"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.1em] text-slate-500 dark:text-[#8a94a8]">
+                <span className="text-[10px] font-mono font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
                   {kpi.label}
                 </span>
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${toneRing}`}>
@@ -437,7 +437,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Recent orders */}
-      <div className="rounded-2xl p-5 sm:p-6 bg-white border border-slate-200 shadow-xs dark:bg-[#0d111c] dark:border-white/[0.08]">
+      <div className="rounded-2xl p-5 sm:p-6 bg-white border border-slate-200 shadow-xs dark:bg-[#0d111c] dark:border-white/8">
         <div className="flex items-center justify-between mb-5">
           <div>
             <h2 className="text-base font-semibold text-slate-900 dark:text-[#eef1f7]">Recent orders</h2>
@@ -492,7 +492,7 @@ export default function DashboardPage() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-[#8a94a8] uppercase font-mono text-[10px] tracking-[0.08em]">
+                  <tr className="border-b border-slate-200 dark:border-white/8 text-slate-500 dark:text-[#8a94a8] uppercase font-mono text-[10px] tracking-[0.08em]">
                     <th className="py-2.5 px-3 font-semibold">Service</th>
                     <th className="py-2.5 px-3 font-semibold">Target</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Quantity</th>
@@ -501,11 +501,11 @@ export default function DashboardPage() {
                     <th className="py-2.5 px-3 font-semibold">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/6">
                   {orders.map((order) => (
-                    <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors">
-                      <td className="py-3.5 px-3 font-medium text-slate-900 dark:text-[#eef1f7] max-w-[220px] truncate">{order.service_name}</td>
-                      <td className="py-3.5 px-3 text-slate-500 dark:text-[#8a94a8] max-w-[200px] truncate">{order.link}</td>
+                    <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-white/3 transition-colors">
+                      <td className="py-3.5 px-3 font-medium text-slate-900 dark:text-[#eef1f7] max-w-55 truncate">{order.service_name}</td>
+                      <td className="py-3.5 px-3 text-slate-500 dark:text-[#8a94a8] max-w-50 truncate">{order.link}</td>
                       <td className="py-3.5 px-3 text-slate-900 dark:text-[#eef1f7] font-medium tabular-nums text-right">{order.quantity.toLocaleString()}</td>
                       <td className="py-3.5 px-3 text-slate-900 dark:text-[#eef1f7] font-semibold tabular-nums text-right">{formatCurrency(order.charge)}</td>
                       <td className="py-3.5 px-3">
@@ -522,7 +522,7 @@ export default function DashboardPage() {
           </>
         ) : (
           <div className="py-10 px-4 text-center flex flex-col items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-[#a6b0c3] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-500 dark:bg-white/6 dark:text-[#a6b0c3] flex items-center justify-center">
               <Activity className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
             </div>
             <div>
@@ -531,7 +531,7 @@ export default function DashboardPage() {
                 Choose a service and your first order will show up here.
               </p>
             </div>
-            <Link href="/dashboard/new-order" className="btn-primary inline-flex items-center gap-2 !px-4 !py-2.5 !text-xs">
+            <Link href="/dashboard/new-order" className="btn-primary inline-flex items-center gap-2 px-4! py-2.5! text-xs!">
               <Plus className="w-4 h-4" strokeWidth={2.4} aria-hidden="true" />
               <span>Create your first order</span>
             </Link>
@@ -544,7 +544,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link
             href="/dashboard/virtual-numbers"
-            className="group rounded-2xl p-5 bg-white border border-slate-200 hover:border-primary/40 shadow-xs transition-colors dark:bg-[#0d111c] dark:border-white/[0.08] dark:hover:border-[#6fa8ff]/40 flex items-start gap-4"
+            className="group rounded-2xl p-5 bg-white border border-slate-200 hover:border-primary/40 shadow-xs transition-colors dark:bg-[#0d111c] dark:border-white/8 dark:hover:border-[#6fa8ff]/40 flex items-start gap-4"
           >
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff] flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
@@ -562,9 +562,9 @@ export default function DashboardPage() {
 
           <Link
             href="/api-docs"
-            className="group rounded-2xl p-5 bg-white border border-slate-200 hover:border-primary/40 shadow-xs transition-colors dark:bg-[#0d111c] dark:border-white/[0.08] dark:hover:border-[#6fa8ff]/40 flex items-start gap-4"
+            className="group rounded-2xl p-5 bg-white border border-slate-200 hover:border-primary/40 shadow-xs transition-colors dark:bg-[#0d111c] dark:border-white/8 dark:hover:border-[#6fa8ff]/40 flex items-start gap-4"
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-[#a6b0c3] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 dark:bg-white/6 dark:text-[#a6b0c3] flex items-center justify-center shrink-0">
               <Code2 className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
             </div>
             <div className="min-w-0">

@@ -87,7 +87,7 @@ export default function DashboardPromoBanner() {
 
   return (
     <div
-      className="animate-in fade-in w-full max-w-[1200px] mx-auto"
+      className="animate-in fade-in w-full max-w-300 mx-auto"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onTouchStart={handleTouchStart}

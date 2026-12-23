@@ -550,10 +550,10 @@ export const adminApi = {
     api<PopupCard[]>('/admin/popups/', { token }),
 
   createPopup: (data: Partial<PopupCard> | FormData, token: string) =>
-    api<PopupCard>('/admin/popups/', { method: 'POST', body: data as any, token }),
+    api<PopupCard>('/admin/popups/', { method: 'POST', body: data as unknown as Record<string, unknown>, token }),
 
   updatePopup: (popupId: number, data: Partial<PopupCard> | FormData, token: string) =>
-    api<PopupCard>(`/admin/popups/${popupId}/`, { method: 'PATCH', body: data as any, token }),
+    api<PopupCard>(`/admin/popups/${popupId}/`, { method: 'PATCH', body: data as unknown as Record<string, unknown>, token }),
 
   deletePopup: (popupId: number, token: string) =>
     api(`/admin/popups/${popupId}/`, { method: 'DELETE', token }),
@@ -579,8 +579,8 @@ export const adminApi = {
       }
       const data = await res.json();
       return { url: data.url };
-    } catch (e: any) {
-      return { error: e.message || 'Ad image upload error' };
+    } catch (e: unknown) {
+      return { error: e instanceof Error ? e.message : 'Ad image upload error' };
     }
   },
 
@@ -603,10 +603,10 @@ export const adminApi = {
     api<Announcement[]>('/admin/announcements/', { token }),
 
   createAnnouncement: (data: Partial<Announcement>, token: string) =>
-    api<Announcement>('/admin/announcements/', { method: 'POST', body: data as any, token }),
+    api<Announcement>('/admin/announcements/', { method: 'POST', body: data as unknown as Record<string, unknown>, token }),
 
   updateAnnouncement: (id: number, data: Partial<Announcement>, token: string) =>
-    api<Announcement>(`/admin/announcements/${id}/`, { method: 'PATCH', body: data as any, token }),
+    api<Announcement>(`/admin/announcements/${id}/`, { method: 'PATCH', body: data as unknown as Record<string, unknown>, token }),
 
   deleteAnnouncement: (id: number, token: string) =>
     api(`/admin/announcements/${id}/`, { method: 'DELETE', token }),
@@ -736,6 +736,24 @@ export interface BlogPostDetail extends BlogPostItem {
   related_posts?: BlogPostItem[];
 }
 
+export interface BlogPostsResultPage {
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
+  results?: BlogPostItem[];
+}
+
+export type BlogPostsData = BlogPostItem[] | BlogPostsResultPage;
+
+export interface AdminBlogPostsResultPage {
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
+  results?: BlogPostDetail[];
+}
+
+export type AdminBlogPostsData = BlogPostDetail[] | AdminBlogPostsResultPage;
+
 export const blogApi = {
   getPosts: (params?: { category?: string; q?: string; page?: number; featured?: boolean }) => {
     const query = new URLSearchParams();
@@ -744,7 +762,7 @@ export const blogApi = {
     if (params?.page) query.set('page', String(params.page));
     if (params?.featured) query.set('featured', 'true');
     const qs = query.toString();
-    return api<any>(`/blog/${qs ? `?${qs}` : ''}`);
+    return api<BlogPostsData>(`/blog/${qs ? `?${qs}` : ''}`);
   },
   getPostBySlug: (slug: string) =>
     api<BlogPostDetail>(`/blog/${slug}/`),
@@ -761,13 +779,13 @@ export const adminBlogApi = {
     if (params?.q) query.set('q', params.q);
     if (params?.page) query.set('page', String(params.page));
     const qs = query.toString();
-    return api<any>(`/admin/blog/posts/${qs ? `?${qs}` : ''}`, { token });
+    return api<AdminBlogPostsData>(`/admin/blog/posts/${qs ? `?${qs}` : ''}`, { token });
   },
   getPost: (id: string, token: string) =>
     api<BlogPostDetail>(`/admin/blog/posts/${id}/`, { token }),
-  createPost: (data: any, token: string) =>
+  createPost: (data: Record<string, unknown>, token: string) =>
     api<BlogPostDetail>('/admin/blog/posts/', { method: 'POST', body: data, token }),
-  updatePost: (id: string, data: any, token: string) =>
+  updatePost: (id: string, data: Record<string, unknown>, token: string) =>
     api<BlogPostDetail>(`/admin/blog/posts/${id}/`, { method: 'PUT', body: data, token }),
   deletePost: (id: string, token: string) =>
     api(`/admin/blog/posts/${id}/`, { method: 'DELETE', token }),
@@ -786,8 +804,8 @@ export const adminBlogApi = {
       }
       const data = await res.json();
       return { url: data.url };
-    } catch (e: any) {
-      return { error: e.message || 'Image upload error' };
+    } catch (e: unknown) {
+      return { error: e instanceof Error ? e.message : 'Image upload error' };
     }
   },
   uploadVideo: async (file: File, token: string): Promise<{ url?: string; poster_url?: string; error?: string }> => {
@@ -805,23 +823,23 @@ export const adminBlogApi = {
       }
       const data = await res.json();
       return { url: data.url, poster_url: data.poster_url };
-    } catch (e: any) {
-      return { error: e.message || 'Video upload error' };
+    } catch (e: unknown) {
+      return { error: e instanceof Error ? e.message : 'Video upload error' };
     }
   },
   getAuthors: (token: string) =>
     api<BlogAuthor[]>('/admin/blog/authors/', { token }),
-  createAuthor: (data: any, token: string) =>
+  createAuthor: (data: Record<string, unknown>, token: string) =>
     api<BlogAuthor>('/admin/blog/authors/', { method: 'POST', body: data, token }),
-  updateAuthor: (id: string, data: any, token: string) =>
+  updateAuthor: (id: string, data: Record<string, unknown>, token: string) =>
     api<BlogAuthor>(`/admin/blog/authors/${id}/`, { method: 'PUT', body: data, token }),
   deleteAuthor: (id: string, token: string) =>
     api(`/admin/blog/authors/${id}/`, { method: 'DELETE', token }),
   getCategories: (token: string) =>
     api<BlogCategory[]>('/admin/blog/categories/', { token }),
-  createCategory: (data: any, token: string) =>
+  createCategory: (data: Record<string, unknown>, token: string) =>
     api<BlogCategory>('/admin/blog/categories/', { method: 'POST', body: data, token }),
-  updateCategory: (id: string, data: any, token: string) =>
+  updateCategory: (id: string, data: Record<string, unknown>, token: string) =>
     api<BlogCategory>(`/admin/blog/categories/${id}/`, { method: 'PUT', body: data, token }),
   deleteCategory: (id: string, token: string) =>
     api(`/admin/blog/categories/${id}/`, { method: 'DELETE', token }),
@@ -855,7 +873,7 @@ export interface OTPOrder {
   formatted_status: string;
   sms_code: string | null;
   full_sms: string;
-  sms_messages?: any[];
+  sms_messages?: Array<Record<string, unknown>>;
   expires_at: string;
   received_at: string | null;
   refunded_at: string | null;
@@ -900,7 +918,7 @@ export const otpApi = {
     token?: string
   ) => api<{ status: string; message: string; order: OTPOrder }>('/otp/rent/', {
     method: 'POST',
-    body: data as any,
+    body: data as unknown as Record<string, unknown>,
     token,
   }),
   pollSms: (orderId: string, token?: string) =>
@@ -929,7 +947,7 @@ export const adminOtpApi = {
   updateSettings: (data: Partial<OTPProviderSetting>, token: string) =>
     api<OTPProviderSetting>('/admin/otp/settings/', {
       method: 'PATCH',
-      body: data as any,
+      body: data as unknown as Record<string, unknown>,
       token,
     }),
   getBalance: (token: string) =>
@@ -964,12 +982,12 @@ export const adminOtpApi = {
   cancelRefundOrder: (orderId: string, token: string, force: boolean = false, refund: boolean = true) =>
     api<{ status: string; message: string; order: OTPOrder }>(
       `/admin/otp/orders/${orderId}/cancel/`,
-      { method: 'POST', body: { force, refund } as any, token }
+      { method: 'POST', body: { force, refund }, token }
     ),
   completeOrder: (orderId: string, token: string, sms_code?: string) =>
     api<{ status: string; message: string; order: OTPOrder }>(
       `/admin/otp/orders/${orderId}/complete/`,
-      { method: 'POST', body: { sms_code } as any, token }
+      { method: 'POST', body: { sms_code }, token }
     ),
   deleteOrder: (orderId: string, token: string) =>
     api<{ status: string; message: string }>(

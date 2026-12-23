@@ -1,12 +1,26 @@
 'use client';
 
 import { useState } from 'react';
+import { Check, Copy, Code2, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi } from '@/lib/api';
 import { copyToClipboard } from '@/lib/utils';
 import ActiveSessionsCard from '@/components/dashboard/ActiveSessionsCard';
 
 const RESELLER_ENDPOINT = 'https://api.caryvn.com/api/v2/';
+
+const CARD = 'rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-white/[0.07] dark:bg-[#0d111c]';
+const CARD_HEAD = 'flex items-start gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/6';
+const ICON_TILE =
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff]';
+const LABEL = 'mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]';
+const FIELD =
+  'h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff] dark:focus:bg-white/5 dark:focus:ring-[#6fa8ff]/15';
+const BTN_PRIMARY =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-hover cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#3d6bff] dark:hover:bg-[#4a76ff]';
+const BTN_GHOST =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8';
+const TH = 'px-4 py-2.5 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]';
 
 export default function SettingsPage() {
   const { user, token, refreshUser } = useAuth();
@@ -24,7 +38,7 @@ export default function SettingsPage() {
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [apiKeyGenerating, setApiKeyGenerating] = useState(false);
   const [localApiKey, setLocalApiKey] = useState<string | null>(null);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const [notice, setNotice] = useState<{ type: '' | 'success' | 'error'; text: string }>({ type: '', text: '' });
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const showCopied = (field: string) => {
@@ -36,13 +50,13 @@ export default function SettingsPage() {
     e.preventDefault();
     if (!token) return;
     setProfileSaving(true);
-    setMessage({ type: '', text: '' });
+    setNotice({ type: '', text: '' });
     const result = await authApi.updateProfile(profile, token);
     if (result.data) {
       await refreshUser();
-      setMessage({ type: 'success', text: 'Profile updated successfully' });
+      setNotice({ type: 'success', text: 'Profile updated successfully' });
     } else {
-      setMessage({ type: 'error', text: result.error || 'Failed to update profile' });
+      setNotice({ type: 'error', text: result.error || 'Failed to update profile' });
     }
     setProfileSaving(false);
   };
@@ -51,20 +65,20 @@ export default function SettingsPage() {
     e.preventDefault();
     if (!token) return;
     if (passwords.new_password !== passwords.confirm_password) {
-      setMessage({ type: 'error', text: 'Passwords do not match' });
+      setNotice({ type: 'error', text: 'Passwords do not match' });
       return;
     }
     setPasswordSaving(true);
-    setMessage({ type: '', text: '' });
-    const result = await authApi.changePassword({
-      old_password: passwords.old_password,
-      new_password: passwords.new_password,
-    }, token);
+    setNotice({ type: '', text: '' });
+    const result = await authApi.changePassword(
+      { old_password: passwords.old_password, new_password: passwords.new_password },
+      token
+    );
     if (result.data) {
       setPasswords({ old_password: '', new_password: '', confirm_password: '' });
-      setMessage({ type: 'success', text: 'Password changed successfully' });
+      setNotice({ type: 'success', text: 'Password changed successfully' });
     } else {
-      setMessage({ type: 'error', text: result.error || 'Failed to change password' });
+      setNotice({ type: 'error', text: result.error || 'Failed to change password' });
     }
     setPasswordSaving(false);
   };
@@ -77,19 +91,19 @@ export default function SettingsPage() {
       const data = result.data as { api_key?: string };
       if (data.api_key) setLocalApiKey(data.api_key);
       await refreshUser();
-      setMessage({ type: 'success', text: 'API key generated, copy it below.' });
+      setNotice({ type: 'success', text: 'API key generated. Copy it below.' });
     } else {
-      setMessage({ type: 'error', text: result.error || 'Failed to generate API key' });
+      setNotice({ type: 'error', text: result.error || 'Failed to generate API key' });
     }
     setApiKeyGenerating(false);
   };
 
+  const activeKey = user?.api_key || localApiKey;
+
   const handleCopyApiKey = async () => {
-    const key = user?.api_key || localApiKey;
-    if (key) {
-      const success = await copyToClipboard(key);
-      if (success) showCopied('apikey');
-    }
+    if (!activeKey) return;
+    const success = await copyToClipboard(activeKey);
+    if (success) showCopied('apikey');
   };
 
   const handleCopyText = async (text: string, field: string) => {
@@ -98,248 +112,268 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 pb-12">
-      {/* Header */}
+    <div className="mx-auto max-w-5xl space-y-6 pb-12 text-slate-900 dark:text-[#eef1f7]">
       <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-1">Settings & Security</h1>
-        <p className="text-slate-500 text-sm">Manage your profile, password credentials, active sessions, and API access.</p>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Settings &amp; security</h1>
+        <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-[#8a94a8]">
+          Manage your profile, password, active sessions, and developer API access.
+        </p>
       </div>
 
-      {/* Global alert */}
-      {message.text && (
-        <div className={`p-4 rounded-xl text-sm font-medium border ${
-          message.type === 'success'
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            : 'bg-rose-50 border-rose-200 text-rose-800'
-        }`}>
-          {message.text}
+      {notice.text && (
+        <div
+          role="status"
+          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium ${
+            notice.type === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
+              : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]'
+          }`}
+        >
+          {notice.type === 'success' ? (
+            <Check size={15} strokeWidth={2.2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ShieldCheck size={15} strokeWidth={2.2} className="mt-0.5 shrink-0" aria-hidden="true" />
+          )}
+          <span>{notice.text}</span>
         </div>
       )}
 
-      <div className="space-y-8">
-        {/* Profile Settings */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900 mb-5">Profile Information</h2>
-          <form onSubmit={handleProfileSubmit} className="space-y-4 max-w-lg">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Profile */}
+        <section className={CARD}>
+          <div className={CARD_HEAD}>
+            <span className={ICON_TILE}>
+              <ShieldCheck size={17} strokeWidth={1.9} aria-hidden="true" />
+            </span>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Email Address</label>
+              <h2 className="text-sm font-semibold">Profile information</h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">Name shown on your account and orders.</p>
+            </div>
+          </div>
+          <form onSubmit={handleProfileSubmit} className="space-y-4 p-5">
+            <div>
+              <label htmlFor="settings-email" className={LABEL}>Email address</label>
               <input
+                id="settings-email"
                 type="email"
                 value={user?.email || ''}
                 disabled
-                className="w-full bg-slate-100 border border-slate-200 text-slate-500 rounded-xl px-4 py-2.5 text-sm cursor-not-allowed"
+                className={`${FIELD} cursor-not-allowed opacity-70`}
               />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">First Name</label>
+                <label htmlFor="settings-first" className={LABEL}>First name</label>
                 <input
+                  id="settings-first"
                   type="text"
                   value={profile.first_name}
                   onChange={(e) => setProfile({ ...profile, first_name: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+                  className={FIELD}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Last Name</label>
+                <label htmlFor="settings-last" className={LABEL}>Last name</label>
                 <input
+                  id="settings-last"
                   type="text"
                   value={profile.last_name}
                   onChange={(e) => setProfile({ ...profile, last_name: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+                  className={FIELD}
                 />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Username</label>
+              <label htmlFor="settings-username" className={LABEL}>Username</label>
               <input
+                id="settings-username"
                 type="text"
                 value={profile.username}
                 onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+                className={FIELD}
               />
             </div>
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={profileSaving}
-                className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-6 py-2.5 rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
-              >
-                {profileSaving ? 'Saving Changes...' : 'Save Profile'}
+            <div className="pt-1">
+              <button type="submit" disabled={profileSaving} className={BTN_PRIMARY}>
+                {profileSaving ? 'Saving…' : 'Save profile'}
               </button>
             </div>
           </form>
-        </div>
+        </section>
 
-        {/* Password Settings */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900 mb-5">Change Password</h2>
-          <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-lg">
+        {/* Password */}
+        <section className={CARD}>
+          <div className={CARD_HEAD}>
+            <span className={ICON_TILE}>
+              <KeyRound size={17} strokeWidth={1.9} aria-hidden="true" />
+            </span>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Current Password</label>
+              <h2 className="text-sm font-semibold">Change password</h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">Use at least 8 characters with a mix of letters and numbers.</p>
+            </div>
+          </div>
+          <form onSubmit={handlePasswordSubmit} className="space-y-4 p-5">
+            <div>
+              <label htmlFor="settings-old-pw" className={LABEL}>Current password</label>
               <input
+                id="settings-old-pw"
                 type="password"
+                autoComplete="current-password"
                 value={passwords.old_password}
                 onChange={(e) => setPasswords({ ...passwords, old_password: e.target.value })}
                 required
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+                className={FIELD}
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">New Password</label>
-              <input
-                type="password"
-                value={passwords.new_password}
-                onChange={(e) => setPasswords({ ...passwords, new_password: e.target.value })}
-                required
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="settings-new-pw" className={LABEL}>New password</label>
+                <input
+                  id="settings-new-pw"
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwords.new_password}
+                  onChange={(e) => setPasswords({ ...passwords, new_password: e.target.value })}
+                  required
+                  className={FIELD}
+                />
+              </div>
+              <div>
+                <label htmlFor="settings-confirm-pw" className={LABEL}>Confirm new password</label>
+                <input
+                  id="settings-confirm-pw"
+                  type="password"
+                  autoComplete="new-password"
+                  value={passwords.confirm_password}
+                  onChange={(e) => setPasswords({ ...passwords, confirm_password: e.target.value })}
+                  required
+                  className={FIELD}
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">Confirm New Password</label>
-              <input
-                type="password"
-                value={passwords.confirm_password}
-                onChange={(e) => setPasswords({ ...passwords, confirm_password: e.target.value })}
-                required
-                className="w-full bg-slate-50 border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
-              />
-            </div>
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={passwordSaving}
-                className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-6 py-2.5 rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
-              >
-                {passwordSaving ? 'Updating Password...' : 'Update Password'}
+            <div className="pt-1">
+              <button type="submit" disabled={passwordSaving} className={BTN_PRIMARY}>
+                {passwordSaving ? 'Updating…' : 'Update password'}
               </button>
             </div>
           </form>
-        </div>
+        </section>
+      </div>
 
-        {/* Active Devices & Security Card */}
-        <ActiveSessionsCard />
+      {/* Sessions */}
+      <ActiveSessionsCard />
 
-        {/* API Key Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <h2 className="text-lg font-bold text-slate-900">Developer API Key</h2>
-            <span className="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-blue-200">
-              REST API
+      {/* API key */}
+      <section className={CARD}>
+        <div className={`${CARD_HEAD} flex-wrap items-center justify-between`}>
+          <div className="flex items-start gap-3">
+            <span className={ICON_TILE}>
+              <Code2 size={17} strokeWidth={1.9} aria-hidden="true" />
             </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold">Developer API key</h2>
+                <span className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]">
+                  REST API
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+                Use this key to place orders, check status and rent numbers programmatically.
+              </p>
+            </div>
           </div>
-          <p className="text-slate-500 text-sm mb-6">Use this key to access the Caryvn API programmatically or connect to reseller scripts.</p>
-
-          {(() => {
-            const activeKey = user?.api_key || localApiKey;
-            return activeKey ? (
-              <div className="space-y-4 max-w-xl">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={activeKey}
-                    readOnly
-                    onClick={handleCopyApiKey}
-                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 font-mono text-xs sm:text-sm rounded-xl px-4 py-3 cursor-pointer select-all"
-                    aria-label="API Key"
-                    title="Click to copy"
-                  />
-                  <button
-                    onClick={handleCopyApiKey}
-                    className="shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs px-4 py-3 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                    aria-label="Copy API key"
-                  >
-                    {copiedField === 'apikey' ? (
-                      <>
-                        <svg className="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <p className="text-xs text-slate-500">Click the field or the button to copy your API key.</p>
-                <button
-                  onClick={handleGenerateApiKey}
-                  disabled={apiKeyGenerating}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
-                  {apiKeyGenerating ? 'Regenerating...' : 'Regenerate API Key'}
+        </div>
+        <div className="p-5">
+          {activeKey ? (
+            <div className="max-w-2xl space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={activeKey}
+                  readOnly
+                  onClick={handleCopyApiKey}
+                  aria-label="API key"
+                  title="Click to copy"
+                  className="h-11 min-w-0 flex-1 cursor-pointer select-all rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs text-slate-800 dark:border-white/9 dark:bg-white/3 dark:text-[#dde3ee]"
+                />
+                <button type="button" onClick={handleCopyApiKey} className={`${BTN_GHOST} shrink-0`}>
+                  {copiedField === 'apikey' ? (
+                    <>
+                      <Check size={14} strokeWidth={2.4} className="text-emerald-600 dark:text-[#3ee6b4]" aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={14} strokeWidth={2} aria-hidden="true" />
+                      <span>Copy</span>
+                    </>
+                  )}
                 </button>
               </div>
-            ) : (
-              <button
-                onClick={handleGenerateApiKey}
-                disabled={apiKeyGenerating}
-                className="bg-primary hover:bg-primary/90 text-white font-bold text-sm px-6 py-2.5 rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
-              >
-                {apiKeyGenerating ? 'Generating...' : 'Generate API Key'}
+              <p className="text-[11px] text-slate-500 dark:text-[#8a94a8]">Click the field or the button to copy your key.</p>
+              <button type="button" onClick={handleGenerateApiKey} disabled={apiKeyGenerating} className={BTN_GHOST}>
+                <RefreshCw size={13} strokeWidth={2} className={apiKeyGenerating ? 'animate-spin' : ''} aria-hidden="true" />
+                {apiKeyGenerating ? 'Regenerating…' : 'Regenerate API key'}
               </button>
-            );
-          })()}
-        </div>
-
-        {/* Reseller API Documentation Card */}
-        {(user?.api_key || localApiKey) && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
-                <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                </svg>
-              </div>
-              <h2 className="text-lg font-bold text-slate-900">Reseller API Specs</h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                SMM Panel API v2
-              </span>
             </div>
-            <p className="text-slate-500 text-sm mb-6">
-              Integrate Caryvn as an upstream provider for your own SMM panel. Compatible with all standard reseller software.
-            </p>
+          ) : (
+            <button type="button" onClick={handleGenerateApiKey} disabled={apiKeyGenerating} className={BTN_PRIMARY}>
+              {apiKeyGenerating ? 'Generating…' : 'Generate API key'}
+            </button>
+          )}
+        </div>
+      </section>
 
-            {/* Endpoint */}
-            <div className="mb-5 max-w-xl">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">Endpoint URL</label>
-              <div className="flex items-center gap-2">
-                <code className="bg-slate-50 border border-slate-200 text-slate-800 flex-1 rounded-xl px-4 py-3 font-mono text-xs sm:text-sm break-all">
+      {/* Reseller spec */}
+      {activeKey && (
+        <section className={CARD}>
+          <div className={CARD_HEAD}>
+            <span className={ICON_TILE}>
+              <Code2 size={17} strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold">Reseller API specs</h2>
+                <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:border-white/9 dark:bg-white/5 dark:text-[#a6b0c3]">
+                  SMM Panel API v2
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+                Integrate Caryvn as an upstream provider for your own panel or scripts.
+              </p>
+            </div>
+          </div>
+          <div className="space-y-6 p-5">
+            <div className="max-w-2xl">
+              <p className={LABEL}>Endpoint URL</p>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <code className="flex min-w-0 flex-1 items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 font-mono text-xs break-all text-slate-800 dark:border-white/9 dark:bg-white/3 dark:text-[#dde3ee]">
                   POST {RESELLER_ENDPOINT}
                 </code>
-                <button
-                  onClick={() => handleCopyText(RESELLER_ENDPOINT, 'endpoint')}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs px-4 py-3 rounded-xl transition-colors shrink-0 cursor-pointer"
-                >
-                  {copiedField === 'endpoint' ? '✓' : 'Copy'}
+                <button type="button" onClick={() => handleCopyText(RESELLER_ENDPOINT, 'endpoint')} className={`${BTN_GHOST} shrink-0`}>
+                  {copiedField === 'endpoint' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <p className="text-xs text-slate-500 mt-2">
-                Content-Type: <code className="bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded text-xs">application/x-www-form-urlencoded</code>
+              <p className="mt-2 text-[11px] text-slate-500 dark:text-[#8a94a8]">
+                Content-Type:{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-white/6 dark:text-[#c3cbdb]">
+                  application/x-www-form-urlencoded
+                </code>
               </p>
             </div>
 
-            {/* Actions table */}
-            <div className="mb-5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-3">Supported Actions</label>
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80">
-                      <th className="text-left px-4 py-3 text-slate-600 font-bold text-xs uppercase tracking-wide">action=</th>
-                      <th className="text-left px-4 py-3 text-slate-600 font-bold text-xs uppercase tracking-wide">Required params</th>
-                      <th className="text-left px-4 py-3 text-slate-600 font-bold text-xs uppercase tracking-wide">Returns</th>
+            <div>
+              <p className={`${LABEL} mb-2.5`}>Supported actions</p>
+              <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-white/[0.07]">
+                <table className="w-full min-w-130 text-left text-xs">
+                  <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.07] dark:bg-white/2">
+                    <tr>
+                      <th className={TH}>action=</th>
+                      <th className={TH}>Required params</th>
+                      <th className={TH}>Returns</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/6">
                     {[
                       { action: 'services', params: '—', returns: 'Array of active services' },
                       { action: 'add', params: 'service, link, quantity', returns: '{ order: 123 }' },
@@ -347,14 +381,14 @@ export default function SettingsPage() {
                       { action: 'balance', params: '—', returns: '{ balance, currency }' },
                       { action: 'refill', params: 'order', returns: '{ refill: id }' },
                     ].map((row) => (
-                      <tr key={row.action} className="hover:bg-slate-50/50 transition-colors">
+                      <tr key={row.action} className="hover:bg-slate-50/70 dark:hover:bg-white/2.5">
                         <td className="px-4 py-3">
-                          <code className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold px-2 py-0.5 rounded-md">
+                          <code className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]">
                             {row.action}
                           </code>
                         </td>
-                        <td className="px-4 py-3 text-slate-600 font-mono text-xs">{row.params}</td>
-                        <td className="px-4 py-3 text-slate-600 text-xs">{row.returns}</td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-slate-600 dark:text-[#a6b0c3]">{row.params}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-[#a6b0c3]">{row.returns}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -362,32 +396,32 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* curl example */}
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
-                cURL Integration Example
-              </label>
-              <div className="relative group max-w-xl">
-                <pre className="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs overflow-x-auto font-mono leading-relaxed whitespace-pre">{`curl -X POST ${RESELLER_ENDPOINT} \\
-  -d "key=${user?.api_key || localApiKey}" \\
+            <div className="max-w-2xl">
+              <p className={`${LABEL} mb-2`}>cURL integration example</p>
+              <div className="group relative">
+                <pre className="overflow-x-auto whitespace-pre rounded-xl border border-white/[0.07] bg-[#070a12] p-4 font-mono text-[11px] leading-relaxed text-[#c3cbdb]">{`curl -X POST ${RESELLER_ENDPOINT} \\
+  -d "key=${activeKey}" \\
   -d "action=add" \\
   -d "service=1" \\
   -d "link=https://instagram.com/yourpage" \\
   -d "quantity=1000"`}</pre>
                 <button
-                  onClick={() => handleCopyText(
-                    `curl -X POST ${RESELLER_ENDPOINT} \\\n  -d "key=${user?.api_key || localApiKey}" \\\n  -d "action=add" \\\n  -d "service=1" \\\n  -d "link=https://instagram.com/yourpage" \\\n  -d "quantity=1000"`,
-                    'curl'
-                  )}
-                  className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 hover:bg-white/20 text-white text-xs px-3 py-1.5 rounded-lg backdrop-blur-xs cursor-pointer"
+                  type="button"
+                  onClick={() =>
+                    handleCopyText(
+                      `curl -X POST ${RESELLER_ENDPOINT} \\\n  -d "key=${activeKey}" \\\n  -d "action=add" \\\n  -d "service=1" \\\n  -d "link=https://instagram.com/yourpage" \\\n  -d "quantity=1000"`,
+                      'curl'
+                    )
+                  }
+                  className="absolute top-2.5 right-2.5 rounded-lg border border-white/10 bg-white/6 px-2.5 py-1.5 text-[11px] font-semibold text-[#dde3ee] transition-colors hover:bg-white/12 cursor-pointer"
                 >
-                  {copiedField === 'curl' ? '✓ Copied' : 'Copy'}
+                  {copiedField === 'curl' ? 'Copied' : 'Copy'}
                 </button>
               </div>
             </div>
           </div>
-        )}
-      </div>
+        </section>
+      )}
     </div>
   );
 }

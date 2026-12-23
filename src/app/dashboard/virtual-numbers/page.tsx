@@ -1,6 +1,9 @@
 'use client';
 
+import Image from 'next/image';
+
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { OTPOrder, OTPServiceItem, otpApi } from '@/lib/api';
 import { getToken } from '@/lib/tokenStore';
@@ -282,12 +285,15 @@ function CountryFlag({
   }
 
   return (
-    <img
+    <Image
       src={`/flags/${lc}.svg`}
       alt={name || code}
+      width={20}
+      height={14}
       onError={() => setImgError(true)}
       className={`${className} object-cover rounded-xs border border-slate-200/80 shrink-0 shadow-2xs`}
       loading="lazy"
+      unoptimized
     />
   );
 }
@@ -406,71 +412,109 @@ function CountryDropdown({
         setSearch('');
       }
     }
-    if (open) document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setSearch('');
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', onOutside);
+      document.addEventListener('keydown', onKey);
+    }
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   return (
     <div ref={ref} className="relative w-full">
       <button
         type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-white text-sm font-semibold text-slate-800 transition-all shadow-2xs cursor-pointer"
+        className={`flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 text-sm font-semibold transition-colors ${
+          open
+            ? 'border-primary bg-white text-slate-900 ring-4 ring-primary/10 dark:border-[#6fa8ff] dark:bg-white/5 dark:text-[#eef1f7] dark:ring-[#6fa8ff]/15'
+            : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300 hover:bg-white dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:hover:border-white/20 dark:hover:bg-white/5'
+        }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex min-w-0 items-center gap-2.5">
           <CountryFlag code={selected.code} name={selected.name} className="w-5 h-3.5" />
-          <span className="font-bold text-slate-900 truncate">{selected.name}</span>
+          <span className="truncate font-semibold">{selected.name}</span>
+          <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-[#6b7386]">
+            {selected.code}
+          </span>
         </div>
         <svg
-          className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180 text-primary' : ''}`}
+          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+            open ? 'rotate-180 text-primary dark:text-[#8ab4ff]' : 'text-slate-400 dark:text-[#6b7386]'
+          }`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
+          aria-hidden="true"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1.5 w-full bg-white rounded-2xl border border-slate-200 shadow-xl z-40 overflow-hidden p-2">
+        <div
+          role="listbox"
+          className="animate-in fade-in zoom-in-95 absolute left-0 top-full z-40 mt-1.5 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] duration-150 dark:border-white/9 dark:bg-[#0d111c] dark:shadow-[0_28px_70px_-20px_rgba(0,0,0,0.8)]"
+        >
           <div className="relative mb-2">
             <input
               type="text"
               autoFocus
-              placeholder="Search country name or code..."
+              placeholder="Search country name or code…"
+              aria-label="Search countries"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 pl-8"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/9 dark:bg-white/4 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff]"
             />
             <svg
-              className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"
+              className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-[#6b7386]"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
-          <div className="max-h-56 overflow-y-auto divide-y divide-slate-50">
-            {filtered.map((c) => (
-              <button
-                key={c.code}
-                type="button"
-                onClick={() => {
-                  onChange(c.code);
-                  setOpen(false);
-                  setSearch('');
-                }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left text-xs font-semibold rounded-xl transition-colors cursor-pointer ${
-                  value === c.code
-                    ? 'bg-blue-50 text-primary'
-                    : 'text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <CountryFlag code={c.code} name={c.name} className="w-5 h-3.5" />
-                <span className="font-medium text-slate-800 truncate">{c.name}</span>
-              </button>
-            ))}
+          <div className="max-h-56 divide-y divide-slate-100 overflow-y-auto dark:divide-white/5">
+            {filtered.length === 0 ? (
+              <div className="p-4 text-center text-xs text-slate-400 dark:text-[#6b7386]">
+                No countries match &ldquo;{search}&rdquo;
+              </div>
+            ) : (
+              filtered.map((c) => (
+                <button
+                  key={c.code}
+                  type="button"
+                  role="option"
+                  aria-selected={value === c.code}
+                  onClick={() => {
+                    onChange(c.code);
+                    setOpen(false);
+                    setSearch('');
+                  }}
+                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                    value === c.code
+                      ? 'bg-blue-50 text-primary dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]'
+                      : 'text-slate-700 hover:bg-slate-50 dark:text-[#c3cbdb] dark:hover:bg-white/5'
+                  }`}
+                >
+                  <CountryFlag code={c.code} name={c.name} className="w-5 h-3.5" />
+                  <span className="flex-1 truncate font-medium">{c.name}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-slate-400 dark:text-[#6b7386]">{c.code}</span>
+                </button>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -503,8 +547,20 @@ function ServiceDropdown({
         setSearch('');
       }
     }
-    if (open) document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        setSearch('');
+      }
+    }
+    if (open) {
+      document.addEventListener('mousedown', onOutside);
+      document.addEventListener('keydown', onKey);
+    }
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   const filtered = useMemo(() => {
@@ -522,79 +578,89 @@ function ServiceDropdown({
       <button
         type="button"
         disabled={disabled || loading}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border transition-all shadow-2xs text-left ${
+        className={`flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 text-left transition-colors ${
           disabled || loading
-            ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-            : 'bg-slate-50 hover:bg-white border-slate-200 text-slate-800 cursor-pointer'
+            ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-70 dark:border-white/[0.07] dark:bg-white/3 dark:text-[#6b7386]'
+            : open
+              ? 'border-primary bg-white text-slate-900 ring-4 ring-primary/10 dark:border-[#6fa8ff] dark:bg-white/5 dark:text-[#eef1f7] dark:ring-[#6fa8ff]/15'
+              : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-slate-300 hover:bg-white dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:hover:border-white/20 dark:hover:bg-white/5'
         }`}
       >
         {loading ? (
-          <div className="flex items-center gap-2.5 text-xs text-slate-500 py-0.5">
-            <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            <span>Loading available services...</span>
+          <div className="flex items-center gap-2.5 py-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+            <span className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin dark:border-[#6fa8ff] dark:border-t-transparent" />
+            <span>Loading available services…</span>
           </div>
         ) : selectedService ? (
-          <div className="flex items-center justify-between w-full gap-3 min-w-0">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-8 h-8 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center font-bold text-slate-700 shrink-0">
-                <PlatformIcon name={selectedService.service_name} className="w-4 h-4" />
+          <div className="flex w-full min-w-0 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 dark:border-white/8 dark:bg-white/4 dark:text-[#c3cbdb]">
+                <PlatformIcon name={selectedService.service_name} className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="font-bold text-slate-900 text-sm truncate">
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
                   {selectedService.service_name}
                 </p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="truncate text-[11px] text-slate-400 dark:text-[#6b7386]">
                   Instant disposable SMS code
                 </p>
               </div>
             </div>
-            <span className="font-black text-slate-900 text-sm shrink-0">
+            <span className="shrink-0 font-mono text-sm font-semibold text-slate-900 tabular-nums dark:text-[#eef1f7]">
               {formatCurrency(Number(selectedService.price))}
             </span>
           </div>
         ) : (
-          <span className="text-sm font-semibold text-slate-400">
-            Select or Search a service e.g. WhatsApp, Telegram...
+          <span className="truncate text-sm font-medium text-slate-400 dark:text-[#6b7386]">
+            Select or search a service e.g. WhatsApp, Telegram…
           </span>
         )}
 
         <svg
-          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-            open ? 'rotate-180 text-primary' : ''
+          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 dark:text-[#6b7386] ${
+            open ? 'rotate-180 text-primary dark:text-[#8ab4ff]' : ''
           }`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
+          aria-hidden="true"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1.5 w-full bg-white rounded-2xl border border-slate-200 shadow-xl z-40 overflow-hidden p-2">
+        <div
+          role="listbox"
+          className="animate-in fade-in zoom-in-95 absolute left-0 top-full z-40 mt-1.5 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] duration-150 dark:border-white/9 dark:bg-[#0d111c] dark:shadow-[0_28px_70px_-20px_rgba(0,0,0,0.8)]"
+        >
           <div className="relative mb-2">
             <input
               type="text"
               autoFocus
-              placeholder="Search 500+ services..."
+              placeholder="Search 500+ services…"
+              aria-label="Search services"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 pl-8"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 dark:border-white/9 dark:bg-white/4 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff]"
             />
             <svg
-              className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"
+              className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400 dark:text-[#6b7386]"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
+              aria-hidden="true"
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
 
-          <div className="max-h-60 overflow-y-auto divide-y divide-slate-50">
+          <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto dark:divide-white/5">
             {filtered.length === 0 ? (
-              <div className="p-4 text-center text-xs text-slate-400">
+              <div className="p-4 text-center text-xs text-slate-400 dark:text-[#6b7386]">
                 No services found for &ldquo;{search}&rdquo;
               </div>
             ) : (
@@ -606,26 +672,26 @@ function ServiceDropdown({
                   <button
                     key={`${svc.service_id}_${idx}`}
                     type="button"
+                    role="option"
+                    aria-selected={!!isSelected}
                     onClick={() => {
                       onSelect(svc);
                       setOpen(false);
                       setSearch('');
                     }}
-                    className={`w-full flex items-center justify-between p-3 text-left transition-colors rounded-xl cursor-pointer ${
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl p-3 text-left transition-colors ${
                       isSelected
-                        ? 'bg-blue-50/90 text-primary'
-                        : 'hover:bg-slate-50 text-slate-800'
+                        ? 'bg-blue-50 text-primary dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]'
+                        : 'text-slate-800 hover:bg-slate-50 dark:text-[#eef1f7] dark:hover:bg-white/5'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                        <PlatformIcon name={svc.service_name} className="w-3.5 h-3.5" />
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 dark:border-white/8 dark:bg-white/4 dark:text-[#c3cbdb]">
+                        <PlatformIcon name={svc.service_name} className="h-3.5 w-3.5" />
                       </span>
-                      <span className="font-bold text-xs truncate">
-                        {svc.service_name}
-                      </span>
+                      <span className="truncate text-xs font-semibold">{svc.service_name}</span>
                     </div>
-                    <span className="font-bold text-xs text-slate-900 shrink-0 ml-2">
+                    <span className="ml-2 shrink-0 font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">
                       {formatCurrency(Number(svc.price))}
                     </span>
                   </button>
@@ -829,14 +895,16 @@ export default function VirtualNumbersPage() {
 
   if (isServiceActive === false) {
     return (
-      <div className="max-w-lg mx-auto py-20 px-4 text-center space-y-5 animate-in fade-in duration-200">
-        <div className="w-16 h-16 rounded-3xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto shadow-xs">
-          <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="animate-in fade-in mx-auto max-w-lg space-y-5 px-4 py-20 text-center duration-200">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffcf6b]">
+          <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
         </div>
-        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Service Temporarily Unavailable</h2>
-        <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-[#eef1f7]">
+          Service temporarily unavailable
+        </h2>
+        <p className="mx-auto max-w-md text-xs leading-relaxed text-slate-500 sm:text-sm dark:text-[#8a94a8]">
           Virtual Numbers and SMS verification services are currently undergoing maintenance or have been disabled by the administrator. Please check back shortly.
         </p>
       </div>
@@ -844,48 +912,63 @@ export default function VirtualNumbersPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-200 pb-16">
+    <div className="animate-in fade-in mx-auto max-w-4xl space-y-6 pb-16 duration-200 text-slate-900 dark:text-[#eef1f7]">
       {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
-            Virtual Numbers & SMS Verification
-          </h1>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white tracking-wide uppercase shadow-xs">
-            Live
-          </span>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight sm:text-[28px]">
+              Virtual numbers &amp; SMS verification
+            </h1>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse dark:bg-[#3ee6b4]" />
+              Live
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-[#8a94a8]">
+            Instant numbers to receive SMS OTP codes for WhatsApp, Telegram, Google, OpenAI and 500+ services.
+          </p>
         </div>
-        <p className="text-slate-500 text-xs sm:text-sm">
-          Instant virtual numbers to receive SMS OTP codes for WhatsApp, Telegram, Google, OpenAI, and 500+ services.
-        </p>
+        <div className="flex shrink-0 items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs sm:self-auto dark:border-white/[0.07] dark:bg-[#0d111c]">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+            Balance
+          </span>
+          <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap dark:text-[#eef1f7]">
+            {formatCurrency(userBalance)}
+          </span>
+          <Link
+            href="/dashboard/wallet"
+            className="ml-1 inline-flex h-7 shrink-0 items-center rounded-lg bg-primary px-2.5 text-[11px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-primary-hover"
+          >
+            Top up
+          </Link>
+        </div>
       </div>
 
-      <div>
-        <DashboardPromoBanner />
-      </div>
+      <DashboardPromoBanner />
 
-      {/* Buying Card Container */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs p-6 sm:p-8 mb-10">
-        {/* Step 1: Country Selector (Required First) */}
+      {/* Buying card */}
+      <div className="mb-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-7 dark:border-white/[0.07] dark:bg-[#0d111c]">
+        {/* Step 1 */}
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              1. Select Country
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <label className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+              1. Select country
             </label>
-            <span className="text-[11px] text-slate-400 font-medium">Required first</span>
+            <span className="text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">Required first</span>
           </div>
           <CountryDropdown value={selectedCountry} onChange={setSelectedCountry} />
         </div>
 
-        {/* Step 2: Popular Platforms (Icons Only, unclickable toggle) */}
+        {/* Step 2 */}
         <div className="mb-6">
-          <div className="flex items-center justify-between mb-2.5">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              2. Popular Platforms
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <label className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+              2. Popular platforms
             </label>
-            <span className="text-[11px] text-slate-400">Click to select or unclick</span>
+            <span className="text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">Click to select or clear</span>
           </div>
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+          <div className="flex flex-wrap items-center gap-2.5">
             {POPULAR_SERVICES.map((p) => {
               const isSelected =
                 String(selectedService?.service_id ?? '').toLowerCase() === p.id.toLowerCase() ||
@@ -894,25 +977,26 @@ export default function VirtualNumbersPage() {
                 <button
                   key={p.id}
                   type="button"
-                  title={isSelected ? `Selected: ${p.name} (Click to deselect)` : p.name}
+                  title={isSelected ? `Selected: ${p.name} (click to deselect)` : p.name}
                   aria-label={p.name}
+                  aria-pressed={isSelected}
                   disabled={loadingServices}
                   onClick={() => handlePopularClick(p.id)}
-                  className={`w-12 h-12 sm:w-13 sm:h-13 rounded-2xl flex items-center justify-center border transition-all duration-200 cursor-pointer shadow-2xs ${
+                  className={`flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
                     isSelected ? p.active : p.idle
                   }`}
                 >
-                  <PlatformIcon name={p.name} className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+                  <PlatformIcon name={p.name} className="h-5 w-5 shrink-0" />
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Step 3: Collapsible All Available Services Dropdown */}
+        {/* Step 3 */}
         <div className="mb-6">
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-            3. Choose a Service
+          <label className="mb-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+            3. Choose a service
           </label>
           <ServiceDropdown
             services={services}
@@ -923,24 +1007,24 @@ export default function VirtualNumbersPage() {
           />
         </div>
 
-        {/* Step 4: Available Route / Server Options */}
+        {/* Step 4 */}
         {selectedService && (
-          <div className="mb-6 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between mb-2.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                4. Available Route Options
+          <div className="animate-in fade-in mb-6 duration-200">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <label className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                4. Available routes
               </label>
-              <span className="text-[11px] text-slate-400 font-medium">
+              <span className="text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">
                 {loadingOptions
-                  ? 'Checking server pools...'
+                  ? 'Checking server pools…'
                   : `${options.length} ${options.length === 1 ? 'option' : 'options'} available`}
               </span>
             </div>
 
             {loadingOptions ? (
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center gap-2.5 text-slate-500 text-xs">
-                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                <span>Loading available routes for {selectedService.service_name}...</span>
+              <div className="flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-500 dark:border-white/[0.07] dark:bg-[#121828]/70 dark:text-[#8a94a8]">
+                <span className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin dark:border-[#6fa8ff] dark:border-t-transparent" />
+                <span>Loading available routes for {selectedService.service_name}…</span>
               </div>
             ) : options.length > 0 ? (
               <div className={`grid gap-3 ${options.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
@@ -955,38 +1039,39 @@ export default function VirtualNumbersPage() {
                     <button
                       key={optKey}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedOption(opt)}
-                      className={`p-3.5 rounded-2xl border text-left transition-all duration-200 cursor-pointer shadow-2xs relative ${
+                      className={`relative cursor-pointer rounded-xl border p-3.5 text-left transition-all duration-200 ${
                         isSelected
-                          ? 'bg-blue-50/70 border-primary shadow-xs ring-2 ring-primary/20'
-                          : 'bg-slate-50/70 hover:bg-white border-slate-200'
+                          ? 'border-primary bg-blue-50/70 ring-2 ring-primary/15 dark:border-[#6fa8ff] dark:bg-[#3d6bff]/12 dark:ring-[#6fa8ff]/20'
+                          : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-white dark:border-white/[0.07] dark:bg-[#121828]/70 dark:hover:border-white/20 dark:hover:bg-white/4'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                            <PlatformIcon name={selectedService.service_name} className="w-3.5 h-3.5" />
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 dark:border-white/8 dark:bg-white/4 dark:text-[#c3cbdb]">
+                            <PlatformIcon name={selectedService.service_name} className="h-3.5 w-3.5" />
                           </span>
-                          <span className="font-bold text-xs text-slate-900 truncate">
-                            {opt.pool_name || `Server Route #${idx + 1}`}
+                          <span className="truncate text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">
+                            {opt.pool_name || `Server route #${idx + 1}`}
                           </span>
                         </div>
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">
-                          Auto-Refund
+                        <span className="shrink-0 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]">
+                          Auto-refund
                         </span>
                       </div>
 
-                      <div className="flex items-baseline justify-between mt-2 pt-2 border-t border-slate-200/60">
-                        <div>
-                          <span className="text-base sm:text-lg font-black text-slate-900">
-                            {formatCurrency(optPrice)}
-                          </span>
-                        </div>
-                        <span className={`text-xs font-bold px-2.5 py-1 rounded-lg transition-colors ${
-                          isSelected
-                            ? 'bg-primary text-white shadow-2xs'
-                            : 'bg-white text-slate-600 border border-slate-200'
-                        }`}>
+                      <div className="mt-2 flex items-baseline justify-between border-t border-slate-200/70 pt-2 dark:border-white/[0.07]">
+                        <span className="font-mono text-base font-semibold text-slate-900 tabular-nums sm:text-lg dark:text-[#eef1f7]">
+                          {formatCurrency(optPrice)}
+                        </span>
+                        <span
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                            isSelected
+                              ? 'bg-primary text-white dark:bg-[#3d6bff]'
+                              : 'border border-slate-200 bg-white text-slate-600 dark:border-white/8 dark:bg-white/4 dark:text-[#a6b0c3]'
+                          }`}
+                        >
                           {isSelected ? 'Selected' : 'Select'}
                         </span>
                       </div>
@@ -998,70 +1083,71 @@ export default function VirtualNumbersPage() {
           </div>
         )}
 
-        {/* Price Tag */}
-        <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 mb-6">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-            Total Charge
-          </span>
-          <span className="text-2xl font-black text-slate-900">
+        {/* Price tag */}
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/70">
+          <div>
+            <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+              Total charge
+            </span>
+            <span className="mt-0.5 block text-[11px] text-slate-400 dark:text-[#6b7386]">
+              {activeItem ? `${activeItem.service_name} · ${selectedCountry}` : 'Select a service to see the price'}
+            </span>
+          </div>
+          <span className="font-mono text-2xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-[#eef1f7]">
             {formatCurrency(currentPrice)}
           </span>
         </div>
 
-        {/* Buy Action Button */}
+        {/* Buy button */}
         <button
           onClick={handleRent}
           disabled={isRenting || !selectedService || !hasEnoughFunds || loadingServices || loadingOptions}
-          className={`w-full py-4 rounded-2xl font-black text-sm tracking-wide transition-all shadow-sm cursor-pointer ${
-            !selectedService
-              ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-              : !hasEnoughFunds
-              ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+          className={`w-full cursor-pointer rounded-xl py-3.5 text-sm font-semibold tracking-wide transition-all ${
+            !selectedService || !hasEnoughFunds
+              ? 'cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-white/6 dark:text-[#6b7386]'
               : isRenting || loadingOptions
-              ? 'bg-primary/80 text-white cursor-wait'
-              : 'bg-primary hover:bg-primary-hover text-white active:scale-[0.99]'
+                ? 'cursor-wait bg-primary/80 text-white'
+                : 'bg-primary text-white shadow-sm hover:bg-primary-hover active:scale-[0.99]'
           }`}
         >
           {isRenting ? (
-            <div className="flex items-center justify-center gap-2">
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Reserving Virtual Number...</span>
-            </div>
+            <span className="flex items-center justify-center gap-2">
+              <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true" />
+              <span>Reserving virtual number…</span>
+            </span>
           ) : loadingOptions ? (
-            <div className="flex items-center justify-center gap-2">
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              <span>Checking Route Availability...</span>
-            </div>
+            <span className="flex items-center justify-center gap-2">
+              <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true" />
+              <span>Checking route availability…</span>
+            </span>
           ) : !selectedService ? (
             'Please select a service above'
           ) : !hasEnoughFunds ? (
-            `Insufficient Balance (${formatCurrency(userBalance)} of ${formatCurrency(currentPrice)})`
+            `Insufficient balance (${formatCurrency(userBalance)} of ${formatCurrency(currentPrice)})`
           ) : (
             <span className="flex items-center justify-center gap-2">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
               </svg>
-              <span>Buy {selectedService.service_name} {formatCurrency(currentPrice)}</span>
+              <span>Buy {selectedService.service_name} · {formatCurrency(currentPrice)}</span>
             </span>
           )}
         </button>
 
-        {/* 100% Auto-Refunded Pill Centered at Base of Buy Button */}
-        <div className="flex items-center justify-center mt-3.5">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            100% Auto-Refunded if no SMS
+        <div className="mt-3.5 flex items-center justify-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3.5 py-1.5 text-xs font-medium text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse dark:bg-[#3ee6b4]" />
+            100% auto-refunded if no SMS arrives
           </span>
         </div>
 
         {rentError && (
-          <p className="text-rose-600 text-xs font-bold mt-3 text-center">
+          <p role="alert" className="mt-3 text-center text-xs font-semibold text-rose-600 dark:text-[#ff8c84]">
             {rentError}
           </p>
         )}
       </div>
 
-      {/* Clean Verification Modal Cockpit */}
       <OtpVerificationModal
         order={modalOrder}
         isOpen={isModalOpen}

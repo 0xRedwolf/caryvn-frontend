@@ -1,72 +1,63 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { OTPOrder, OTPProviderSetting, adminOtpApi } from '@/lib/api';
+import Image from 'next/image';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { CircleDollarSign, Globe, RefreshCw, Save, Search, ShieldCheck, Smartphone, TrendingUp } from 'lucide-react';
+import { OTPOrder, adminOtpApi } from '@/lib/api';
 import { getToken } from '@/lib/tokenStore';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminSkeleton,
+  AdminStatCard,
+  adminCard,
+  adminField,
+  adminFocus,
+  adminGhostBtn,
+  adminLabel,
+  adminPrimaryBtn,
+  adminTd,
+  adminTh,
+} from '@/components/admin/ui/Kit';
 
-// Custom Caryvn Status Dropdown
 const OTP_STATUS_LIST = [
-  { value: '', label: 'All Statuses' },
+  { value: '', label: 'All' },
   { value: 'RECEIVED', label: 'Received' },
   { value: 'PENDING', label: 'Pending' },
   { value: 'EXPIRED', label: 'Expired' },
   { value: 'CANCELED', label: 'Canceled' },
 ];
 
-function StatusDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = React.useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handle = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
-  }, []);
-
-  const selectedLabel = OTP_STATUS_LIST.find((s) => s.value === value)?.label || 'All Statuses';
-
+// Status filter pill group
+function StatusFilter({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-primary/40 transition-all shadow-xs min-w-32.5 justify-between cursor-pointer"
-      >
-        <span>{selectedLabel}</span>
-        <svg
-          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180 text-primary' : ''}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {open && (
-        <div className="absolute top-full left-0 mt-1.5 w-44 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 overflow-hidden py-1">
-          {OTP_STATUS_LIST.map((s) => (
-            <button
-              key={s.value}
-              type="button"
-              onClick={() => {
-                onChange(s.value);
-                setOpen(false);
-              }}
-              className={`w-full px-4 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
-                value === s.value
-                  ? 'bg-primary/5 text-primary'
-                  : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none" role="group" aria-label="Filter orders by status">
+      {OTP_STATUS_LIST.map((s) => {
+        const selected = value === s.value;
+        return (
+          <button
+            key={s.value || 'all'}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(s.value)}
+            className={`inline-flex h-8 shrink-0 cursor-pointer items-center rounded-lg border px-3 text-xs font-semibold transition-colors ${adminFocus} ${
+              selected
+                ? 'border-transparent bg-slate-900 text-white dark:bg-white dark:text-[#0a0e19]'
+                : 'border-slate-200 bg-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/8 dark:text-[#9aa3b5] dark:hover:border-white/20 dark:hover:text-white'
+            }`}
+          >
+            {s.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -93,18 +84,20 @@ function CountryFlag({
   }
 
   return (
-    <img
+    <Image
       src={`/flags/${lc}.svg`}
       alt={name || code}
+      width={20}
+      height={14}
       onError={() => setImgError(true)}
       className={`${className} object-cover rounded-xs border border-slate-200/80 shrink-0 shadow-2xs`}
       loading="lazy"
+      unoptimized
     />
   );
 }
 
 export default function AdminOTPPage() {
-  const [settings, setSettings] = useState<OTPProviderSetting | null>(null);
   const [balanceData, setBalanceData] = useState<{ username: string; balance: number; currency: string } | null>(null);
   const [orders, setOrders] = useState<OTPOrder[]>([]);
   const [analytics, setAnalytics] = useState<{
@@ -140,12 +133,11 @@ export default function AdminOTPPage() {
   const [refreshingBalance, setRefreshingBalance] = useState(false);
 
   // Load Settings and Upstream Balance
-  const loadSettingsAndBalance = async () => {
+  const loadSettingsAndBalance = useCallback(async () => {
     const token = getToken() || '';
     try {
       const sRes = await adminOtpApi.getSettings(token);
       if (sRes.data) {
-        setSettings(sRes.data);
         setApiKey(sRes.data.api_key || '');
         setBaseUrl(sRes.data.base_url || 'https://zapotp.com/account/api/v1');
         setIsActive(sRes.data.is_active);
@@ -164,10 +156,10 @@ export default function AdminOTPPage() {
     } finally {
       setRefreshingBalance(false);
     }
-  };
+  }, []);
 
   // Load Orders
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     setLoadingOrders(true);
     const token = getToken() || '';
     try {
@@ -189,12 +181,12 @@ export default function AdminOTPPage() {
     } finally {
       setLoadingOrders(false);
     }
-  };
+  }, [searchQuery, statusFilter]);
 
   useEffect(() => {
     loadSettingsAndBalance();
     loadOrders();
-  }, []);
+  }, [loadSettingsAndBalance, loadOrders]);
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,380 +211,318 @@ export default function AdminOTPPage() {
       if (res.error) {
         setSaveError(res.error);
       } else if (res.data) {
-        setSettings(res.data);
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
       }
-    } catch (err: any) {
-      setSaveError(err.message || 'Failed to save settings.');
+    } catch (err: unknown) {
+      setSaveError(err instanceof Error ? err.message : 'Failed to save settings.');
     } finally {
       setSavingSettings(false);
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Virtual Numbers & ZapOTP Management
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Configure upstream ZapOTP API connectivity, hybrid profit markups, and monitor global verification orders.
-          </p>
-        </div>
-
-        <button
-          onClick={loadSettingsAndBalance}
-          disabled={refreshingBalance}
-          className="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-bold rounded-xl hover:bg-slate-50 transition-colors shadow-xs shrink-0 inline-flex items-center gap-2"
-        >
-          <svg
-            className={`w-4 h-4 ${refreshingBalance ? 'animate-spin text-primary' : 'text-slate-500'}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+    <div className="animate-in fade-in space-y-6 pb-12 text-slate-900 duration-200 dark:text-[#eef1f7]">
+      <AdminPageHeader
+        title="Virtual numbers management"
+        description="Configure upstream ZapOTP connectivity, profit markups, and monitor global verification orders."
+        actions={
+          <button
+            type="button"
+            onClick={loadSettingsAndBalance}
+            disabled={refreshingBalance}
+            className={`${adminGhostBtn} ${adminFocus}`}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>Sync Upstream Float</span>
-        </button>
+            <RefreshCw size={14} strokeWidth={2} className={refreshingBalance ? 'animate-spin' : ''} aria-hidden="true" />
+            Sync upstream float
+          </button>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <AdminStatCard
+          label="ZapOTP float"
+          value={balanceData ? formatCurrency(balanceData.balance) : '₦0.00'}
+          hint={`Alert threshold ${formatCurrency(Number(lowBalanceThreshold || 15000))}`}
+          icon={CircleDollarSign}
+          tone="mint"
+        />
+        <AdminStatCard
+          label="Numbers rented"
+          value={analytics.total_orders.toLocaleString()}
+          hint={`${analytics.received_count} delivered · ${analytics.refunded_count} refunded`}
+          icon={Smartphone}
+          tone="blue"
+        />
+        <AdminStatCard
+          label="Success rate"
+          value={`${analytics.success_rate}%`}
+          hint="Completed without expiration"
+          icon={ShieldCheck}
+          tone="amber"
+        />
+        <AdminStatCard
+          label="Net profit"
+          value={formatCurrency(analytics.total_profit)}
+          hint="User charge minus ZapOTP cost"
+          icon={TrendingUp}
+          tone="violet"
+        />
       </div>
 
-      {/* Upstream Balance & Analytics Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Float Balance Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            ZapOTP Upstream Float
+      {/* Settings */}
+      <section className={`${adminCard} p-5 sm:p-6`}>
+        <div className="mb-5 flex items-start gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff]">
+            <Globe size={17} strokeWidth={1.9} aria-hidden="true" />
           </span>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-emerald-600">
-              {balanceData ? formatCurrency(balanceData.balance) : '₦0.00'}
-            </span>
-            <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-emerald-100 text-emerald-800">
-              Live NGN
-            </span>
+          <div>
+            <h2 className="text-sm font-semibold">ZapOTP provider &amp; pricing engine</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+              Wholesale connectivity, margin floor, and availability switch.
+            </p>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Threshold alert at {formatCurrency(Number(lowBalanceThreshold || 15000))}
-          </p>
         </div>
-
-        {/* Total Orders */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Total Numbers Rented
-          </span>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-slate-900">
-              {analytics.total_orders.toLocaleString()}
-            </span>
-            <span className="text-xs font-bold text-slate-500">Orders</span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            {analytics.received_count} delivered, {analytics.refunded_count} refunded
-          </p>
-        </div>
-
-        {/* Success Rate */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Delivery Success Rate
-          </span>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-blue-600">
-              {analytics.success_rate}%
-            </span>
-            <span className="text-xs font-bold text-slate-500">Rate</span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Completed without expiration
-          </p>
-        </div>
-
-        {/* Total Profit */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-            Net Caryvn Profit
-          </span>
-          <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-black text-slate-900">
-              {formatCurrency(analytics.total_profit)}
-            </span>
-            <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-blue-100 text-primary">
-              Realized
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Total user charge minus ZapOTP costs
-          </p>
-        </div>
-      </div>
-
-      {/* Settings Configuration Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6">
-        <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-          <svg className="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span>ZapOTP Provider & Pricing Engine</span>
-        </h2>
 
         <form onSubmit={handleSaveSettings} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* API Key */}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                ZapOTP Bearer API Key
-              </label>
+              <label htmlFor="otp-api-key" className={adminLabel}>ZapOTP bearer API key</label>
               <input
+                id="otp-api-key"
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Enter your zapotp API Bearer token..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-mono"
+                placeholder="Enter your ZapOTP API bearer token…"
+                className={`${adminField} h-11 font-mono`}
               />
-              <p className="text-[11px] text-slate-400 mt-1">
-                Obtained from zapotp.com/account/api_docs
-              </p>
+              <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">Obtained from zapotp.com/account/api_docs</p>
             </div>
 
-            {/* Base URL */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                ZapOTP Base API URL
-              </label>
+              <label htmlFor="otp-base-url" className={adminLabel}>ZapOTP base API URL</label>
               <input
+                id="otp-base-url"
                 type="text"
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder="https://zapotp.com/account/api/v1"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-mono"
+                className={`${adminField} h-11 font-mono`}
               />
             </div>
 
-            {/* Markup Percentage */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Markup Percentage (%)
-              </label>
+              <label htmlFor="otp-markup" className={adminLabel}>Markup percentage (%)</label>
               <div className="relative">
                 <input
+                  id="otp-markup"
                   type="number"
                   step="0.01"
                   min="0"
                   value={markupPct}
                   onChange={(e) => setMarkupPct(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all pr-8 font-bold"
+                  className={`${adminField} h-11 pr-9 font-mono tabular-nums`}
                 />
-                <span className="absolute right-3.5 top-2.5 text-slate-400 font-bold text-sm">%</span>
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 dark:text-[#6b7386]">%</span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                E.g. 30.00 adds +30% profit margin to base wholesale cost.
-              </p>
+              <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">30.00 adds a +30% margin on base wholesale cost.</p>
             </div>
 
-            {/* Min Profit Margin Floor */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Minimum Profit Margin Floor (₦)
-              </label>
+              <label htmlFor="otp-min-margin" className={adminLabel}>Minimum margin floor (₦)</label>
               <div className="relative">
                 <input
+                  id="otp-min-margin"
                   type="number"
                   step="1"
                   min="0"
                   value={minMargin}
                   onChange={(e) => setMinMargin(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all pr-8 font-bold"
+                  className={`${adminField} h-11 pr-9 font-mono tabular-nums`}
                 />
-                <span className="absolute right-3.5 top-2.5 text-slate-400 font-bold text-sm">₦</span>
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 dark:text-[#6b7386]">₦</span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Guarantees at least ₦150 profit per number even on low-cost services.
-              </p>
+              <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">Guarantees a floor of ₦150 profit per number.</p>
             </div>
 
-            {/* Low Balance Alert Threshold */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                Low Balance Alert Threshold (₦)
-              </label>
+              <label htmlFor="otp-low-threshold" className={adminLabel}>Low balance alert threshold (₦)</label>
               <div className="relative">
                 <input
+                  id="otp-low-threshold"
                   type="number"
                   step="500"
                   min="0"
                   value={lowBalanceThreshold}
                   onChange={(e) => setLowBalanceThreshold(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all pr-8 font-bold"
+                  className={`${adminField} h-11 pr-9 font-mono tabular-nums`}
                 />
-                <span className="absolute right-3.5 top-2.5 text-slate-400 font-bold text-sm">₦</span>
+                <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 dark:text-[#6b7386]">₦</span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Fires an Admin Notification when ZapOTP float falls below this amount.
+              <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">
+                Fires an admin notification when upstream float falls below this amount.
               </p>
             </div>
 
-            {/* Master Toggle */}
-            <div className="flex items-center gap-3 pt-6">
+            <div className="flex items-center gap-3 md:pt-6">
               <input
                 type="checkbox"
                 id="is_active_toggle"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
-                className="w-5 h-5 rounded text-primary focus:ring-primary cursor-pointer"
+                className="h-5 w-5 cursor-pointer rounded accent-primary dark:accent-[#3d6bff]"
               />
-              <label htmlFor="is_active_toggle" className="text-sm font-bold text-slate-800 cursor-pointer">
+              <label htmlFor="is_active_toggle" className="cursor-pointer text-sm font-medium">
                 Enable Virtual Numbers service for users
               </label>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 pt-4 border-t border-slate-100">
-            <button
-              type="submit"
-              disabled={savingSettings}
-              className="px-6 py-2.5 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-xs"
-            >
-              {savingSettings ? 'Saving Settings...' : 'Save Configuration'}
+          <div className="flex flex-wrap items-center gap-4 border-t border-slate-100 pt-4 dark:border-white/6">
+            <button type="submit" disabled={savingSettings} className={`${adminPrimaryBtn} h-10 ${adminFocus}`}>
+              <Save size={14} strokeWidth={2} aria-hidden="true" />
+              {savingSettings ? 'Saving…' : 'Save configuration'}
             </button>
 
             {saveSuccess && (
-              <span className="text-emerald-600 text-xs font-bold flex items-center gap-1">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                </svg>
-                Saved successfully!
+              <span role="status" className="text-xs font-semibold text-emerald-600 dark:text-[#3ee6b4]">
+                Saved successfully
               </span>
             )}
-
             {saveError && (
-              <span className="text-rose-600 text-xs font-bold">
+              <span role="alert" className="text-xs font-semibold text-rose-600 dark:text-[#ff8c84]">
                 {saveError}
               </span>
             )}
           </div>
         </form>
-      </div>
+      </section>
 
-      {/* Global Orders Audit Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-        <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Global Virtual Number Orders
-            </h2>
-            <p className="text-xs text-slate-500">
-              Complete audit history of customer rentals, verification codes, costs, and profit.
-            </p>
+      {/* Orders table */}
+      <section className={`${adminCard} overflow-hidden`}>
+        <div className="space-y-4 border-b border-slate-100 p-4 sm:p-5 dark:border-white/6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold">Global virtual number orders</h2>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+                Audit history of customer rentals, verification codes, costs, and profit.
+              </p>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-600 dark:border-white/8 dark:bg-white/5 dark:text-[#a6b0c3]">
+              {orders.length} rows
+            </span>
           </div>
 
-          {/* Search & Status Filters */}
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="text"
-              placeholder="Search user, number, order ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && loadOrders()}
-              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all w-56"
-            />
-            <StatusDropdown
+          <form
+            className="flex flex-col gap-3 lg:flex-row lg:items-center"
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadOrders();
+            }}
+          >
+            <div className="relative min-w-0 flex-1 lg:max-w-sm">
+              <Search
+                size={14}
+                strokeWidth={2}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]"
+                aria-hidden="true"
+              />
+              <label htmlFor="otp-admin-search" className="sr-only">Search virtual number orders</label>
+              <input
+                id="otp-admin-search"
+                type="text"
+                placeholder="Search user, number, order ID…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={`${adminField} pl-9`}
+              />
+            </div>
+            <StatusFilter
               value={statusFilter}
               onChange={(val) => {
                 setStatusFilter(val);
                 setTimeout(loadOrders, 50);
               }}
             />
-            <button
-              onClick={loadOrders}
-              className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-xs font-bold rounded-xl transition-colors shadow-xs cursor-pointer"
-            >
+            <button type="submit" className={`${adminPrimaryBtn} shrink-0 self-start lg:self-auto ${adminFocus}`}>
               Filter
             </button>
-          </div>
+          </form>
         </div>
 
         {loadingOrders ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
-            <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            Loading orders...
+          <div className="p-4 sm:p-5">
+            <AdminSkeleton rows={5} className="h-12" />
           </div>
         ) : orders.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-sm">
-            No virtual number orders found matching your filters.
+          <div className="p-4 sm:p-5">
+            <AdminEmpty
+              icon={Smartphone}
+              title="No virtual number orders found"
+              hint="Try clearing the search query or status filter."
+            />
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <table className="w-full min-w-260 text-left text-xs">
+              <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.07] dark:bg-white/2">
                 <tr>
-                  <th className="px-6 py-3.5">User</th>
-                  <th className="px-6 py-3.5">Service & Country</th>
-                  <th className="px-6 py-3.5">Phone Number</th>
-                  <th className="px-6 py-3.5">Code</th>
-                  <th className="px-6 py-3.5">Cost</th>
-                  <th className="px-6 py-3.5">User Charge</th>
-                  <th className="px-6 py-3.5">Profit</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="px-6 py-3.5">Date</th>
+                  <th className={adminTh}>User</th>
+                  <th className={adminTh}>Service &amp; country</th>
+                  <th className={adminTh}>Phone number</th>
+                  <th className={adminTh}>Code</th>
+                  <th className={adminTh}>Cost</th>
+                  <th className={adminTh}>User charge</th>
+                  <th className={adminTh}>Profit</th>
+                  <th className={adminTh}>Status</th>
+                  <th className={adminTh}>Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-slate-100 dark:divide-white/6">
                 {orders.map((o) => (
-                  <tr key={o.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-6 py-3.5">
-                      <p className="font-bold text-slate-900">{o.user_username || 'User'}</p>
-                      <p className="text-[11px] text-slate-400">{o.user_email}</p>
+                  <tr key={o.id} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2.5">
+                    <td className={adminTd}>
+                      <p className="font-semibold text-slate-900 dark:text-[#eef1f7]">{o.user_username || 'User'}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-400 dark:text-[#6b7386]">{o.user_email}</p>
                     </td>
-                    <td className="px-6 py-3.5">
+                    <td className={adminTd}>
                       <div className="flex items-center gap-2">
-                        <CountryFlag code={o.country} className="w-5 h-3.5" />
-                        <span className="font-bold text-slate-800">{o.service_name}</span>
-                        <span className="text-[10px] font-mono text-slate-400 font-bold uppercase">({o.country})</span>
+                        <CountryFlag code={o.country} className="h-3.5 w-5" />
+                        <span className="font-semibold text-slate-800 dark:text-[#dde3ee]">{o.service_name}</span>
+                        <span className="font-mono text-[10px] font-semibold uppercase text-slate-400 dark:text-[#6b7386]">
+                          {o.country}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-6 py-3.5 font-mono text-slate-700">
-                      {o.phone_number}
-                    </td>
-                    <td className="px-6 py-3.5 font-mono">
+                    <td className={`${adminTd} whitespace-nowrap font-mono text-slate-700 dark:text-[#c3cbdb]`}>{o.phone_number}</td>
+                    <td className={adminTd}>
                       {o.sms_code ? (
-                        <span className="px-2 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold rounded">
+                        <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono font-semibold text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]">
                           {o.sms_code}
                         </span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-slate-400 dark:text-[#6b7386]">—</span>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 text-slate-500">
+                    <td className={`${adminTd} whitespace-nowrap font-mono tabular-nums text-slate-500 dark:text-[#8a94a8]`}>
                       {formatCurrency(o.provider_cost || 0)}
                     </td>
-                    <td className="px-6 py-3.5 font-bold text-slate-800">
+                    <td className={`${adminTd} whitespace-nowrap font-mono font-semibold tabular-nums text-slate-800 dark:text-[#dde3ee]`}>
                       {formatCurrency(o.user_charge)}
                     </td>
-                    <td className="px-6 py-3.5 font-bold text-emerald-600">
+                    <td className={`${adminTd} whitespace-nowrap font-mono font-semibold tabular-nums text-emerald-600 dark:text-[#3ee6b4]`}>
                       +{formatCurrency(o.profit || 0)}
                     </td>
-                    <td className="px-6 py-3.5">
+                    <td className={adminTd}>
                       {o.status === 'RECEIVED' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          Received
-                        </span>
+                        <span className="status-pill status-completed">Received</span>
                       ) : o.status === 'PENDING' ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-                          Pending
-                        </span>
+                        <span className="status-pill status-pending">Pending</span>
                       ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">
-                          {o.formatted_status || o.status}
-                        </span>
+                        <span className="status-pill status-canceled">{o.formatted_status || o.status}</span>
                       )}
                     </td>
-                    <td className="px-6 py-3.5 text-slate-400 whitespace-nowrap">
+                    <td className={`${adminTd} whitespace-nowrap tabular-nums text-slate-400 dark:text-[#6b7386]`}>
                       {formatDate(o.created_at)}
                     </td>
                   </tr>
@@ -601,7 +531,7 @@ export default function AdminOTPPage() {
             </table>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

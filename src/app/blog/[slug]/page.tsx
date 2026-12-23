@@ -3,13 +3,55 @@ import BlogPostView from '@/components/blog/BlogPostView';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
+interface BlogPostApiResponse {
+  title: string;
+  slug: string;
+  content: string;
+  excerpt?: string;
+  featured_image?: string;
+  read_time?: string;
+  published_at?: string;
+  views_count?: number;
+  category?: { name?: string };
+  category_name?: string;
+  author?: {
+    name?: string;
+    role?: string;
+    bio?: string;
+    avatar_url?: string;
+    social_x?: string;
+    social_linkedin?: string;
+  };
+  author_name?: string;
+  faqs?: Array<{ q: string; a: string }>;
+  cta_title?: string;
+  cta_description?: string;
+  cta_button_text?: string;
+  cta_url?: string;
+  seo_title?: string;
+  seo_description?: string;
+  canonical_url?: string;
+  related_posts?: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    category_name?: string;
+    read_time?: string;
+    featured_image?: string;
+  }>;
+}
+
+interface BlogSlugListResponse {
+  results?: Array<{ slug?: string }>;
+}
+
 async function fetchPost(slug: string) {
   try {
     const res = await fetch(`${API_URL}/blog/${slug}/`, {
       next: { revalidate: 60 },
     });
     if (res.ok) {
-      const data = await res.json();
+      const data = (await res.json()) as BlogPostApiResponse;
       return {
         title: data.title,
         slug: data.slug,
@@ -50,11 +92,11 @@ export async function generateStaticParams() {
   try {
     const res = await fetch(`${API_URL}/blog/?page_size=50`);
     if (res.ok) {
-      const data = await res.json();
+      const data: BlogSlugListResponse | Array<{ slug?: string }> = await res.json();
       const results = Array.isArray(data) ? data : data.results || [];
       return results
-        .map((p: any) => ({ slug: p.slug }))
-        .filter((item: any) => Boolean(item.slug));
+        .map((p) => ({ slug: p.slug }))
+        .filter((item): item is { slug: string } => Boolean(item.slug));
     }
   } catch {
     // API not reachable during build
@@ -175,7 +217,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       ? {
           '@context': 'https://schema.org',
           '@type': 'FAQPage',
-          mainEntity: post.faqs.map((faq: any) => ({
+          mainEntity: post.faqs.map((faq) => ({
             '@type': 'Question',
             name: faq.q,
             acceptedAnswer: {
@@ -202,7 +244,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
         />
       )}
-      <BlogPostView post={post as any} />
+      <BlogPostView post={post} />
     </>
   );
 }

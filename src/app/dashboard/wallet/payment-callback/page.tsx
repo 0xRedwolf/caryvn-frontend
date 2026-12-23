@@ -1,47 +1,49 @@
-'use client';
+"use client";
 
-import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
-import { walletApi } from '@/lib/api';
-import { formatCurrency } from '@/lib/utils';
-import Link from 'next/link';
+import { useEffect, useState, Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { CheckCircle2, Clock, LogIn, XCircle } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { walletApi } from "@/lib/api";
+import { formatCurrency } from "@/lib/utils";
+
+const CARD =
+  "w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-white/8 dark:bg-[#0d111c]";
 
 function PaymentCallbackContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { token, refreshUser, isLoading: authLoading } = useAuth();
 
-  const [status, setStatus] = useState<'verifying' | 'success' | 'failed' | 'error' | 'need_login'>('verifying');
-  const [message, setMessage] = useState('');
-  const [amount, setAmount] = useState('');
-  const [balance, setBalance] = useState('');
+  const [status, setStatus] = useState<"verifying" | "success" | "failed" | "error" | "need_login">("verifying");
+  const [message, setMessage] = useState("");
+  const [amount, setAmount] = useState("");
+  const [balance, setBalance] = useState("");
   const [hasAttempted, setHasAttempted] = useState(false);
 
   useEffect(() => {
-    // Wait for auth to finish loading
     if (authLoading) return;
 
-    const reference = searchParams.get('reference') || searchParams.get('trxref') || '';
+    const reference = searchParams.get("reference") || searchParams.get("trxref") || "";
 
-    // Store reference so it survives login redirects
     if (reference) {
-      sessionStorage.setItem('pending_payment_ref', reference);
+      sessionStorage.setItem("pending_payment_ref", reference);
     }
 
-    const storedRef = reference || sessionStorage.getItem('pending_payment_ref') || '';
+    const storedRef = reference || sessionStorage.getItem("pending_payment_ref") || "";
 
     if (!storedRef) {
-      setStatus('error');
-      setMessage('No payment reference found');
+      setStatus("error");
+      setMessage("No payment reference found.");
       return;
     }
 
     if (token && !hasAttempted) {
       verifyPayment(storedRef);
     } else if (!token) {
-      setStatus('need_login');
-      setMessage('Please log in to verify your payment');
+      setStatus("need_login");
+      setMessage("Please log in to verify your payment.");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, token, authLoading]);
@@ -49,13 +51,13 @@ function PaymentCallbackContent() {
   async function verifyPayment(reference: string) {
     if (!token) return;
     setHasAttempted(true);
-    setStatus('verifying');
+    setStatus("verifying");
 
     try {
       const result = await walletApi.verifyTopup(reference, token);
 
       if (result.error) {
-        setStatus('failed');
+        setStatus("failed");
         setMessage(result.error);
         return;
       }
@@ -67,100 +69,120 @@ function PaymentCallbackContent() {
         amount?: string;
       };
 
-      if (data?.status === 'success') {
-        setStatus('success');
-        setMessage(data.message || 'Payment confirmed!');
-        setAmount(data.amount || '');
-        setBalance(data.balance || '');
-        // Clean up stored reference
-        sessionStorage.removeItem('pending_payment_ref');
-        // Refresh user data to update balance in sidebar
+      if (data?.status === "success") {
+        setStatus("success");
+        setMessage(data.message || "Payment confirmed!");
+        setAmount(data.amount || "");
+        setBalance(data.balance || "");
+        sessionStorage.removeItem("pending_payment_ref");
         await refreshUser();
       } else {
-        setStatus('failed');
-        setMessage(data?.message || 'Payment failed');
+        setStatus("failed");
+        setMessage(data?.message || "Payment failed.");
       }
     } catch {
-      setStatus('error');
-      setMessage('An error occurred while verifying payment');
+      setStatus("error");
+      setMessage("An error occurred while verifying your payment.");
     }
-  };
+  }
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="bg-surface-dark rounded-2xl border border-border-dark p-8 max-w-md w-full text-center">
-        {/* Verifying */}
-        {status === 'verifying' && (
+    <div className="flex min-h-[60vh] items-center justify-center text-slate-900 dark:text-[#eef1f7]">
+      <div className={CARD}>
+        {status === "verifying" && (
           <div className="space-y-4">
-            <div className="w-16 h-16 border-3 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
-            <h2 className="text-xl font-bold text-white">Verifying Payment</h2>
-            <p className="text-text-secondary">Please wait while we confirm your payment...</p>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-500 dark:border-white/8 dark:bg-white/4 dark:text-[#a6b0c3]">
+              <Clock size={24} strokeWidth={1.8} className="animate-pulse" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Verifying payment</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-[#8a94a8]">
+                Please wait while we confirm your payment…
+              </p>
+            </div>
           </div>
         )}
 
-        {/* Need Login */}
-        {status === 'need_login' && (
+        {status === "need_login" && (
           <div className="space-y-4">
-            <div className="w-16 h-16 bg-yellow-500/10 rounded-full flex items-center justify-center mx-auto">
-              <svg className="w-8 h-8 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m0 0v2m0-2h2m-2 0H10m4-6V7a4 4 0 00-8 0v4h8z" />
-              </svg>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffcf6b]">
+              <LogIn size={24} strokeWidth={1.9} aria-hidden="true" />
             </div>
-            <h2 className="text-xl font-bold text-white">Session Expired</h2>
-            <p className="text-text-secondary">Your session expired during payment. Please log in to verify your deposit.</p>
-            <Link href="/login" className="btn-primary w-full flex items-center justify-center gap-2 mt-2">
-              Log In to Verify Payment
+            <div>
+              <h2 className="text-lg font-semibold">Session expired</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-[#8a94a8]">
+                {message || "Your session expired during payment. Log in to verify your deposit."}
+              </p>
+            </div>
+            <Link
+              href="/login"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+            >
+              Log in to verify payment
             </Link>
           </div>
         )}
 
-        {/* Success */}
-        {status === 'success' && (
+        {status === "success" && (
           <div className="space-y-4">
-            <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto">
-              <svg className="w-8 h-8 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]">
+              <CheckCircle2 size={26} strokeWidth={2} aria-hidden="true" />
             </div>
-            <h2 className="text-xl font-bold text-white">Payment Successful!</h2>
-            <p className="text-text-secondary">{message}</p>
+            <div>
+              <h2 className="text-lg font-semibold">Payment successful</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-[#8a94a8]">{message}</p>
+            </div>
             {amount && (
-              <div className="bg-emerald-500/10 rounded-xl p-4 border border-emerald-500/20">
-                <p className="text-text-secondary text-sm">Amount Added</p>
-                <p className="text-2xl font-bold text-emerald-500">{formatCurrency(amount)}</p>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-emerald-700 dark:text-[#7ff0cd]">
+                  Amount added
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold text-emerald-700 tabular-nums dark:text-[#3ee6b4]">
+                  {formatCurrency(amount)}
+                </p>
               </div>
             )}
             {balance && (
-              <div className="bg-primary/10 rounded-xl p-4 border border-primary/20">
-                <p className="text-text-secondary text-sm">New Balance</p>
-                <p className="text-2xl font-bold text-primary">{formatCurrency(balance)}</p>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/70">
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+                  New balance
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums dark:text-[#eef1f7]">
+                  {formatCurrency(balance)}
+                </p>
               </div>
             )}
-            <Link href="/dashboard/wallet" className="btn-primary w-full flex items-center justify-center gap-2 mt-2">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              Back to Wallet
+            <Link
+              href="/dashboard/wallet"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+            >
+              Back to wallet
             </Link>
           </div>
         )}
 
-        {/* Failed */}
-        {(status === 'failed' || status === 'error') && (
+        {(status === "failed" || status === "error") && (
           <div className="space-y-4">
-            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto">
-              <svg className="w-8 h-8 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff8c84]">
+              <XCircle size={26} strokeWidth={2} aria-hidden="true" />
             </div>
-            <h2 className="text-xl font-bold text-white">Payment {status === 'failed' ? 'Failed' : 'Error'}</h2>
-            <p className="text-text-secondary">{message}</p>
-            <div className="flex gap-3 justify-center mt-2">
-              <Link href="/dashboard/wallet" className="btn-secondary">
-                Back to Wallet
+            <div>
+              <h2 className="text-lg font-semibold">Payment {status === "failed" ? "failed" : "error"}</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-[#8a94a8]">{message}</p>
+            </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <Link
+                href="/dashboard/wallet"
+                className="flex h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
+              >
+                Back to wallet
               </Link>
-              <button onClick={() => router.back()} className="btn-primary">
-                Try Again
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-primary text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+              >
+                Try again
               </button>
             </div>
           </div>
@@ -174,8 +196,8 @@ export default function PaymentCallbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[60vh] flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <div className="h-8 w-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
         </div>
       }
     >

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 
 export interface SelectOption {
   value: string | number;
@@ -13,7 +13,7 @@ export interface SelectOption {
 interface CustomSelectProps {
   options: SelectOption[];
   value: string | number;
-  onChange: (value: any) => void;
+  onChange: (value: string | number) => void;
   placeholder?: string;
   label?: string;
   searchable?: boolean;
@@ -46,23 +46,25 @@ export default function CustomSelect({
       (opt.sublabel && opt.sublabel.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
+  const closeSelect = useCallback(() => {
+    setIsOpen(false);
+    setSearchQuery('');
+  }, []);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
+        closeSelect();
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [closeSelect]);
 
   useEffect(() => {
-    if (isOpen && searchable && searchInputRef.current) {
-      setTimeout(() => searchInputRef.current?.focus(), 50);
-    }
-    if (!isOpen) {
-      setSearchQuery('');
-    }
+    if (!isOpen || !searchable || !searchInputRef.current) return;
+    const id = setTimeout(() => searchInputRef.current?.focus(), 50);
+    return () => clearTimeout(id);
   }, [isOpen, searchable]);
 
   return (
@@ -76,7 +78,7 @@ export default function CustomSelect({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => (isOpen ? closeSelect() : setIsOpen(true))}
         className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-left transition-all duration-200 bg-white ${
           isOpen
             ? 'border-primary ring-2 ring-primary/10 shadow-sm'
@@ -156,7 +158,7 @@ export default function CustomSelect({
                     type="button"
                     onClick={() => {
                       onChange(option.value);
-                      setIsOpen(false);
+                      closeSelect();
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-left transition-colors duration-150 cursor-pointer ${
                       isSelected

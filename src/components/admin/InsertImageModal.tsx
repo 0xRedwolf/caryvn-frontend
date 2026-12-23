@@ -75,8 +75,8 @@ export default function InsertImageModal({
       } else {
         setUploadError(res.error || 'Failed to upload image.');
       }
-    } catch (err: any) {
-      setUploadError(err.message || 'Error uploading file.');
+    } catch (err: unknown) {
+      setUploadError(err instanceof Error ? err.message : 'Error uploading file.');
     } finally {
       setIsUploading(false);
     }
@@ -315,7 +315,7 @@ export default function InsertImageModal({
             type="button"
             onClick={handleInsert}
             disabled={!imageUrl.trim() || isUploading}
-            className="px-5 py-2 rounded-xl bg-primary text-white text-xs font-black hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md shadow-primary/20 cursor-pointer"
+            className="px-5 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md shadow-primary/20 cursor-pointer"
           >
             Insert Image
           </button>

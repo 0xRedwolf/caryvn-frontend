@@ -86,7 +86,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
   // SEO & Meta
   const [seoTitle, setSeoTitle] = useState(initialPost?.seo_title || '');
   const [seoDescription, setSeoDescription] = useState(initialPost?.seo_description || '');
-  const [canonicalUrl, setCanonicalUrl] = useState(initialPost?.canonical_url || '');
+  const [canonicalUrl] = useState(initialPost?.canonical_url || '');
   const [focusKeyword, setFocusKeyword] = useState(initialPost?.focus_keyword || '');
 
   // FAQs List
@@ -172,8 +172,8 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
       } else {
         setErrorMessage(res.error || 'Failed to upload image');
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Image upload error');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Image upload error');
     } finally {
       setIsUploadingImage(false);
     }
@@ -296,7 +296,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
     setErrorMessage('');
     setSuccessMessage('');
 
-    const payload: any = {
+    const payload: Record<string, unknown> = {
       title: title.trim(),
       slug: slug.trim() || undefined,
       excerpt: excerpt.trim() || seoDescription.trim(),
@@ -337,8 +337,8 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
           setErrorMessage(res.error || 'Failed to create article.');
         }
       }
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Error saving article.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Error saving article.');
     } finally {
       setSaving(false);
     }
@@ -349,7 +349,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
         <div>
-          <h2 className="text-xl font-black text-slate-900">
+          <h2 className="text-xl font-semibold text-slate-900">
             {isEditing ? 'Edit Blog Article' : 'Compose New Article'}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -369,7 +369,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-black hover:bg-primary-hover transition-all shadow-md shadow-primary/20 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition-all shadow-md shadow-primary/20 disabled:opacity-50 cursor-pointer"
           >
             {saving ? (
               <>
@@ -484,7 +484,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
               </div>
 
               {featuredImage && featuredImage.includes('cloudinary') && (
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-primary border border-blue-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200">
                   Cloudinary CDN
                 </span>
               )}
@@ -602,7 +602,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
                     <button
                       type="button"
                       onClick={() => insertFormatting('<h3><strong>', '</strong></h3>\n')}
-                      className="px-2 py-1 rounded-lg hover:bg-white hover:shadow-xs text-xs font-black text-slate-700 transition-all cursor-pointer"
+                      className="px-2 py-1 rounded-lg hover:bg-white hover:shadow-xs text-xs font-semibold text-slate-700 transition-all cursor-pointer"
                       title="Heading 3 (<h3>)"
                     >
                       H3
@@ -610,7 +610,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
                     <button
                       type="button"
                       onClick={() => insertFormatting('<strong>', '</strong>')}
-                      className="px-2 py-1 rounded-lg hover:bg-white hover:shadow-xs text-xs font-black text-slate-700 transition-all cursor-pointer"
+                      className="px-2 py-1 rounded-lg hover:bg-white hover:shadow-xs text-xs font-semibold text-slate-700 transition-all cursor-pointer"
                       title="Bold (<strong>)"
                     >
                       B
@@ -654,7 +654,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
                     <button
                       type="button"
                       onClick={() => setIsImageModalOpen(true)}
-                      className="px-2.5 py-1 rounded-lg bg-white text-primary shadow-xs hover:bg-blue-50 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border border-blue-200/50"
+                      className="px-2.5 py-1 rounded-lg bg-white text-primary shadow-xs hover:bg-blue-50 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-blue-200/50"
                       title="Insert Single Image (Cloudinary Upload)"
                     >
                       <ImageIcon className="w-3.5 h-3.5" />
@@ -663,7 +663,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
                     <button
                       type="button"
                       onClick={() => setIsGalleryModalOpen(true)}
-                      className="px-2.5 py-1 rounded-lg bg-white text-purple-700 shadow-xs hover:bg-purple-50 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border border-purple-200/50"
+                      className="px-2.5 py-1 rounded-lg bg-white text-purple-700 shadow-xs hover:bg-purple-50 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-purple-200/50"
                       title="Insert Swipeable Photo Gallery (2-6 Photos)"
                     >
                       <LayoutGrid className="w-3.5 h-3.5" />
@@ -672,7 +672,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
                     <button
                       type="button"
                       onClick={() => setIsVideoModalOpen(true)}
-                      className="px-2.5 py-1 rounded-lg bg-white text-red-600 shadow-xs hover:bg-red-50 text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border border-red-200/50"
+                      className="px-2.5 py-1 rounded-lg bg-white text-red-600 shadow-xs hover:bg-red-50 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer border border-red-200/50"
                       title="Insert YouTube Video Embed"
                     >
                       <Video className="w-3.5 h-3.5" />
@@ -684,7 +684,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
                   <button
                     type="button"
                     onClick={handleCleanFormatContent}
-                    className="ml-auto px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-black flex items-center gap-1.5 transition-colors cursor-pointer border border-indigo-200/50"
+                    className="ml-auto px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border border-indigo-200/50"
                     title="Clean Inline Styles & Auto-Format Paragraphs"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -802,7 +802,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
             <CustomSelect
               label="Status"
               value={status}
-              onChange={(val) => setStatus(val)}
+              onChange={(val) => setStatus(val as 'DRAFT' | 'PUBLISHED')}
               options={[
                 { value: 'PUBLISHED', label: 'Published (Live to readers & Google)', badge: 'Live' },
                 { value: 'DRAFT', label: 'Draft (Saved in admin only)', badge: 'Draft' },
@@ -812,7 +812,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
             <CustomSelect
               label="Author (E-E-A-T)"
               value={selectedAuthorId}
-              onChange={(val) => setSelectedAuthorId(val)}
+              onChange={(val) => setSelectedAuthorId(String(val))}
               placeholder="Select author..."
               options={authors.map((a) => ({
                 value: a.id,
@@ -824,7 +824,7 @@ export default function BlogArticleForm({ initialPost, isEditing = false }: Blog
             <CustomSelect
               label="Category"
               value={selectedCategoryId}
-              onChange={(val) => setSelectedCategoryId(val)}
+              onChange={(val) => setSelectedCategoryId(String(val))}
               placeholder="Select category..."
               options={categories.map((c) => ({
                 value: c.id,

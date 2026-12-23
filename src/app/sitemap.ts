@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (!res.ok) break;
       const data = await res.json();
       const results = Array.isArray(data) ? data : data.results || [];
-      const fetchedSlugs = results.map((p: any) => p.slug).filter(Boolean);
+      const fetchedSlugs = results.map((p: { slug?: string }) => p.slug).filter(Boolean);
       allSlugs.push(...fetchedSlugs);
       nextUrl = Array.isArray(data) ? null : data.next;
     }

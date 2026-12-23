@@ -27,7 +27,6 @@ import {
   Newspaper,
   ShieldCheck,
   ScrollText,
-  LifeBuoy,
   Settings,
   ChevronLeft,
   LogOut,
@@ -80,7 +79,6 @@ const adminGroups: AdminGroup[] = [
   {
     label: 'System',
     links: [
-      { name: 'Tickets', href: '/admin/tickets', icon: icon(LifeBuoy) },
       { name: 'Security & Audit', href: '/admin/audit', icon: icon(ShieldCheck) },
       { name: 'System Logs', href: '/admin/logs', icon: icon(ScrollText) },
       { name: 'Site Settings', href: '/admin/settings', icon: icon(Settings) },
@@ -158,14 +156,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <div className="h-16 shrink-0 flex items-center justify-between px-5 border-b border-white/[0.07]">
             <Link href="/admin" className="flex items-center gap-2" aria-label="Caryvn admin home">
               <Logo width={148} height={30} variant="dark" />
-              <span className="ml-1 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#8a94a8]">
+              <span className="ml-1 rounded-md border border-white/10 bg-white/4 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#8a94a8]">
                 Admin
               </span>
             </Link>
             <button
               type="button"
               onClick={closeSidebar}
-              className="lg:hidden p-2 rounded-lg text-[#8a94a8] hover:text-white hover:bg-white/[0.06] transition-colors"
+              className="lg:hidden p-2 rounded-lg text-[#8a94a8] hover:text-white hover:bg-white/6 transition-colors"
               aria-label="Close navigation"
             >
               <X size={18} strokeWidth={2} />
@@ -179,7 +177,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           >
             {adminGroups.map((group) => (
               <div key={group.label} className="mb-5 last:mb-0">
-                <p className="px-3 pb-2 font-mono text-[10px] uppercase tracking-[0.1em] text-[#5f687c]">
+                <p className="px-3 pb-2 font-mono text-[10px] uppercase tracking-widest text-[#5f687c]">
                   {group.label}
                 </p>
                 <div className="space-y-0.5">
@@ -194,7 +192,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-[10px] text-[13px] transition-colors ${
                           isActive
                             ? 'admin-sidebar-active font-semibold'
-                            : 'text-[#9aa3b5] hover:text-white hover:bg-white/[0.05] font-medium'
+                            : 'text-[#9aa3b5] hover:text-white hover:bg-white/5 font-medium'
                         }`}
                       >
                         <span className="flex items-center gap-3 min-w-0">
@@ -219,7 +217,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link
               href="/dashboard"
               onClick={closeSidebar}
-              className="w-full flex items-center justify-center gap-2 h-9 px-3 rounded-[10px] text-[12px] font-semibold text-[#c3cbdb] bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] hover:text-white transition-colors"
+              className="w-full flex items-center justify-center gap-2 h-9 px-3 rounded-[10px] text-[12px] font-semibold text-[#c3cbdb] bg-white/4 border border-white/8 hover:bg-white/8 hover:text-white transition-colors"
             >
               <ChevronLeft size={15} strokeWidth={2} />
               <span>User dashboard</span>
@@ -240,7 +238,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <main className="flex-1 lg:ml-72 min-w-0">
           {/* Desktop top header bar */}
           <header className="hidden lg:flex sticky top-0 z-30 h-16 bg-white/90 dark:bg-[#0a0e19]/90 backdrop-blur-md border-b border-slate-200 dark:border-white/[0.07] items-center justify-end px-8 gap-3">
-            <ThemeToggle className="border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />
+            <ThemeToggle className="border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/6" />
             <AdminNotificationCenter token={token || ''} onCriticalAlertChange={setCriticalAlert} />
           </header>
 
@@ -253,7 +251,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               aria-label="Open admin navigation"
               aria-expanded={sidebarOpen}
               aria-controls="admin-sidebar"
-              className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-[#c3cbdb] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+              className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-[#c3cbdb] hover:bg-slate-100 dark:hover:bg-white/6 transition-colors"
             >
               <Menu size={22} strokeWidth={2} />
             </button>

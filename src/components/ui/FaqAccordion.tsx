@@ -54,7 +54,7 @@ export default function FaqAccordion({
             >
               <span className="flex flex-col gap-1.5 text-left">
                 {showCategory && item.category && (
-                  <span className="cv-mono text-[10px] uppercase tracking-[0.1em] text-[var(--cv-accent-2)]">
+                  <span className="cv-mono text-[10px] uppercase tracking-widest text-(--cv-accent-2)">
                     {item.category}
                   </span>
                 )}

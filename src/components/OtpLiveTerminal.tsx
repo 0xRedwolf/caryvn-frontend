@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { OTPOrder, otpApi } from '@/lib/api';
 import { getToken } from '@/lib/tokenStore';
 
@@ -23,7 +23,9 @@ export default function OtpLiveTerminal({ order, onUpdate, onCanceled }: OtpLive
   const playArrivalChime = () => {
     if (audioPlayedRef.current) return;
     try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return;
+      const audioCtx = new AudioCtor();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
@@ -36,7 +38,7 @@ export default function OtpLiveTerminal({ order, onUpdate, onCanceled }: OtpLive
       osc.start();
       osc.stop(audioCtx.currentTime + 0.5);
       audioPlayedRef.current = true;
-    } catch (e) {
+    } catch {
       console.warn('Audio chime playback omitted or unsupported');
     }
   };
@@ -103,8 +105,8 @@ export default function OtpLiveTerminal({ order, onUpdate, onCanceled }: OtpLive
         onUpdate(res.data.order);
         if (onCanceled) onCanceled();
       }
-    } catch (err: any) {
-      setCancelError(err.message || 'Failed to cancel order');
+    } catch (err: unknown) {
+      setCancelError(err instanceof Error ? err.message : 'Failed to cancel order');
     } finally {
       setIsCanceling(false);
     }

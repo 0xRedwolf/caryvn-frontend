@@ -1,9 +1,37 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef, ReactNode } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import {
+  AlertTriangle,
+  ArrowDownLeft,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  CreditCard,
+  Inbox,
+  Monitor,
+  RefreshCw,
+  Search,
+  Smartphone,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
+import Modal from '@/components/ui/Modal';
+import CustomSelect from '@/components/CustomSelect';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminSkeleton,
+  AdminTabs,
+  adminCard,
+  adminField,
+  adminFocus,
+  adminGhostBtn,
+  adminLabel,
+} from '@/components/admin/ui/Kit';
 
 interface AdminTransaction {
   id: string;
@@ -21,165 +49,127 @@ interface AdminTransaction {
   created_at: string;
 }
 
-const GATEWAY_META: Record<string, { label: string; color: string; dot: string }> = {
-  squad:               { label: 'Squad',       color: 'bg-violet-50 text-violet-700 border-violet-200',   dot: 'bg-violet-500' },
-  nexapay:             { label: 'NexaPay',     color: 'bg-indigo-50 text-indigo-700 border-indigo-200',   dot: 'bg-indigo-500' },
-  manual:              { label: 'Bank',         color: 'bg-blue-50 text-blue-700 border-blue-200',         dot: 'bg-blue-500' },
-  binance_pay:         { label: 'Binance Pay',  color: 'bg-amber-50 text-amber-700 border-amber-200',      dot: 'bg-amber-500' },
-  on_chain_usdt_trc20: { label: 'USDT-TRC20',  color: 'bg-emerald-50 text-emerald-700 border-emerald-200',dot: 'bg-emerald-500' },
-  on_chain_usdt_bep20: { label: 'USDT-BEP20',  color: 'bg-emerald-50 text-emerald-700 border-emerald-200',dot: 'bg-emerald-500' },
-  on_chain_sol:        { label: 'USDC-SOL',     color: 'bg-purple-50 text-purple-700 border-purple-200',   dot: 'bg-purple-500' },
-  '':                  { label: 'Internal',     color: 'bg-slate-100 text-slate-600 border-slate-200',     dot: 'bg-slate-400' },
+type CategoryId = 'all' | 'deposit' | 'smm' | 'api' | 'otp' | 'refund';
+
+const GATEWAY_META: Record<string, { label: string; chip: string }> = {
+  squad: { label: 'Squad', chip: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]' },
+  nexapay: { label: 'NexaPay', chip: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-[#6b78ff]/25 dark:bg-[#6b78ff]/12 dark:text-[#aab3ff]' },
+  manual: { label: 'Bank', chip: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]' },
+  binance_pay: { label: 'Binance Pay', chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]' },
+  on_chain_usdt_trc20: { label: 'USDT · TRC20', chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]' },
+  on_chain_usdt_bep20: { label: 'USDT · BEP20', chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]' },
+  on_chain_sol: { label: 'USDC · SOL', chip: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]' },
+  '': { label: 'Internal', chip: 'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/9 dark:bg-white/5 dark:text-[#a6b0c3]' },
 };
 
-const STATUS_META: Record<string, { label: string; color: string }> = {
-  pending:  { label: 'Pending',   color: 'bg-amber-50 text-amber-700 border-amber-200' },
-  success:  { label: 'Success',   color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  failed:   { label: 'Failed',    color: 'bg-red-50 text-red-700 border-red-200' },
-  canceled: { label: 'Canceled',  color: 'bg-rose-50 text-rose-700 border-rose-200' },
-  expired:  { label: 'Expired',   color: 'bg-slate-100 text-slate-700 border-slate-200' },
-  refunded: { label: 'Refunded',  color: 'bg-amber-50 text-amber-700 border-amber-200' },
-  received: { label: 'Delivered', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+const NEUTRAL_CHIP =
+  'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/9 dark:bg-white/5 dark:text-[#a6b0c3]';
+
+const STATUS_META: Record<string, { label: string; pill: string }> = {
+  pending: { label: 'Pending', pill: 'status-pill status-pending' },
+  success: { label: 'Success', pill: 'status-pill status-completed' },
+  failed: { label: 'Failed', pill: 'status-pill status-canceled' },
+  canceled: { label: 'Canceled', pill: 'status-pill status-canceled' },
+  expired: { label: 'Expired', pill: `status-pill ${NEUTRAL_CHIP}` },
+  refunded: { label: 'Refunded', pill: 'status-pill status-pending' },
+  received: { label: 'Delivered', pill: 'status-pill status-completed' },
 };
 
-function getTxStatusMeta(tx: AdminTransaction): { label: string; color: string } {
-  // If this is a virtual number charge and correlated OTP order was canceled/expired/pending
+function getTxStatusMeta(tx: AdminTransaction): { label: string; pill: string } {
   if (tx.otp_status) {
-    const rawOtpStatus = tx.otp_status.toLowerCase();
-    if (STATUS_META[rawOtpStatus]) {
-      return STATUS_META[rawOtpStatus];
-    }
+    const meta = STATUS_META[tx.otp_status.toLowerCase()];
+    if (meta) return meta;
   }
-  return STATUS_META[tx.status] ?? { label: tx.status, color: 'bg-slate-100 text-slate-600 border-slate-200' };
+  return STATUS_META[tx.status] ?? { label: tx.status, pill: `status-pill ${NEUTRAL_CHIP}` };
 }
 
-const GATEWAYS = ['', 'squad', 'nexapay', 'manual', 'binance_pay', 'on_chain_usdt_trc20', 'on_chain_usdt_bep20', 'on_chain_sol'];
-const STATUSES = ['', 'pending', 'success', 'failed'];
-const PAGE_SIZE = 50;
-
-// Re-usable Custom Select dropdown
-function CustomSelect({
-  value,
-  onChange,
-  options,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-  placeholder: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handle = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handle);
-    return () => document.removeEventListener('mousedown', handle);
-  }, []);
-
-  const selected = options.find(o => o.value === value);
-
-  return (
-    <div ref={ref} className="relative flex-1">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:border-primary/40 transition-all shadow-xs"
-      >
-        <span className={selected?.value ? 'text-slate-900' : 'text-slate-400'}>
-          {selected?.value ? selected.label : placeholder}
-        </span>
-        <svg className={`w-4 h-4 text-slate-400 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {open && (
-        <div className="absolute top-full left-0 mt-1.5 w-full min-w-40 bg-white rounded-2xl border border-slate-200 shadow-xl z-30 overflow-hidden py-1">
-          {options.map(opt => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`w-full px-4 py-2.5 text-left text-xs font-semibold transition-colors ${
-                value === opt.value ? 'bg-primary/5 text-primary' : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+interface CategoryMeta {
+  label: string;
+  chip: string;
+  icon: typeof Zap;
 }
 
-function Badge({ label, color }: { label: string; color: string }) {
-  return (
-    <span className={`inline-flex items-center text-[10px] font-bold px-2.5 py-1 rounded-lg border ${color}`}>
-      {label}
-    </span>
-  );
-}
-
-function getTxCategoryMeta(tx: AdminTransaction): { label: string; color: string; icon: ReactNode } {
+function getTxCategoryMeta(tx: AdminTransaction): CategoryMeta {
   const desc = (tx.description || '').toLowerCase();
   if (tx.type === 'refund' || desc.includes('refund')) {
     return {
       label: 'Refund',
-      color: 'bg-amber-50 text-amber-700 border-amber-200',
-      icon: (
-        <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-        </svg>
-      ),
+      chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]',
+      icon: ArrowDownLeft,
     };
   }
   if (desc.includes('virtual number') || desc.includes('otp')) {
     return {
-      label: 'Virtual Number',
-      color: 'bg-primary/5 text-primary border-primary/20',
-      icon: (
-        <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-        </svg>
-      ),
+      label: 'Virtual number',
+      chip: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]',
+      icon: Smartphone,
     };
   }
   if (tx.is_api || desc.startsWith('api') || desc.includes('api order')) {
     return {
-      label: 'API Order',
-      color: 'bg-cyan-50 text-cyan-700 border-cyan-200',
-      icon: (
-        <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-        </svg>
-      ),
+      label: 'API order',
+      chip: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-[#5ad8ff]/25 dark:bg-[#5ad8ff]/10 dark:text-[#8fe6ff]',
+      icon: Code2,
     };
   }
   if (tx.type === 'deposit') {
     return {
       label: 'Deposit',
-      color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      icon: (
-        <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-        </svg>
-      ),
+      chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]',
+      icon: CreditCard,
     };
   }
   return {
-    label: 'SMM Boost',
-    color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    icon: (
-      <svg className="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-      </svg>
-    ),
+    label: 'SMM boost',
+    chip: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-[#6b78ff]/25 dark:bg-[#6b78ff]/12 dark:text-[#aab3ff]',
+    icon: Zap,
   };
+}
+
+const CATEGORY_TABS: Array<{ id: CategoryId; label: string; icon: typeof Zap }> = [
+  { id: 'all', label: 'All transactions', icon: Inbox },
+  { id: 'deposit', label: 'Deposits', icon: CreditCard },
+  { id: 'smm', label: 'Web boosts', icon: Monitor },
+  { id: 'api', label: 'API orders', icon: Code2 },
+  { id: 'otp', label: 'Virtual numbers', icon: Smartphone },
+  { id: 'refund', label: 'Refunds', icon: ArrowDownLeft },
+];
+
+const PAGE_SIZE = 50;
+
+const cell = 'px-3 py-3 align-middle';
+const headCell =
+  'px-3 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]';
+const modalPanel =
+  'max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] sm:p-6 dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]';
+const roseBtn =
+  'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#ff5a52] dark:hover:bg-[#ff6e67]';
+const emeraldBtn =
+  'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-[#04140f]';
+const amberGhostBtn =
+  'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a] dark:hover:bg-[#ffcf6b]/16';
+const indigoGhostBtn =
+  'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#6b78ff]/25 dark:bg-[#6b78ff]/10 dark:text-[#aab3ff] dark:hover:bg-[#6b78ff]/16';
+const violetGhostBtn =
+  'inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-700 transition-colors hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/10 dark:text-[#c9b6ff] dark:hover:bg-[#a07aff]/16';
+
+function MethodBadge({ gateway }: { gateway: string }) {
+  const meta = GATEWAY_META[gateway] ?? { label: gateway || 'Internal', chip: NEUTRAL_CHIP };
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${meta.chip}`}>
+      {meta.label}
+    </span>
+  );
+}
+
+function CategoryChip({ meta }: { meta: CategoryMeta }) {
+  const Icon = meta.icon;
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.05em] ${meta.chip}`}>
+      <Icon size={11} strokeWidth={2.1} aria-hidden="true" />
+      {meta.label}
+    </span>
+  );
 }
 
 export default function AdminTransactionsPage() {
@@ -191,7 +181,7 @@ export default function AdminTransactionsPage() {
   const [forceVerifyTx, setForceVerifyTx] = useState<{ id: string; amount: string; ref: string | null; error: string } | null>(null);
   const [forceLoading, setForceLoading] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [category, setCategory] = useState<'all' | 'deposit' | 'smm' | 'api' | 'otp' | 'refund'>('all');
+  const [category, setCategory] = useState<CategoryId>('all');
   const [search, setSearch] = useState('');
   const [gateway, setGateway] = useState('');
   const [txStatus, setTxStatus] = useState('');
@@ -226,15 +216,13 @@ export default function AdminTransactionsPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [category, offset]);
 
-  useEffect(() => { setOffset(0); }, [search, gateway, txStatus, category]);
-
   const handleVerify = async (tx: AdminTransaction) => {
     if (!token) return;
     setActionLoading(`verify-${tx.id}`);
     const res = await adminApi.verifyTransaction(tx.id, token);
     setActionLoading(null);
     if (res.error) {
-      if (tx.payment_gateway === 'nexapay' || (res as any).can_force) {
+      if (tx.payment_gateway === 'nexapay' || (res as { can_force?: boolean }).can_force) {
         setForceVerifyTx({
           id: tx.id,
           amount: tx.amount,
@@ -264,10 +252,6 @@ export default function AdminTransactionsPage() {
     }
   };
 
-  const handleFail = (txId: string) => {
-    setFailConfirmTx(txId);
-  };
-
   const handleConfirmFail = async () => {
     if (!token || !failConfirmTx) return;
     setFailLoading(true);
@@ -289,168 +273,103 @@ export default function AdminTransactionsPage() {
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
 
   const gatewayOptions = [
-    { value: '', label: 'All Methods' },
-    ...GATEWAYS.filter(g => g).map(g => ({ value: g, label: GATEWAY_META[g]?.label ?? g })),
+    { value: '', label: 'All methods' },
+    ...Object.entries(GATEWAY_META)
+      .filter(([g]) => g)
+      .map(([g, meta]) => ({ value: g, label: meta.label })),
   ];
 
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    ...STATUSES.filter(s => s).map(s => ({ value: s, label: STATUS_META[s]?.label ?? s })),
+    { value: '', label: 'All statuses' },
+    ...['pending', 'success', 'failed']
+      .filter((s) => STATUS_META[s])
+      .map((s) => ({ value: s, label: STATUS_META[s].label })),
   ];
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">All Transactions</h1>
-          <p className="text-slate-500 text-sm mt-0.5">{total.toLocaleString()} total transactions</p>
-        </div>
-        <button
-          onClick={load}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:border-primary/40 hover:text-primary transition-all shadow-xs cursor-pointer"
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Refresh
-        </button>
-      </div>
-
-      {/* Category Filter Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3 overflow-x-auto no-scrollbar">
-        {[
-          {
-            id: 'all',
-            label: 'All Transactions',
-            icon: (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-              </svg>
-            ),
-          },
-          {
-            id: 'deposit',
-            label: 'Deposits',
-            icon: (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-              </svg>
-            ),
-          },
-          {
-            id: 'smm',
-            label: 'Web Boosts',
-            icon: (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            ),
-          },
-          {
-            id: 'api',
-            label: 'API Orders',
-            icon: (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-              </svg>
-            ),
-          },
-          {
-            id: 'otp',
-            label: 'Virtual Numbers',
-            icon: (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-            ),
-          },
-          {
-            id: 'refund',
-            label: 'Refunds',
-            icon: (
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-              </svg>
-            ),
-          },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setCategory(tab.id as any)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
-              category === tab.id
-                ? 'bg-primary text-white shadow-md shadow-primary/20 ring-2 ring-primary/20'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300'
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
+      <AdminPageHeader
+        title="All transactions"
+        description={`${total.toLocaleString()} ledger entries across deposits, boosts, API orders, virtual numbers, and refunds.`}
+        actions={
+          <button type="button" onClick={load} className={`${adminGhostBtn} ${adminFocus}`}>
+            <RefreshCw size={14} strokeWidth={2.1} aria-hidden="true" />
+            Refresh
           </button>
-        ))}
-      </div>
+        }
+      />
 
-      {/* Toast */}
+      <AdminTabs
+        label="Transaction category"
+        value={category}
+        onChange={(id) => {
+          setCategory(id);
+          setOffset(0);
+        }}
+        tabs={CATEGORY_TABS}
+      />
+
       {toast && (
-        <div className={`p-4 rounded-xl text-sm font-medium border ${
-          toast.type === 'error'
-            ? 'bg-red-50 border-red-200 text-red-700'
-            : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-        }`}>
-          {toast.text}
+        <div
+          role="status"
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium ${
+            toast.type === 'error'
+              ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
+          }`}
+        >
+          <span className="min-w-0 wrap-break-word">{toast.text}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss message"
+            className="shrink-0 cursor-pointer rounded-md p-0.5 opacity-70 transition-opacity hover:opacity-100"
+          >
+            <X size={13} strokeWidth={2.2} aria-hidden="true" />
+          </button>
         </div>
       )}
 
-      {/* Filters */}
-      <div className="space-y-3">
-        <div className="relative">
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
-          </svg>
+      <div className={`${adminCard} flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center`}>
+        <div className="relative min-w-0 flex-1">
+          <Search
+            size={14}
+            strokeWidth={2}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]"
+          />
           <input
             type="text"
+            aria-label="Search transactions"
             placeholder="Search by email, username, reference, or service…"
-            className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 shadow-xs transition"
+            className={`${adminField} pl-9`}
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setOffset(0);
+            }}
           />
         </div>
-        <div className="flex gap-3">
-          <CustomSelect
-            value={gateway}
-            onChange={setGateway}
-            options={gatewayOptions}
-            placeholder="All Methods"
-          />
-          <CustomSelect
-            value={txStatus}
-            onChange={setTxStatus}
-            options={statusOptions}
-            placeholder="All Statuses"
-          />
+        <div className="flex gap-2.5 sm:w-auto">
+          <div className="min-w-0 flex-1 sm:w-44">
+            <CustomSelect value={gateway} onChange={(v) => { setGateway(String(v)); setOffset(0); }} options={gatewayOptions} placeholder="All methods" />
+          </div>
+          <div className="min-w-0 flex-1 sm:w-40">
+            <CustomSelect value={txStatus} onChange={(v) => { setTxStatus(String(v)); setOffset(0); }} options={statusOptions} placeholder="All statuses" />
+          </div>
         </div>
       </div>
 
-      {/* Table */}
       {loading ? (
-        <div className="bento-card bg-white border border-slate-200 p-12 flex justify-center">
-          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-        </div>
+        <AdminSkeleton rows={7} className="h-14" />
       ) : transactions.length === 0 ? (
-        <div className="bento-card bg-white border border-slate-200 p-12 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3">
-            <svg className="w-7 h-7 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-            </svg>
-          </div>
-          <p className="text-slate-500 text-sm">No transactions found.</p>
+        <div className={`${adminCard} p-5`}>
+          <AdminEmpty icon={Inbox} title="No transactions found" hint="Adjust the category, method, status, or search term." />
         </div>
       ) : (
         <>
-          {/* Mobile: Cards */}
-          <div className="sm:hidden space-y-3">
-            {transactions.map(tx => {
-              const gMeta = GATEWAY_META[tx.payment_gateway] ?? GATEWAY_META[''];
+          <div className="space-y-3 sm:hidden">
+            {transactions.map((tx) => {
               const sMeta = getTxStatusMeta(tx);
               const cMeta = getTxCategoryMeta(tx);
               const isPending = tx.status === 'pending';
@@ -460,82 +379,73 @@ export default function AdminTransactionsPage() {
               const absAmount = Math.abs(parseFloat(tx.amount) || 0);
 
               return (
-                <div key={tx.id} className="bento-card bg-white border border-slate-200 p-4 space-y-3">
+                <div key={tx.id} className={`${adminCard} space-y-3 p-4`}>
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-bold text-slate-900 text-sm truncate">{tx.user_email}</p>
-                      <p className="text-[11px] text-slate-500">@{tx.user_username}</p>
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">{tx.user_email}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-[#8a94a8]">@{tx.user_username}</p>
                     </div>
-                    <Badge label={sMeta.label} color={sMeta.color} />
+                    <span className={`${sMeta.pill} shrink-0`}>{sMeta.label}</span>
                   </div>
 
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${cMeta.color}`}>
-                      {cMeta.icon}
-                      {cMeta.label}
-                    </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <CategoryChip meta={cMeta} />
                     {tx.description && (
-                      <span className="text-xs text-slate-600 truncate max-w-50" title={tx.description}>
+                      <span className="max-w-50 truncate text-xs text-slate-600 dark:text-[#9aa3b5]" title={tx.description}>
                         {tx.description}
                       </span>
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-2 h-2 rounded-full ${gMeta.dot}`} />
-                      <Badge label={gMeta.label} color={gMeta.color} />
-                    </div>
-                    <span className={`font-black font-mono text-base ${isPositive ? 'text-emerald-700' : 'text-slate-600'}`}>
-                      {isPositive ? '+' : '-'}₦{absAmount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <MethodBadge gateway={tx.payment_gateway} />
+                    <span className={`font-mono text-base font-bold tabular-nums ${isPositive ? 'text-emerald-700 dark:text-[#3ee6b4]' : 'text-slate-700 dark:text-[#c3cbdb]'}`}>
+                      {isPositive ? '+' : '−'}₦{absAmount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
 
                   {tx.payment_reference && (
-                    <div className="font-mono text-[10px] text-slate-500 bg-slate-50 border border-slate-100 px-3 py-1.5 rounded-lg truncate">
+                    <div className="truncate rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 font-mono text-[10px] text-slate-500 dark:border-white/5 dark:bg-white/3 dark:text-[#8a94a8]">
                       {tx.payment_reference}
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <span className="text-[11px] text-slate-400">{formatDate(tx.created_at)}</span>
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-white/5">
+                    <span className="text-[11px] text-slate-400 dark:text-[#6b7386]">{formatDate(tx.created_at)}</span>
                     <div className="flex items-center gap-1.5">
                       {isSquad && isPending && (
                         <button
+                          type="button"
                           onClick={() => handleVerify(tx)}
                           disabled={actionLoading === `verify-${tx.id}`}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                          className={`${violetGhostBtn} ${adminFocus}`}
                           title="Query Squad status"
                         >
-                          <svg className={`w-3.5 h-3.5 ${actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                          </svg>
+                          <RefreshCw size={13} strokeWidth={2.2} className={actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''} aria-hidden="true" />
                           Query
                         </button>
                       )}
                       {isNexaPay && isPending && (
                         <button
+                          type="button"
                           onClick={() => handleVerify(tx)}
                           disabled={actionLoading === `verify-${tx.id}`}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                          className={`${indigoGhostBtn} ${adminFocus}`}
                           title="Query NexaPay status"
                         >
-                          <svg className={`w-3.5 h-3.5 ${actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                          </svg>
+                          <RefreshCw size={13} strokeWidth={2.2} className={actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''} aria-hidden="true" />
                           Query
                         </button>
                       )}
                       {isPending && (
                         <button
-                          onClick={() => handleFail(tx.id)}
+                          type="button"
+                          onClick={() => setFailConfirmTx(tx.id)}
                           disabled={actionLoading === `fail-${tx.id}`}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                          title="Mark as Failed"
+                          className={`${amberGhostBtn} ${adminFocus}`}
+                          title="Mark as failed"
                         >
-                          <svg className={`w-3.5 h-3.5 ${actionLoading === `fail-${tx.id}` ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
+                          <X size={13} strokeWidth={2.2} aria-hidden="true" />
                           Fail
                         </button>
                       )}
@@ -546,209 +456,232 @@ export default function AdminTransactionsPage() {
             })}
           </div>
 
-          {/* Desktop: Table */}
-          <div className="hidden sm:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">User</th>
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Service / Type</th>
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Method</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Amount</th>
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Status</th>
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Reference</th>
-                  <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Date</th>
-                  <th className="px-4 py-3 text-right text-xs font-bold text-slate-500 uppercase tracking-wide w-24 min-w-24">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {transactions.map(tx => {
-                  const gMeta = GATEWAY_META[tx.payment_gateway] ?? { label: tx.payment_gateway || 'Internal', color: 'bg-slate-100 text-slate-600 border-slate-200', dot: 'bg-slate-400' };
-                  const sMeta = getTxStatusMeta(tx);
-                  const cMeta = getTxCategoryMeta(tx);
-                  const isSquad = tx.payment_gateway === 'squad';
-                  const isNexaPay = tx.payment_gateway === 'nexapay';
-                  const isPending = tx.status === 'pending';
-                  const isPositive = tx.type === 'deposit' || tx.type === 'refund' || (tx.description || '').toLowerCase().includes('refund');
-                  const absAmount = Math.abs(parseFloat(tx.amount) || 0);
+          <div className={`${adminCard} hidden overflow-hidden sm:block`}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-240 text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.07] dark:bg-white/2">
+                  <tr>
+                    <th className={headCell}>User</th>
+                    <th className={headCell}>Service / type</th>
+                    <th className={headCell}>Method</th>
+                    <th className={`${headCell} text-right`}>Amount</th>
+                    <th className={headCell}>Status</th>
+                    <th className={headCell}>Reference</th>
+                    <th className={headCell}>Date</th>
+                    <th className={`${headCell} w-24 text-right`}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                  {transactions.map((tx) => {
+                    const sMeta = getTxStatusMeta(tx);
+                    const cMeta = getTxCategoryMeta(tx);
+                    const isSquad = tx.payment_gateway === 'squad';
+                    const isNexaPay = tx.payment_gateway === 'nexapay';
+                    const isPending = tx.status === 'pending';
+                    const isPositive = tx.type === 'deposit' || tx.type === 'refund' || (tx.description || '').toLowerCase().includes('refund');
+                    const absAmount = Math.abs(parseFloat(tx.amount) || 0);
 
-                  return (
-                    <tr key={tx.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-4 py-3.5">
-                        <p className="text-slate-900 font-semibold text-xs">{tx.user_email}</p>
-                        <p className="text-slate-400 text-[11px]">@{tx.user_username}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${cMeta.color}`}>
-                            {cMeta.icon}
-                            {cMeta.label}
-                          </span>
-                        </div>
-                        {tx.description && (
-                          <p className="text-slate-600 text-xs truncate max-w-50" title={tx.description}>
-                            {tx.description}
+                    return (
+                      <tr key={tx.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-white/2">
+                        <td className={cell}>
+                          <p className="max-w-44 truncate text-xs font-semibold text-slate-900 dark:text-[#eef1f7]" title={tx.user_email}>
+                            {tx.user_email}
                           </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <Badge label={gMeta.label} color={gMeta.color} />
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <span className={`font-bold font-mono text-sm ${isPositive ? 'text-emerald-700' : 'text-slate-500'}`}>
-                          {isPositive ? '+' : '-'}₦{absAmount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <Badge label={sMeta.label} color={sMeta.color} />
-                      </td>
-                      <td className="px-4 py-3.5">
-                        {tx.payment_reference ? (
-                          <span className="font-mono text-[10px] text-slate-500 bg-slate-50 border border-slate-100 px-2 py-1 rounded truncate max-w-35 block" title={tx.payment_reference}>
-                            {tx.payment_reference}
+                          <p className="text-[11px] text-slate-400 dark:text-[#6b7386]">@{tx.user_username}</p>
+                        </td>
+                        <td className={cell}>
+                          <div className="mb-1">
+                            <CategoryChip meta={cMeta} />
+                          </div>
+                          {tx.description && (
+                            <p className="max-w-44 truncate text-xs text-slate-600 dark:text-[#9aa3b5]" title={tx.description}>
+                              {tx.description}
+                            </p>
+                          )}
+                        </td>
+                        <td className={cell}>
+                          <MethodBadge gateway={tx.payment_gateway} />
+                        </td>
+                        <td className={`${cell} text-right`}>
+                          <span className={`font-mono text-xs font-semibold tabular-nums ${isPositive ? 'text-emerald-700 dark:text-[#3ee6b4]' : 'text-slate-600 dark:text-[#c3cbdb]'}`}>
+                            {isPositive ? '+' : '−'}₦{absAmount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
-                        ) : (
-                          <span className="text-slate-400 text-xs">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-slate-400 text-xs whitespace-nowrap">
-                        {formatDate(tx.created_at)}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                        <div className="flex items-center gap-1.5 justify-end">
-                          {isSquad && isPending && (
-                            <button
-                              onClick={() => handleVerify(tx)}
-                              disabled={actionLoading === `verify-${tx.id}`}
-                              className="p-2 rounded-lg bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-                              title="Query Squad status"
+                        </td>
+                        <td className={cell}>
+                          <span className={`${sMeta.pill} w-fit`}>{sMeta.label}</span>
+                        </td>
+                        <td className={cell}>
+                          {tx.payment_reference ? (
+                            <span
+                              className="block max-w-32 truncate rounded-md border border-slate-100 bg-slate-50 px-2 py-1 font-mono text-[10px] text-slate-500 dark:border-white/5 dark:bg-white/3 dark:text-[#8a94a8]"
+                              title={tx.payment_reference}
                             >
-                              <svg className={`w-3.5 h-3.5 ${actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                              </svg>
-                            </button>
+                              {tx.payment_reference}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400 dark:text-[#6b7386]">—</span>
                           )}
-                          {isNexaPay && isPending && (
-                            <button
-                              onClick={() => handleVerify(tx)}
-                              disabled={actionLoading === `verify-${tx.id}`}
-                              className="p-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-                              title="Query NexaPay status"
-                            >
-                              <svg className={`w-3.5 h-3.5 ${actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                              </svg>
-                            </button>
-                          )}
-                          {isPending && (
-                            <button
-                              onClick={() => handleFail(tx.id)}
-                              disabled={actionLoading === `fail-${tx.id}`}
-                              className="p-2 rounded-lg bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
-                              title="Mark as Failed"
-                            >
-                              <svg className={`w-3.5 h-3.5 ${actionLoading === `fail-${tx.id}` ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td className={`${cell} text-xs whitespace-nowrap text-slate-500 dark:text-[#8a94a8]`}>
+                          {formatDate(tx.created_at)}
+                        </td>
+                        <td className={`${cell} whitespace-nowrap text-right`}>
+                          <div className="flex items-center justify-end gap-1">
+                            {isSquad && isPending && (
+                              <button
+                                type="button"
+                                onClick={() => handleVerify(tx)}
+                                disabled={actionLoading === `verify-${tx.id}`}
+                                className={`${adminFocus} inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-violet-200 bg-violet-50 text-violet-700 transition-colors hover:bg-violet-100 disabled:opacity-50 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/10 dark:text-[#c9b6ff] dark:hover:bg-[#a07aff]/16`}
+                                title="Query Squad status"
+                                aria-label="Query Squad status"
+                              >
+                                <RefreshCw size={14} strokeWidth={2.2} className={actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''} aria-hidden="true" />
+                              </button>
+                            )}
+                            {isNexaPay && isPending && (
+                              <button
+                                type="button"
+                                onClick={() => handleVerify(tx)}
+                                disabled={actionLoading === `verify-${tx.id}`}
+                                className={`${adminFocus} inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50 dark:border-[#6b78ff]/25 dark:bg-[#6b78ff]/10 dark:text-[#aab3ff] dark:hover:bg-[#6b78ff]/16`}
+                                title="Query NexaPay status"
+                                aria-label="Query NexaPay status"
+                              >
+                                <RefreshCw size={14} strokeWidth={2.2} className={actionLoading === `verify-${tx.id}` ? 'animate-spin' : ''} aria-hidden="true" />
+                              </button>
+                            )}
+                            {isPending && (
+                              <button
+                                type="button"
+                                onClick={() => setFailConfirmTx(tx.id)}
+                                disabled={actionLoading === `fail-${tx.id}`}
+                                className={`${adminFocus} inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-50 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76] dark:hover:bg-[#ff5a52]/16`}
+                                title="Mark as failed"
+                                aria-label="Mark as failed"
+                              >
+                                <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-slate-500 text-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
             Page {currentPage} of {totalPages} · {total.toLocaleString()} results
           </p>
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
               disabled={offset === 0}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className={`${adminGhostBtn} ${adminFocus}`}
             >
+              <ChevronLeft size={14} strokeWidth={2.2} aria-hidden="true" />
               Previous
             </button>
             <button
+              type="button"
               onClick={() => setOffset(offset + PAGE_SIZE)}
               disabled={offset + PAGE_SIZE >= total}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className={`${adminGhostBtn} ${adminFocus}`}
             >
               Next
+              <ChevronRight size={14} strokeWidth={2.2} aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Fail Transaction Confirmation Modal */}
-      {failConfirmTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 max-w-md w-full text-center ring-1 ring-black/5 animate-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">Mark Transaction as Failed</h3>
-            <p className="text-xs sm:text-sm text-slate-500 mb-6 leading-relaxed">
-              Are you sure you want to mark this pending transaction as failed? This will terminate the deposit record and prevent wallet crediting.
+      <Modal
+        open={failConfirmTx !== null}
+        onClose={() => setFailConfirmTx(null)}
+        labelledBy="fail-tx-title"
+        showClose={false}
+        panelClassName={`${modalPanel} max-w-sm`}
+      >
+        <div className="mb-5 flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]">
+            <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="fail-tx-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+              Mark transaction as failed?
+            </h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+              This terminates the pending deposit record and prevents wallet crediting.
             </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                onClick={() => setFailConfirmTx(null)}
-                disabled={failLoading}
-                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmFail}
-                disabled={failLoading}
-                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
-              >
-                {failLoading ? 'Failing...' : 'Yes, Mark Failed'}
-              </button>
-            </div>
           </div>
         </div>
-      )}
+        <div className="flex gap-2.5">
+          <button
+            type="button"
+            onClick={() => setFailConfirmTx(null)}
+            disabled={failLoading}
+            className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmFail}
+            disabled={failLoading}
+            className={`${roseBtn} flex-1 ${adminFocus}`}
+          >
+            {failLoading ? 'Failing…' : 'Mark failed'}
+          </button>
+        </div>
+      </Modal>
 
-      {/* Force Verify / Manual Approval Modal for NexaPay / Unverified Gateways */}
-      {forceVerifyTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 max-w-md w-full text-center ring-1 ring-black/5 animate-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+      <Modal
+        open={forceVerifyTx !== null}
+        onClose={() => setForceVerifyTx(null)}
+        labelledBy="force-verify-title"
+        showClose={false}
+        panelClassName={`${modalPanel} max-w-md`}
+      >
+        {forceVerifyTx && (
+          <>
+            <div className="mb-5 flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffcf6b]">
+                <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="force-verify-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+                  NexaPay query result
+                </h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                  Review the gateway response before manually crediting this transaction.
+                </p>
+              </div>
             </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">NexaPay Query Result</h3>
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-4 text-left">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Gateway Response</div>
-              <div className="text-xs font-semibold text-rose-600 font-mono break-all">{forceVerifyTx.error}</div>
+            <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/60">
+              <p className={adminLabel}>Gateway response</p>
+              <p className="break-all font-mono text-xs font-semibold text-rose-600 dark:text-[#ff7f76]">{forceVerifyTx.error}</p>
               {forceVerifyTx.ref && (
-                <div className="text-[11px] text-slate-500 mt-1 font-mono">Ref: {forceVerifyTx.ref}</div>
+                <p className="mt-1 font-mono text-[11px] text-slate-500 dark:text-[#8a94a8]">Ref: {forceVerifyTx.ref}</p>
               )}
             </div>
-            <p className="text-xs text-slate-600 mb-6 leading-relaxed text-left">
-              NexaPay upstream query did not confirm this transaction (e.g. upstream 401 or waiting for bank transfer). If you have verified this payment in your NexaPay merchant dashboard, you can force approve and credit the user immediately.
+            <p className="mb-5 text-xs leading-relaxed text-slate-600 dark:text-[#9aa3b5]">
+              NexaPay upstream query did not confirm this transaction (e.g. upstream 401 or waiting for bank transfer). If you have
+              verified this payment in your NexaPay merchant dashboard, you can force approve and credit the user immediately.
             </p>
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setForceVerifyTx(null)}
                 disabled={forceLoading}
-                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
               >
                 Cancel
               </button>
@@ -756,14 +689,14 @@ export default function AdminTransactionsPage() {
                 type="button"
                 onClick={handleConfirmForceVerify}
                 disabled={forceLoading}
-                className="flex-1 px-4 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                className={`${emeraldBtn} flex-1 ${adminFocus}`}
               >
-                {forceLoading ? 'Approving...' : `Force Credit ₦${parseFloat(forceVerifyTx.amount).toLocaleString()}`}
+                {forceLoading ? 'Approving…' : `Force credit ₦${parseFloat(forceVerifyTx.amount).toLocaleString()}`}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

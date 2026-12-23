@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
-import { X, Play, Video, CheckCircle2, Upload, Link as LinkIcon, Loader2, Sparkles } from 'lucide-react';
+import { X, Play, Video, CheckCircle2, Upload, Loader2 } from 'lucide-react';
 import { adminBlogApi } from '@/lib/api';
 
 interface InsertVideoModalProps {
@@ -74,8 +74,8 @@ export default function InsertVideoModal({
       } else {
         setUploadError(res.error || 'Failed to upload video to Cloudinary.');
       }
-    } catch (err: any) {
-      setUploadError(err.message || 'Error uploading video.');
+    } catch (err: unknown) {
+      setUploadError(err instanceof Error ? err.message : 'Error uploading video.');
     } finally {
       setIsUploading(false);
       setUploadProgress('');
@@ -333,7 +333,7 @@ export default function InsertVideoModal({
             type="button"
             onClick={handleInsert}
             disabled={activeTab === 'youtube' ? !youtubeId : !directVideoUrl.trim() || isUploading}
-            className={`px-5 py-2 rounded-xl text-white text-xs font-black disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md cursor-pointer ${
+            className={`px-5 py-2 rounded-xl text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md cursor-pointer ${
               activeTab === 'youtube'
                 ? 'bg-red-600 hover:bg-red-700 shadow-red-600/20'
                 : 'bg-primary hover:bg-primary-hover shadow-primary/20'

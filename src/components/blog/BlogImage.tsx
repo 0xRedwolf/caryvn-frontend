@@ -17,21 +17,21 @@ function getImageAspectStyles(aspect?: string): { containerClass: string; imageC
     case 'square':
       return { containerClass: 'aspect-square max-w-xl mx-auto', imageClass: 'object-cover' };
     case '9:16':
-      return { containerClass: 'aspect-[9/16] max-w-xs sm:max-w-sm mx-auto', imageClass: 'object-cover' };
+      return { containerClass: 'aspect-9/16 max-w-xs sm:max-w-sm mx-auto', imageClass: 'object-cover' };
     case '3:4':
-      return { containerClass: 'aspect-[3/4] max-w-md sm:max-w-lg mx-auto', imageClass: 'object-cover' };
+      return { containerClass: 'aspect-3/4 max-w-md sm:max-w-lg mx-auto', imageClass: 'object-cover' };
     case '4:3':
-      return { containerClass: 'aspect-[4/3] w-full', imageClass: 'object-cover' };
+      return { containerClass: 'aspect-4/3 w-full', imageClass: 'object-cover' };
     case '16:9':
       return { containerClass: 'aspect-video w-full', imageClass: 'object-cover' };
     case 'auto':
     case 'natural':
       return {
-        containerClass: 'aspect-16/10 sm:aspect-16/9 w-full',
+        containerClass: 'aspect-16/10 sm:aspect-video w-full',
         imageClass: 'object-contain',
       };
     default:
-      return { containerClass: 'aspect-16/10 sm:aspect-16/9 w-full', imageClass: 'object-cover' };
+      return { containerClass: 'aspect-16/10 sm:aspect-video w-full', imageClass: 'object-cover' };
   }
 }
 
@@ -106,7 +106,7 @@ export default function BlogImage({ src, alt = '', caption, aspect }: BlogImageP
           aria-modal="true"
           aria-label={alt || caption || 'Image preview'}
           onClick={close}
-          className="fixed inset-0 z-[130] flex flex-col items-center justify-center p-4 sm:p-8 animate-in fade-in duration-200"
+          className="fixed inset-0 z-130 flex flex-col items-center justify-center p-4 sm:p-8 animate-in fade-in duration-200"
           style={{ background: 'rgba(2, 4, 10, 0.9)', backdropFilter: 'blur(10px)' }}
         >
           <button

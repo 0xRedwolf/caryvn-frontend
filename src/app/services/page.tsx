@@ -222,6 +222,12 @@ function ServicesContent() {
     }, 30);
   };
 
+  // Chrome/Edge change a focused <select> value on mouse-wheel scroll even while the
+  // dropdown is closed. Blur the control on wheel so the page scrolls instead.
+  const stopWheelSelect = (e: React.WheelEvent<HTMLSelectElement>) => {
+    if (document.activeElement === e.currentTarget) e.currentTarget.blur();
+  };
+
   const handleOrderSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated || !token) {
@@ -558,6 +564,7 @@ function ServicesContent() {
                       id="svc-category"
                       value={selectedCategory}
                       onChange={(e) => handleCategoryChange(e.target.value)}
+                      onWheel={stopWheelSelect}
                       className="cv-field"
                     >
                       <option value="">Choose a category ({categories.length})</option>
@@ -575,6 +582,7 @@ function ServicesContent() {
                       id="svc-service"
                       value={selectedServiceId}
                       onChange={(e) => handleServiceChange(e.target.value)}
+                      onWheel={stopWheelSelect}
                       disabled={!selectedCategory}
                       className="cv-field"
                     >

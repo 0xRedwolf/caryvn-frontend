@@ -33,7 +33,7 @@ export default function Modal({
   closeOnBackdrop = true,
   showClose = true,
   closeLabel = 'Close dialog',
-  zClassName = 'z-[120]',
+  zClassName = 'z-120',
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
@@ -135,7 +135,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="absolute top-4 right-4 z-20 p-2 rounded-xl text-[#9aa3b5] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fa8ff]/60"
+            className="absolute top-4 right-4 z-20 p-2 rounded-xl text-[#9aa3b5] hover:text-white hover:bg-white/8 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fa8ff]/60"
           >
             <X size={18} strokeWidth={2.2} aria-hidden="true" />
           </button>

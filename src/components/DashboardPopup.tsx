@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { popupsApi, PopupCard } from '@/lib/api';
 import CarouselDots from '@/components/CarouselDots';
+import Modal from '@/components/ui/Modal';
 
 export default function DashboardPopup() {
   const { token } = useAuth();
@@ -81,15 +82,6 @@ export default function DashboardPopup() {
     popupsApi.trackClick(popupId).catch(() => {});
   };
 
-  // Escape closes the announcement
-  useEffect(() => {
-    if (!isVisible) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') handleClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isVisible, handleClose]);
 
   if (!isVisible || popups.length === 0) return null;
 
@@ -97,17 +89,17 @@ export default function DashboardPopup() {
   const isExternalUrl = currentPopup.action_url?.startsWith('http');
 
   return (
-    <div
-      className="fixed inset-0 z-120 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in duration-200"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) handleClose();
-      }}
+    <Modal
+      open={isVisible}
+      onClose={handleClose}
+      label={currentPopup.title || 'Announcement'}
+      showClose={false}
+      zClassName="z-120"
+      overlayClassName="bg-slate-950/60"
+      panelClassName="relative w-full max-w-sm sm:max-w-md bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200 dark:bg-[#0d111c] dark:border-white/9 dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]"
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={currentPopup.title || 'Announcement'}
-        className="relative w-full max-w-sm sm:max-w-md bg-white border border-slate-200 rounded-4xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
+        className="flex flex-col"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
       >
@@ -115,16 +107,16 @@ export default function DashboardPopup() {
         <button
           type="button"
           onClick={handleClose}
-          className="absolute top-3.5 right-3.5 z-30 w-8 h-8 flex items-center justify-center rounded-full bg-white/90 hover:bg-white text-slate-700 hover:text-slate-900 shadow-sm border border-slate-200/80 transition-colors backdrop-blur-xs cursor-pointer"
+          className="absolute top-3.5 right-3.5 z-30 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-slate-950/60 text-white backdrop-blur-md transition-colors hover:bg-slate-950/80"
           aria-label="Close announcement"
         >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
         {/* Carousel Visual Header */}
-        <div className="relative w-full aspect-4/3 bg-slate-50 overflow-hidden group">
+        <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-900 group">
           {currentPopup.image && !imageErrors[currentPopup.id] ? (
             <Image
               src={currentPopup.image}
@@ -135,17 +127,18 @@ export default function DashboardPopup() {
               onError={() => setImageErrors((prev) => ({ ...prev, [currentPopup.id]: true }))}
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-slate-50 p-6 text-center">
-              <span className="w-12 h-12 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mb-2">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="flex h-full w-full flex-col items-center justify-center bg-[#080b13] p-6 text-center text-slate-400">
+              <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#3d6bff]/15 text-[#8ab4ff]">
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
                 </svg>
               </span>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">Official Announcement</span>
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a94a8]">
+                Official announcement
+              </span>
             </div>
           )}
 
-          {/* Subtle pagination dots */}
           {popups.length > 1 && (
             <div className="absolute inset-x-0 bottom-1.5 z-20">
               <CarouselDots
@@ -162,21 +155,20 @@ export default function DashboardPopup() {
         </div>
 
         {/* Content Body */}
-        <div className="p-4 sm:p-5 text-center flex flex-col justify-between">
+        <div className="flex flex-col justify-between p-4 text-center sm:p-5">
           <div>
             {currentPopup.title && (
-              <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
+              <h3 className="text-base font-semibold leading-snug tracking-tight text-slate-900 sm:text-lg dark:text-[#eef1f7]">
                 {currentPopup.title}
               </h3>
             )}
             {currentPopup.description && (
-              <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed whitespace-pre-line line-clamp-2 sm:line-clamp-3">
+              <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600 sm:line-clamp-3 sm:text-sm dark:text-[#8a94a8]">
                 {currentPopup.description}
               </p>
             )}
           </div>
 
-          {/* Action Button */}
           {currentPopup.action_url && (
             <div className="mt-4">
               {isExternalUrl ? (
@@ -185,10 +177,10 @@ export default function DashboardPopup() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => handleCtaClick(currentPopup.id)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-2xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover sm:text-sm"
                 >
-                  <span>{currentPopup.action_text || 'Learn More'}</span>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <span>{currentPopup.action_text || 'Learn more'}</span>
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
                 </a>
@@ -199,10 +191,10 @@ export default function DashboardPopup() {
                     handleCtaClick(currentPopup.id);
                     setIsVisible(false);
                   }}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-2xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover sm:text-sm"
                 >
-                  <span>{currentPopup.action_text || 'Learn More'}</span>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <span>{currentPopup.action_text || 'Learn more'}</span>
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
                 </Link>
@@ -210,20 +202,19 @@ export default function DashboardPopup() {
             </div>
           )}
 
-          {/* Frequency Opt-Out */}
-          <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-center">
-            <label className="flex items-center gap-2 text-[11px] text-slate-500 font-semibold cursor-pointer select-none">
+          <div className="mt-3.5 flex items-center justify-center border-t border-slate-100 pt-2.5 dark:border-white/[0.07]">
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] font-medium text-slate-500 select-none dark:text-[#8a94a8]">
               <input
                 type="checkbox"
                 checked={dontShowToday}
                 onChange={(e) => setDontShowToday(e.target.checked)}
-                className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
+                className="h-3.5 w-3.5 rounded border-slate-300 accent-primary"
               />
               <span>Don&apos;t show again today</span>
             </label>
           </div>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

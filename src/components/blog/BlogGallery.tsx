@@ -24,9 +24,9 @@ function getGalleryAspect(aspect?: string, isDesktop?: boolean): { className: st
     case '4:3':
       return { className: 'aspect-4/3', style: { aspectRatio: '4 / 3' } };
     case '3:4':
-      return { className: 'aspect-[3/4]', style: { aspectRatio: '3 / 4' } };
+      return { className: 'aspect-3/4', style: { aspectRatio: '3 / 4' } };
     case '9:16':
-      return { className: 'aspect-[9/16]', style: { aspectRatio: '9 / 16' } };
+      return { className: 'aspect-9/16', style: { aspectRatio: '9 / 16' } };
     case '16:9':
       return { className: 'aspect-video', style: { aspectRatio: '16 / 9' } };
     default:

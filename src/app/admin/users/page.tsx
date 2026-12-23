@@ -1,10 +1,33 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import {
+  Activity as ActivityIcon,
+  Coins,
+  Lock,
+  Search,
+  ShieldAlert,
+  Trash2,
+  Unlock,
+  Users as UsersIcon,
+  Wallet,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
 import { formatCurrency, formatDate, formatRelativeTime } from '@/lib/utils';
 import CustomSelect from '@/components/CustomSelect';
+import Modal from '@/components/ui/Modal';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminSkeleton,
+  adminCard,
+  adminField,
+  adminFocus,
+  adminGhostBtn,
+  adminLabel,
+  adminPrimaryBtn,
+} from '@/components/admin/ui/Kit';
 
 interface Activity {
   id: string;
@@ -63,6 +86,15 @@ interface Transaction {
   created_at: string;
 }
 
+const userCardBtn =
+  'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8';
+
+const userCardBtnDanger =
+  'inline-flex cursor-pointer items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-700 transition-colors hover:bg-rose-100 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad] dark:hover:bg-[#ff5a52]/18';
+
+const MODAL_PANEL =
+  'w-full max-h-[calc(100dvh-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)] flex flex-col';
+
 export default function AdminUsersPage() {
   const { token } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
@@ -79,37 +111,54 @@ export default function AdminUsersPage() {
   const [offset, setOffset] = useState(0);
   const PAGE_SIZE = 20;
 
-  // Transaction modal state
   const [txModalUser, setTxModalUser] = useState<string | null>(null);
   const [txModalEmail, setTxModalEmail] = useState('');
   const [txModalBalance, setTxModalBalance] = useState('');
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [txLoading, setTxLoading] = useState(false);
   const [txActionLoading, setTxActionLoading] = useState<string | null>(null);
+  const [failTxId, setFailTxId] = useState<string | null>(null);
 
-  // Activity modal state
   const [actModalUser, setActModalUser] = useState<string | null>(null);
   const [actModalEmail, setActModalEmail] = useState('');
   const [activities, setActivities] = useState<Activity[]>([]);
   const [actLoading, setActLoading] = useState(false);
   const actPollRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Adjust Balance state
   const [adjustModalUser, setAdjustModalUser] = useState<User | null>(null);
   const [adjustAction, setAdjustAction] = useState<'credit' | 'deduct'>('credit');
   const [adjustAmount, setAdjustAmount] = useState('');
   const [adjustLoading, setAdjustLoading] = useState(false);
 
   useEffect(() => {
-    if (token) {
-      loadUsers();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!token) return;
+    let active = true;
+    (async () => {
+      const result = await adminApi.getUsers(token, {
+        search: search || undefined,
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        sort: sortBy,
+        limit: PAGE_SIZE,
+        offset,
+      });
+      if (!active) return;
+      if (result.data) {
+        const data = result.data as {
+          users: User[];
+          total: number;
+          counts?: { all: number; active: number; inactive: number };
+        };
+        setUsers(data.users || []);
+        setTotal(data.total || 0);
+        if (data.counts) setCounts(data.counts);
+      }
+      setLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
   }, [token, search, statusFilter, sortBy, offset]);
 
-  useEffect(() => {
-    setOffset(0);
-  }, [search, statusFilter, sortBy]);
 
   useEffect(() => {
     if (actionResult) {
@@ -117,31 +166,6 @@ export default function AdminUsersPage() {
       return () => clearTimeout(timer);
     }
   }, [actionResult]);
-
-  async function loadUsers() {
-    if (!token) return;
-    setLoading(true);
-
-    const result = await adminApi.getUsers(token, {
-      search: search || undefined,
-      status: statusFilter === 'all' ? undefined : statusFilter,
-      sort: sortBy,
-      limit: PAGE_SIZE,
-      offset,
-    });
-
-    if (result.data) {
-      const data = result.data as {
-        users: User[];
-        total: number;
-        counts?: { all: number; active: number; inactive: number };
-      };
-      setUsers(data.users || []);
-      setTotal(data.total || 0);
-      if (data.counts) setCounts(data.counts);
-    }
-    setLoading(false);
-  }
 
   const handleToggleActive = async (userId: string, email: string) => {
     if (!token) return;
@@ -155,9 +179,7 @@ export default function AdminUsersPage() {
         type: 'success',
         message: `${email} is now ${data.is_active ? 'Active' : 'Locked/Deactivated'}`,
       });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === userId ? { ...u, is_active: data.is_active } : u))
-      );
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, is_active: data.is_active } : u)));
     } else {
       setActionResult({ type: 'error', message: result.error || 'Failed to update user status' });
     }
@@ -184,7 +206,6 @@ export default function AdminUsersPage() {
     setTxModalEmail(email);
     if (balance) setTxModalBalance(balance);
     setTxLoading(true);
-
     const result = await adminApi.getUserTransactions(userId, token);
     if (result.data) {
       const data = result.data as { transactions: Transaction[] };
@@ -202,15 +223,18 @@ export default function AdminUsersPage() {
       const data = result.data as { message: string; new_balance: string };
       setTxModalBalance(data.new_balance);
       handleViewTransactions(txModalUser, txModalEmail);
-      setUsers((prev) =>
-        prev.map((u) => (u.id === txModalUser ? { ...u, balance: data.new_balance } : u))
-      );
+      setUsers((prev) => prev.map((u) => (u.id === txModalUser ? { ...u, balance: data.new_balance } : u)));
     }
   };
 
-  const handleFailTx = async (txId: string) => {
-    if (!token || !txModalUser) return;
-    if (!window.confirm('Mark this deposit as failed?')) return;
+  const handleFailTx = (txId: string) => {
+    setFailTxId(txId);
+  };
+
+  const confirmFailTx = async () => {
+    if (!token || !txModalUser || !failTxId) return;
+    const txId = failTxId;
+    setFailTxId(null);
     setTxActionLoading(txId);
     const result = await adminApi.failTransaction(txId, token);
     setTxActionLoading(null);
@@ -269,9 +293,7 @@ export default function AdminUsersPage() {
     if (result.data) {
       const data = result.data as { message: string; new_balance: string };
       setActionResult({ type: 'success', message: `${adjustModalUser.email}: ${data.message}` });
-      setUsers((prev) =>
-        prev.map((u) => (u.id === adjustModalUser.id ? { ...u, balance: data.new_balance } : u))
-      );
+      setUsers((prev) => prev.map((u) => (u.id === adjustModalUser.id ? { ...u, balance: data.new_balance } : u)));
       setAdjustModalUser(null);
       setAdjustAmount('');
     } else {
@@ -293,390 +315,414 @@ export default function AdminUsersPage() {
     });
   }, [users, statusFilter]);
 
+  const pageCount = Math.ceil(total / PAGE_SIZE);
+
   return (
-    <div className="space-y-6 text-slate-900">
-      {/* Header & Stats */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">User Management</h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
-            Monitor, adjust balances, and manage accounts.
-          </p>
-        </div>
+    <div className="animate-in fade-in space-y-6 pb-12 text-slate-900 duration-200 dark:text-[#eef1f7]">
+      <AdminPageHeader
+        title="User management"
+        description="Monitor, adjust balances, and manage customer accounts."
+        actions={
+          <span className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 font-mono text-[11px] text-slate-500 shadow-xs dark:border-white/9 dark:bg-[#0d111c] dark:text-[#8a94a8]">
+            Total registered
+            <strong className="font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">{counts.all.toLocaleString()}</strong>
+          </span>
+        }
+      />
 
-        <div className="text-xs font-bold text-slate-600 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs self-start sm:self-auto">
-          Total Registered: <span className="text-slate-900 font-black">{counts.all}</span>
-        </div>
-      </div>
-
-      {/* Action Notification Banner */}
       {actionResult && (
         <div
-          className={`p-3.5 rounded-2xl text-xs font-bold transition-all shadow-xs flex items-center justify-between ${
+          role="status"
+          className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium ${
             actionResult.type === 'success'
-              ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
-              : 'bg-red-50 border border-red-200 text-red-700'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
+              : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]'
           }`}
         >
           <span>{actionResult.message}</span>
-          <button onClick={() => setActionResult(null)} className="text-slate-400 hover:text-slate-700">
+          <button
+            type="button"
+            onClick={() => setActionResult(null)}
+            aria-label="Dismiss message"
+            className="cursor-pointer opacity-60 transition-opacity hover:opacity-100"
+          >
             ✕
           </button>
         </div>
       )}
 
-      {/* Search & Filter Toolbar */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <svg
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+      {/* Toolbar */}
+      <section className={`${adminCard} space-y-4 p-4 sm:p-5`}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={15}
+              strokeWidth={2}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]"
+              aria-hidden="true"
+            />
+            <label htmlFor="admin-users-search" className="sr-only">
+              Search users
+            </label>
             <input
+              id="admin-users-search"
               type="text"
-              placeholder="Search by name, username, or email..."
+              placeholder="Search by name, username, or email…"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-primary shadow-xs"
+              onChange={(e) => { setSearch(e.target.value); setOffset(0); }}
+              className={`${adminField} h-11 pl-10`}
             />
           </div>
-
-          <div className="sm:w-60 shrink-0">
+          <div className="w-full shrink-0 sm:w-64">
             <CustomSelect
               options={USER_SORT_OPTIONS}
               value={sortBy}
-              onChange={(value) => setSortBy(String(value))}
-              placeholder="Sort users..."
+              onChange={(value) => { setSortBy(String(value)); setOffset(0); }}
+              placeholder="Sort users…"
             />
           </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {STATUS_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              onClick={() => setStatusFilter(filter.value)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                statusFilter === filter.value
-                  ? filter.value === 'active'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : filter.value === 'inactive'
-                    ? 'bg-red-600 text-white shadow-xs'
-                    : 'bg-primary text-white shadow-xs'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {filter.label} ({counts[filter.value]})
-            </button>
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="group" aria-label="Filter by status">
+          {STATUS_FILTERS.map((filter) => {
+            const selected = statusFilter === filter.value;
+            return (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => { setStatusFilter(filter.value); setOffset(0); }}
+                className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${adminFocus} ${
+                  selected
+                    ? 'border-transparent bg-slate-900 text-white dark:bg-white dark:text-[#0a0e19]'
+                    : 'border-slate-200 bg-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/8 dark:text-[#9aa3b5] dark:hover:border-white/20 dark:hover:text-white'
+                }`}
+              >
+                <span>{filter.label}</span>
+                <span className={`font-mono text-[10px] tabular-nums ${selected ? 'opacity-70' : 'text-slate-400 dark:text-[#6b7386]'}`}>
+                  {counts[filter.value]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Users grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-64 rounded-2xl skeleton" />
           ))}
         </div>
-      </div>
-
-      {/* LUXURY USER CARDS */}
-      <div className="space-y-4">
-        {loading ? (
-          <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-slate-500 text-xs mt-3">Loading users...</p>
-          </div>
-        ) : filteredUsers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredUsers.map((user) => (
-              <div
-                key={user.id}
-                className="bento-card p-5 flex flex-col justify-between space-y-4 bg-white border border-slate-200 hover:border-primary/40 transition-all shadow-xs"
-              >
-                {/* Top Row: Avatar, Name, Username, Status Pill */}
+      ) : filteredUsers.length > 0 ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredUsers.map((user) => {
+            const displayName = user.first_name
+              ? `${user.first_name} ${user.last_name || ''}`.trim()
+              : user.username || user.email.split('@')[0];
+            const initial = (user.first_name?.[0] || user.username?.[0] || user.email[0] || 'U').toUpperCase();
+            return (
+              <article key={user.id} className={`${adminCard} flex flex-col justify-between gap-4 p-5 transition-colors hover:border-[#6fa8ff]/40`}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-2xl bg-blue-50 text-primary font-black flex items-center justify-center text-sm border border-blue-100 shrink-0 shadow-xs">
-                      {user.first_name?.[0]?.toUpperCase() || user.username?.[0]?.toUpperCase() || user.email[0]?.toUpperCase()}
-                    </div>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-sm font-semibold text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]"
+                      aria-hidden="true"
+                    >
+                      {initial}
+                    </span>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-slate-900 truncate">
-                        {user.first_name ? `${user.first_name} ${user.last_name || ''}` : user.username || user.email.split('@')[0]}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        @{user.username || 'user'} • {user.email}
+                      <h3 className="truncate text-sm font-semibold">{displayName}</h3>
+                      <p className="truncate text-[11px] text-slate-500 dark:text-[#8a94a8]">
+                        @{user.username || 'user'} · {user.email}
                       </p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
+                      <p className="mt-0.5 truncate text-[11px] text-slate-400 dark:text-[#6b7386]">
                         {user.last_login ? `Last seen ${formatRelativeTime(user.last_login)}` : 'Never signed in'}
                       </p>
                     </div>
                   </div>
-
                   <span
-                    className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
+                    className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${
                       user.is_active
-                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                        : 'bg-red-100 text-red-700 border border-red-200'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
+                        : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]'
                     }`}
                   >
                     {user.is_active ? 'Active' : 'Locked'}
                   </span>
                 </div>
 
-                {/* Middle Row: Balance Display */}
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/60">
                   <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
-                      Total Balance
+                    <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                      Balance
                     </span>
-                    <span className="text-lg font-black text-slate-900">{formatCurrency(user.balance || '0')}</span>
+                    <span className="font-mono text-lg font-semibold tabular-nums">{formatCurrency(user.balance || '0')}</span>
                   </div>
-
                   <div className="text-right">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">
+                    <span className="block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
                       Orders
                     </span>
-                    <span className="text-sm font-bold text-primary">{user.total_orders || 0}</span>
+                    <span className="font-mono text-sm font-semibold tabular-nums text-primary dark:text-[#8ab4ff]">
+                      {(user.total_orders || 0).toLocaleString()}
+                    </span>
                   </div>
                 </div>
 
-                {/* Bottom Row: 3 Action Buttons + Delete */}
-                <div className="flex gap-2 pt-1 border-t border-slate-100">
-                  {/* Action 1: Adjust Balance */}
+                <div className="grid grid-cols-[1fr_1fr_1fr_auto_auto] items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-white/6">
                   <button
+                    type="button"
                     onClick={() => {
                       setAdjustModalUser(user);
                       setAdjustAmount('');
                     }}
-                    title="Adjust Balance"
-                    className="flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200 transition-colors text-[10px] font-bold cursor-pointer"
+                    className={`${userCardBtn} h-8 min-w-0 ${adminFocus}`}
                   >
-                    <svg className="w-4 h-4 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
+                    <Coins size={13} strokeWidth={2} aria-hidden="true" />
                     <span>Balance</span>
                   </button>
-
-                  {/* Action 2: Lock / Unlock */}
                   <button
+                    type="button"
                     onClick={() => handleToggleActive(user.id, user.email)}
                     disabled={actionLoading === user.id}
-                    title={user.is_active ? 'Lock Account' : 'Unlock Account'}
-                    className={`flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border transition-colors text-[10px] font-bold cursor-pointer ${
-                      user.is_active
-                        ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                        : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                    }`}
+                    className={`${userCardBtn} h-8 min-w-0 ${adminFocus}`}
                   >
-                    <svg className="w-4 h-4 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={
-                          user.is_active
-                            ? 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'
-                            : 'M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z'
-                        }
-                      />
-                    </svg>
-                    <span>{actionLoading === user.id ? '...' : user.is_active ? 'Lock' : 'Unlock'}</span>
+                    {user.is_active ? (
+                      <Lock size={13} strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Unlock size={13} strokeWidth={2} aria-hidden="true" />
+                    )}
+                    <span>{actionLoading === user.id ? '…' : user.is_active ? 'Lock' : 'Unlock'}</span>
                   </button>
-
-                  {/* Action 3: Transactions */}
                   <button
+                    type="button"
                     onClick={() => handleViewTransactions(user.id, user.email, user.balance)}
-                    title="View Transactions"
-                    className="flex-1 flex flex-col items-center justify-center py-2.5 px-1 rounded-xl bg-blue-50 hover:bg-blue-100 text-primary border border-blue-200 transition-colors text-[10px] font-bold cursor-pointer"
+                    className={`${userCardBtn} h-8 min-w-0 ${adminFocus}`}
                   >
-                    <svg className="w-4 h-4 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                    </svg>
+                    <Wallet size={13} strokeWidth={2} aria-hidden="true" />
                     <span>Txns</span>
                   </button>
-
-                  {/* Delete */}
                   <button
-                    onClick={() => setDeleteConfirm(user)}
-                    title="Delete User"
-                    className="flex items-center justify-center px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => handleViewActivity(user.id, user.email)}
+                    aria-label={`View live activity for ${user.email}`}
+                    className={`${userCardBtn} h-8 w-8 px-0 ${adminFocus}`}
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
+                    <ActivityIcon size={13} strokeWidth={2} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirm(user)}
+                    aria-label={`Delete ${user.email}`}
+                    className={`${userCardBtnDanger} h-8 w-8 px-0 ${adminFocus}`}
+                  >
+                    <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="bento-card p-12 text-center space-y-2 bg-white border border-slate-200">
-            <p className="text-slate-900 font-bold">No users match your filter</p>
-            <p className="text-slate-500 text-xs">Try adjusting your search query or status filter.</p>
-          </div>
-        )}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <AdminEmpty
+          icon={UsersIcon}
+          title="No users match your filter"
+          hint="Try adjusting your search query or status filter."
+        />
+      )}
 
-      {/* Pagination */}
-      {Math.ceil(total / PAGE_SIZE) > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <p className="text-slate-500 text-xs">
-            Page {Math.floor(offset / PAGE_SIZE) + 1} of {Math.ceil(total / PAGE_SIZE)} ({total} users)
+      {pageCount > 1 && (
+        <div className="flex flex-col gap-2 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between dark:text-[#8a94a8]">
+          <p className="tabular-nums">
+            Page <strong className="font-semibold text-slate-900 dark:text-[#eef1f7]">{Math.floor(offset / PAGE_SIZE) + 1}</strong> of{' '}
+            <strong className="font-semibold text-slate-900 dark:text-[#eef1f7]">{pageCount}</strong>
+            <span className="text-slate-400 dark:text-[#6b7386]"> · {total.toLocaleString()} users</span>
           </p>
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
               disabled={offset === 0}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-xs font-bold disabled:opacity-40 transition-colors shadow-xs"
+              className={`${adminGhostBtn} h-8 px-2.5 ${adminFocus}`}
             >
-              ← Prev
+              Previous
             </button>
             <button
+              type="button"
               onClick={() => setOffset(offset + PAGE_SIZE)}
               disabled={offset + PAGE_SIZE >= total}
-              className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 text-xs font-bold disabled:opacity-40 transition-colors shadow-xs"
+              className={`${adminGhostBtn} h-8 px-2.5 ${adminFocus}`}
             >
-              Next →
+              Next
             </button>
           </div>
         </div>
       )}
 
-      {/* MODAL: Adjust Balance */}
-      {adjustModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bento-card bg-white border-slate-200 w-full max-w-md p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Adjust User Balance</h3>
-                <p className="text-xs text-slate-500">{adjustModalUser.email}</p>
+      {/* Adjust balance modal */}
+      <Modal
+        open={!!adjustModalUser}
+        onClose={() => setAdjustModalUser(null)}
+        labelledBy="adjust-balance-title"
+        panelClassName={`${MODAL_PANEL} max-w-md`}
+      >
+        {adjustModalUser && (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-white/[0.07] dark:bg-white/2">
+              <div className="min-w-0">
+                <h2 id="adjust-balance-title" className="text-sm font-semibold">Adjust user balance</h2>
+                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-[#8a94a8]">{adjustModalUser.email}</p>
               </div>
-              <button onClick={() => setAdjustModalUser(null)} className="text-slate-400 hover:text-slate-700">
+              <button
+                type="button"
+                onClick={() => setAdjustModalUser(null)}
+                aria-label="Close dialog"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-[#8a94a8] dark:hover:bg-white/6 dark:hover:text-white"
+              >
                 ✕
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs">
-              <span className="text-slate-500">Current Balance:</span>
-              <span className="font-black text-slate-900">{formatCurrency(adjustModalUser.balance)}</span>
-            </div>
+            <div className="space-y-5 overflow-y-auto p-5">
+              <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-xs dark:border-white/[0.07] dark:bg-[#121828]/60">
+                <span className="text-slate-500 dark:text-[#8a94a8]">Current balance</span>
+                <span className="font-mono font-semibold tabular-nums">{formatCurrency(adjustModalUser.balance)}</span>
+              </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.07] dark:bg-white/4">
                 <button
                   type="button"
                   onClick={() => setAdjustAction('credit')}
-                  className={`py-2 rounded-xl text-xs font-bold transition-colors ${
+                  className={`h-9 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                     adjustAction === 'credit'
                       ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#9aa3b5] dark:hover:text-white'
                   }`}
                 >
-                  + Credit (Add)
+                  + Credit
                 </button>
                 <button
                   type="button"
                   onClick={() => setAdjustAction('deduct')}
-                  className={`py-2 rounded-xl text-xs font-bold transition-colors ${
+                  className={`h-9 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                     adjustAction === 'deduct'
-                      ? 'bg-red-600 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      ? 'bg-rose-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#9aa3b5] dark:hover:text-white'
                   }`}
                 >
-                  - Deduct (Subtract)
+                  − Deduct
                 </button>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 uppercase mb-1">Amount</label>
+                <label htmlFor="adjust-amount" className={adminLabel}>
+                  Amount
+                </label>
                 <input
+                  id="adjust-amount"
                   type="number"
                   step="0.01"
                   placeholder="e.g. 500"
                   value={adjustAmount}
                   onChange={(e) => setAdjustAmount(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:outline-none focus:border-primary"
+                  className={`${adminField} h-11 font-mono tabular-nums`}
                 />
               </div>
-            </div>
 
-            <div className="flex gap-2 pt-2">
-              <button
-                onClick={() => setAdjustModalUser(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:text-slate-900"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleAdjustBalance}
-                disabled={adjustLoading || !adjustAmount}
-                className="flex-1 py-2.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover disabled:opacity-50 shadow-xs"
-              >
-                {adjustLoading ? 'Updating...' : 'Confirm Update'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: User Transactions */}
-      {txModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bento-card bg-white border-slate-200 w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Transactions History</h3>
-                <p className="text-xs text-slate-500">{txModalEmail} • Balance: {formatCurrency(txModalBalance)}</p>
+              <div className="flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAdjustModalUser(null)}
+                  className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAdjustBalance}
+                  disabled={adjustLoading || !adjustAmount}
+                  className={`${adminPrimaryBtn} h-10 flex-1 ${adminFocus}`}
+                >
+                  {adjustLoading ? 'Updating…' : 'Confirm update'}
+                </button>
               </div>
-              <button onClick={() => setTxModalUser(null)} className="text-slate-400 hover:text-slate-700">
+            </div>
+          </>
+        )}
+      </Modal>
+
+      {/* Transactions modal */}
+      <Modal
+        open={!!txModalUser}
+        onClose={() => setTxModalUser(null)}
+        labelledBy="user-tx-title"
+        panelClassName={`${MODAL_PANEL} max-w-2xl`}
+      >
+        {txModalUser && (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-white/[0.07] dark:bg-white/2">
+              <div className="min-w-0">
+                <h2 id="user-tx-title" className="text-sm font-semibold">Transaction history</h2>
+                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-[#8a94a8]">
+                  {txModalEmail} · Balance {formatCurrency(txModalBalance)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTxModalUser(null)}
+                aria-label="Close dialog"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-[#8a94a8] dark:hover:bg-white/6 dark:hover:text-white"
+              >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-2.5">
+            <div className="flex-1 space-y-2.5 overflow-y-auto p-5">
               {txLoading ? (
-                <div className="text-center py-10">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                </div>
+                <AdminSkeleton rows={4} className="h-16" />
               ) : transactions.length > 0 ? (
                 transactions.map((tx) => (
                   <div
                     key={tx.id}
-                    className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs dark:border-white/[0.07] dark:bg-[#121828]/60"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 capitalize">{tx.type}</span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold capitalize">{tx.type}</span>
                         <span
-                          className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${
                             tx.status === 'success'
-                              ? 'bg-emerald-100 text-emerald-700'
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
                               : tx.status === 'pending'
-                              ? 'bg-amber-100 text-amber-700'
-                              : 'bg-red-100 text-red-700'
+                                ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]'
+                                : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]'
                           }`}
                         >
                           {tx.status}
                         </span>
                       </div>
-                      <p className="text-slate-600 text-[11px] mt-0.5">{tx.description}</p>
-                      <p className="text-[10px] text-slate-400">{formatDate(tx.created_at)}</p>
+                      <p className="mt-1 truncate text-[11px] text-slate-600 dark:text-[#a6b0c3]">{tx.description}</p>
+                      <p className="mt-0.5 text-[11px] tabular-nums text-slate-400 dark:text-[#6b7386]">{formatDate(tx.created_at)}</p>
                     </div>
 
-                    <div className="text-right">
-                      <p className="font-black text-slate-900 text-sm">{formatCurrency(tx.amount)}</p>
+                    <div className="shrink-0 text-right">
+                      <p className="font-mono text-sm font-semibold tabular-nums">{formatCurrency(tx.amount)}</p>
                       {tx.status === 'pending' && (
-                        <div className="flex gap-1.5 mt-1.5">
+                        <div className="mt-1.5 flex justify-end gap-1.5">
                           <button
+                            type="button"
                             onClick={() => handleVerifyTx(tx.id)}
                             disabled={txActionLoading === tx.id}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700 shadow-xs"
+                            className="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
                           >
                             Verify
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleFailTx(tx.id)}
                             disabled={txActionLoading === tx.id}
-                            className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[10px] font-bold hover:bg-red-700 shadow-xs"
+                            className="cursor-pointer rounded-lg bg-rose-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
                           >
                             Fail
                           </button>
@@ -686,86 +732,143 @@ export default function AdminUsersPage() {
                   </div>
                 ))
               ) : (
-                <div className="text-center py-10 text-slate-500 text-xs">No transactions recorded for this user</div>
+                <AdminEmpty icon={Wallet} title="No transactions yet" hint="This account has no recorded wallet activity." />
               )}
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
-      {/* MODAL: Live Activity Stream */}
-      {actModalUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bento-card bg-white border-slate-200 w-full max-w-xl max-h-[80vh] flex flex-col shadow-2xl">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-              <div>
+      {/* Activity modal */}
+      <Modal
+        open={!!actModalUser}
+        onClose={closeActivityModal}
+        labelledBy="user-activity-title"
+        panelClassName={`${MODAL_PANEL} max-w-xl`}
+      >
+        {actModalUser && (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-white/[0.07] dark:bg-white/2">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                  <h3 className="text-base font-bold text-slate-900">Live Activity Stream</h3>
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 dark:bg-[#3ee6b4]" />
+                  </span>
+                  <h2 id="user-activity-title" className="text-sm font-semibold">Live activity stream</h2>
                 </div>
-                <p className="text-xs text-slate-500">{actModalEmail}</p>
+                <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-[#8a94a8]">{actModalEmail}</p>
               </div>
-              <button onClick={closeActivityModal} className="text-slate-400 hover:text-slate-700">
+              <button
+                type="button"
+                onClick={closeActivityModal}
+                aria-label="Close dialog"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-[#8a94a8] dark:hover:bg-white/6 dark:hover:text-white"
+              >
                 ✕
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-2">
+            <div className="flex-1 space-y-2 overflow-y-auto p-5">
               {actLoading ? (
-                <div className="text-center py-10">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-                </div>
+                <AdminSkeleton rows={4} className="h-14" />
               ) : activities.length > 0 ? (
                 activities.map((act) => (
-                  <div key={act.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-slate-900 capitalize">{act.action.replace('_', ' ')}</p>
-                      <p className="text-[11px] text-slate-600 truncate max-w-xs">{act.page}</p>
-                      <p className="text-[10px] text-slate-400">{act.ip_address} • {formatDate(act.created_at)}</p>
-                    </div>
+                  <div
+                    key={act.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-white/[0.07] dark:bg-[#121828]/60"
+                  >
+                    <p className="font-semibold capitalize">{act.action.replace('_', ' ')}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-600 dark:text-[#a6b0c3]">{act.page}</p>
+                    <p className="mt-0.5 font-mono text-[10px] text-slate-400 dark:text-[#6b7386]">
+                      {act.ip_address || 'no IP'} · {formatDate(act.created_at)}
+                    </p>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-10 text-slate-500 text-xs">No recent activity detected</div>
+                <AdminEmpty icon={ActivityIcon} title="No recent activity" hint="Events appear here as the customer uses the dashboard." />
               )}
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
-      {/* MODAL: Delete Confirmation */}
-      {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
-          <div className="bento-card bg-white border-red-200 w-full max-w-sm p-6 space-y-4 shadow-2xl">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto border border-red-100">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+      {/* Delete confirm */}
+      <Modal
+        open={!!deleteConfirm}
+        onClose={() => setDeleteConfirm(null)}
+        labelledBy="delete-user-title"
+        panelClassName={`${MODAL_PANEL} max-w-sm`}
+      >
+        {deleteConfirm && (
+          <div className="space-y-4 p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff8c84]">
+              <ShieldAlert size={22} strokeWidth={1.9} aria-hidden="true" />
             </div>
             <div className="text-center">
-              <h3 className="text-base font-bold text-slate-900">Delete User Account?</h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Are you sure you want to permanently delete <strong className="text-slate-900">{deleteConfirm.email}</strong>?
+              <h2 id="delete-user-title" className="text-base font-semibold">Delete user account?</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                This permanently removes <strong className="font-semibold text-slate-900 dark:text-[#eef1f7]">{deleteConfirm.email}</strong> and cannot be undone.
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <button
+                type="button"
                 onClick={() => setDeleteConfirm(null)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:text-slate-900"
+                className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleDeleteUser}
                 disabled={deleteLoading}
-                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs"
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl bg-rose-600 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
               >
-                {deleteLoading ? 'Deleting...' : 'Delete'}
+                {deleteLoading ? 'Deleting…' : 'Delete user'}
               </button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      {/* Fail transaction confirm */}
+      <Modal
+        open={failTxId !== null}
+        onClose={() => setFailTxId(null)}
+        labelledBy="fail-tx-title"
+        showClose={false}
+        panelClassName={`${MODAL_PANEL} max-w-sm`}
+      >
+        <div className="space-y-4 p-6">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff8c84]">
+            <ShieldAlert size={22} strokeWidth={1.9} aria-hidden="true" />
+          </div>
+          <div className="text-center">
+            <h2 id="fail-tx-title" className="text-base font-semibold">Mark deposit as failed?</h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+              This terminates the pending deposit for{' '}
+              <strong className="font-semibold text-slate-900 dark:text-[#eef1f7]">{txModalEmail}</strong> and prevents wallet crediting.
+            </p>
+          </div>
+          <div className="flex gap-2.5">
+            <button
+              type="button"
+              onClick={() => setFailTxId(null)}
+              className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmFailTx}
+              className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl bg-rose-600 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+            >
+              Mark failed
+            </button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

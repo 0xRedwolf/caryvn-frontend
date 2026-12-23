@@ -25,8 +25,8 @@ export default function AdminEditArticlePage() {
         } else {
           setError(res.error || 'Failed to load article');
         }
-      } catch (err: any) {
-        setError(err.message || 'Error fetching article');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Error fetching article');
       } finally {
         setLoading(false);
       }
@@ -38,14 +38,14 @@ export default function AdminEditArticlePage() {
     return (
       <div className="py-24 text-center">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-xs text-slate-500 font-medium">Loading article details...</p>
+        <p className="text-xs text-slate-500 dark:text-[#8a94a8]">Loading article details…</p>
       </div>
     );
   }
 
   if (error || !post) {
     return (
-      <div className="p-8 text-center bg-white rounded-3xl border border-slate-200">
+      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-white/[0.07] dark:bg-[#0d111c]">
         <p className="text-sm font-bold text-rose-600 mb-2">{error || 'Article not found'}</p>
       </div>
     );

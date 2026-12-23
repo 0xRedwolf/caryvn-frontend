@@ -2,46 +2,179 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
+import {
+  Activity,
+  AlertTriangle,
+  Search,
+  ExternalLink,
+  Eye,
+  ImagePlus,
+  Inbox,
+  Megaphone,
+  MousePointerClick,
+  Pencil,
+  Plus,
+  Radio,
+  Trash2,
+  Upload,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi, PopupCard, Announcement } from '@/lib/api';
 import CustomSelect from '@/components/CustomSelect';
 import PromoBannerCard from '@/components/PromoBannerCard';
 import ScaledStage from '@/components/ScaledStage';
 import CarouselDots from '@/components/CarouselDots';
+import Modal from '@/components/ui/Modal';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminSkeleton,
+  AdminStatCard,
+  AdminTabs,
+  adminCard,
+  adminField,
+  adminFocus,
+  adminGhostBtn,
+  adminLabel,
+  adminPrimaryBtn,
+} from '@/components/admin/ui/Kit';
 
-const ANNOUNCEMENT_COLORS: {
-  id: 'emerald' | 'primary' | 'amber' | 'purple' | 'rose';
-  name: string;
-  badge: string;
-  dot: string;
-}[] = [
-  { id: 'emerald', name: 'Green (Live / Status)', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500' },
-  { id: 'primary', name: 'Blue (New Feature / Info)', badge: 'bg-blue-50 text-primary border-blue-200', dot: 'bg-primary' },
-  { id: 'amber', name: 'Amber (Promo / Notice)', badge: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500' },
-  { id: 'purple', name: 'Purple (Special Offer)', badge: 'bg-purple-50 text-purple-700 border-purple-200', dot: 'bg-purple-500' },
-  { id: 'rose', name: 'Red (Urgent / Alert)', badge: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' },
+type AnnColor = 'emerald' | 'primary' | 'amber' | 'purple' | 'rose';
+
+const ANNOUNCEMENT_COLORS: { id: AnnColor; name: string; dot: string; chip: string }[] = [
+  {
+    id: 'emerald',
+    name: 'Green (Live / status)',
+    dot: 'bg-emerald-500 dark:bg-[#3ee6b4]',
+    chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]',
+  },
+  {
+    id: 'primary',
+    name: 'Blue (New feature / info)',
+    dot: 'bg-primary dark:bg-[#3d6bff]',
+    chip: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]',
+  },
+  {
+    id: 'amber',
+    name: 'Amber (Promo / notice)',
+    dot: 'bg-amber-500 dark:bg-[#ffcf6b]',
+    chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]',
+  },
+  {
+    id: 'purple',
+    name: 'Purple (Special offer)',
+    dot: 'bg-purple-500 dark:bg-[#a07aff]',
+    chip: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]',
+  },
+  {
+    id: 'rose',
+    name: 'Red (Urgent / alert)',
+    dot: 'bg-rose-500 dark:bg-[#ff5a52]',
+    chip: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]',
+  },
 ];
 
 function getDotColor(color: string) {
   switch (color) {
-    case 'emerald': return 'bg-emerald-500';
-    case 'amber': return 'bg-amber-500';
-    case 'purple': return 'bg-purple-500';
-    case 'rose': return 'bg-rose-500';
+    case 'emerald':
+      return 'bg-emerald-500 dark:bg-[#3ee6b4]';
+    case 'amber':
+      return 'bg-amber-500 dark:bg-[#ffcf6b]';
+    case 'purple':
+      return 'bg-purple-500 dark:bg-[#a07aff]';
+    case 'rose':
+      return 'bg-rose-500 dark:bg-[#ff5a52]';
     case 'primary':
-    default: return 'bg-primary';
+    default:
+      return 'bg-primary dark:bg-[#3d6bff]';
   }
 }
 
-/** Soft copy budgets for the in-feed banner: it is one line tall at any width. */
 const BANNER_HEADLINE_MAX = 48;
 const BANNER_DESCRIPTION_MAX = 90;
-
-/**
- * Real rendered width of the banner card, measured from the dashboard shell:
- * lg viewport → max-w-4xl minus p-8, phone viewport → p-4.
- */
 const PREVIEW_WIDTHS = { DESKTOP: 832, MOBILE: 360 } as const;
+
+const modalPanel =
+  'max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] sm:p-6 dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]';
+const editorPanel =
+  'flex max-h-[calc(100dvh-2rem)] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.45)] dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.9)]';
+const cell = 'px-3 py-3 align-middle';
+const headCell =
+  'px-3 py-3 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]';
+const neutralChip =
+  'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/9 dark:bg-white/5 dark:text-[#a6b0c3]';
+const mintChip =
+  'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]';
+const violetChip =
+  'border-purple-200 bg-purple-50 text-purple-700 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]';
+const roseBtn =
+  'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#ff5a52] dark:hover:bg-[#ff6e67]';
+const iconBtn = `${adminFocus} inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50`;
+const iconBlue = 'text-primary hover:bg-blue-50 dark:text-[#8ab4ff] dark:hover:bg-[#3d6bff]/12';
+const iconRose = 'text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:text-[#8a94a8] dark:hover:bg-[#ff5a52]/10 dark:hover:text-[#ff7f76]';
+
+function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  label,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: Array<{ value: T; label: string }>;
+  label: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex w-fit shrink-0 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-white/[0.07] dark:bg-white/3"
+    >
+      {options.map((opt) => {
+        const selected = value === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(opt.value)}
+            className={`inline-flex h-7 cursor-pointer items-center rounded-lg px-2.5 text-[11px] font-semibold transition-colors ${adminFocus} ${
+              selected
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-white/10 dark:text-white'
+                : 'text-slate-500 hover:text-slate-900 dark:text-[#9aa3b5] dark:hover:text-white'
+            }`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ErrorBanner({ message, onClose }: { message: string; onClose?: () => void }) {
+  if (!message) return null;
+  return (
+    <div
+      role="alert"
+      className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]"
+    >
+      <span className="min-w-0 wrap-break-word">{message}</span>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Dismiss error"
+          className="shrink-0 cursor-pointer rounded-md p-0.5 opacity-70 transition-opacity hover:opacity-100"
+        >
+          <X size={13} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
 
 function AdminTickerPreview({ announcements }: { announcements: Announcement[] }) {
   const activeAnnouncements = announcements.filter((a) => a.is_active);
@@ -75,84 +208,60 @@ function AdminTickerPreview({ announcements }: { announcements: Announcement[] }
 
   if (activeAnnouncements.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center">
-        <p className="text-xs font-semibold text-slate-500">
+      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-5 text-center dark:border-white/9 dark:bg-[#121828]/60">
+        <p className="text-xs text-slate-500 dark:text-[#8a94a8]">
           No active ticker updates. Create or activate an update to see it scroll here.
         </p>
       </div>
     );
   }
 
-  const tickerItems = activeAnnouncements.length < 3
-    ? [...activeAnnouncements, ...activeAnnouncements, ...activeAnnouncements]
-    : activeAnnouncements;
+  const tickerItems =
+    activeAnnouncements.length < 3
+      ? [...activeAnnouncements, ...activeAnnouncements, ...activeAnnouncements]
+      : activeAnnouncements;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-white/[0.07] dark:bg-[#0d111c]">
       <div className="flex items-center">
-        <div className="shrink-0 flex items-center gap-1.5 px-3.5 py-2.5 bg-primary text-white">
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span className="text-[11px] font-black uppercase tracking-wider">Updates</span>
+        <div className="flex shrink-0 items-center gap-1.5 bg-primary px-3.5 py-2.5 text-white dark:bg-[#3d6bff] dark:text-[#0a0e19]">
+          <Zap size={13} strokeWidth={2.4} aria-hidden="true" />
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-widest">Updates</span>
         </div>
 
         <div
-          className="overflow-hidden relative flex-1 min-w-0"
+          className="relative min-w-0 flex-1 overflow-hidden"
           onMouseEnter={() => setTickerPaused(true)}
           onMouseLeave={() => setTickerPaused(false)}
         >
-          <div ref={tickerRef} className="flex items-center py-2 whitespace-nowrap" style={{ willChange: 'transform' }}>
-            <div ref={tickerSetRef} className="flex items-center shrink-0">
-              {tickerItems.map((ann, idx) => (
-                <span key={`ap1-${ann.id}-${idx}`} className="inline-flex items-center gap-2 text-slate-600 text-xs mr-8">
-                  {ann.is_ping ? (
-                    <span className="relative flex h-2 w-2 shrink-0">
-                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${getDotColor(ann.color)}`} />
-                      <span className={`relative inline-flex rounded-full h-2 w-2 ${getDotColor(ann.color)}`} />
-                    </span>
-                  ) : (
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${getDotColor(ann.color)}`} />
-                  )}
-                  <span>{ann.text}</span>
-                  {ann.link_url && (
-                    <a
-                      href={ann.link_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary font-bold hover:underline"
-                    >
-                      {ann.link_text || 'Learn more'}
-                    </a>
-                  )}
-                </span>
-              ))}
-            </div>
-            <div className="flex items-center shrink-0" aria-hidden="true">
-              {tickerItems.map((ann, idx) => (
-                <span key={`ap2-${ann.id}-${idx}`} className="inline-flex items-center gap-2 text-slate-600 text-xs mr-8">
-                  {ann.is_ping ? (
-                    <span className="relative flex h-2 w-2 shrink-0">
-                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${getDotColor(ann.color)}`} />
-                      <span className={`relative inline-flex rounded-full h-2 w-2 ${getDotColor(ann.color)}`} />
-                    </span>
-                  ) : (
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${getDotColor(ann.color)}`} />
-                  )}
-                  <span>{ann.text}</span>
-                  {ann.link_url && (
-                    <a
-                      href={ann.link_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary font-bold hover:underline"
-                    >
-                      {ann.link_text || 'Learn more'}
-                    </a>
-                  )}
-                </span>
-              ))}
-            </div>
+          <div ref={tickerRef} className="flex items-center whitespace-nowrap py-2" style={{ willChange: 'transform' }}>
+            {[0, 1].map((copy) => (
+              <div key={copy} ref={copy === 0 ? tickerSetRef : undefined} className="flex shrink-0 items-center" aria-hidden={copy === 1 || undefined}>
+                {tickerItems.map((ann, idx) => (
+                  <span key={`ap${copy}-${ann.id}-${idx}`} className="mr-8 inline-flex items-center gap-2 text-xs text-slate-600 dark:text-[#c3cbdb]">
+                    {ann.is_ping ? (
+                      <span className="relative flex h-2 w-2 shrink-0">
+                        <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${getDotColor(ann.color)}`} />
+                        <span className={`relative inline-flex h-2 w-2 rounded-full ${getDotColor(ann.color)}`} />
+                      </span>
+                    ) : (
+                      <span className={`h-2 w-2 shrink-0 rounded-full ${getDotColor(ann.color)}`} />
+                    )}
+                    <span>{ann.text}</span>
+                    {ann.link_url && (
+                      <a
+                        href={ann.link_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-primary hover:underline dark:text-[#8ab4ff]"
+                      >
+                        {ann.link_text || 'Learn more'}
+                      </a>
+                    )}
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -170,7 +279,6 @@ export default function AdminAdsPage() {
   const [placementFilter, setPlacementFilter] = useState<'ALL' | 'POPUP' | 'BANNER'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
 
-  // Announcements (Ticker) state
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
   const [announcementSearch, setAnnouncementSearch] = useState('');
@@ -181,16 +289,14 @@ export default function AdminAdsPage() {
   const [announcementSubmitting, setAnnouncementSubmitting] = useState(false);
   const [announcementError, setAnnouncementError] = useState('');
 
-  // Announcement Form Fields
   const [annText, setAnnText] = useState('');
   const [annLinkUrl, setAnnLinkUrl] = useState('');
   const [annLinkText, setAnnLinkText] = useState('');
-  const [annColor, setAnnColor] = useState<'emerald' | 'primary' | 'amber' | 'purple' | 'rose'>('primary');
+  const [annColor, setAnnColor] = useState<AnnColor>('primary');
   const [annIsPing, setAnnIsPing] = useState(false);
   const [annSortOrder, setAnnSortOrder] = useState(0);
   const [annIsActive, setAnnIsActive] = useState(true);
 
-  // Modal & Form states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalError, setModalError] = useState('');
   const [editingCard, setEditingCard] = useState<PopupCard | null>(null);
@@ -201,7 +307,6 @@ export default function AdminAdsPage() {
   const [deleteError, setDeleteError] = useState('');
   const [imageErrorIds, setImageErrorIds] = useState<Record<number, boolean>>({});
 
-  // Form Fields
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -216,7 +321,6 @@ export default function AdminAdsPage() {
   const [order, setOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
 
-  // Preview Mode inside Modal
   const [previewTab, setPreviewTab] = useState<'POPUP' | 'BANNER'>('POPUP');
   const [previewDevice, setPreviewDevice] = useState<'DESKTOP' | 'MOBILE'>('DESKTOP');
   const [previewScale, setPreviewScale] = useState(1);
@@ -231,8 +335,8 @@ export default function AdminAdsPage() {
       } else {
         setError(res.error || 'Failed to load popups');
       }
-    } catch (err: any) {
-      setError(err.message || 'Error fetching ads');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error fetching ads');
     } finally {
       setLoading(false);
     }
@@ -246,7 +350,7 @@ export default function AdminAdsPage() {
       if (res.data) {
         setAnnouncements(res.data);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
     } finally {
       setLoadingAnnouncements(false);
@@ -261,7 +365,6 @@ export default function AdminAdsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
-  // Aggregate Metrics
   const metrics = useMemo(() => {
     const total = popups.length;
     const active = popups.filter((p) => p.is_active).length;
@@ -271,7 +374,6 @@ export default function AdminAdsPage() {
     return { total, active, totalImpressions, totalClicks, ctr };
   }, [popups]);
 
-  // Filtered Popups
   const filteredPopups = useMemo(() => {
     return popups.filter((p) => {
       if (placementFilter !== 'ALL' && p.placement_type !== placementFilter) return false;
@@ -332,14 +434,12 @@ export default function AdminAdsPage() {
     try {
       const res = await adminApi.togglePopupActive(id, token);
       if (res.data) {
-        setPopups((prev) =>
-          prev.map((p) => (p.id === id ? { ...p, is_active: res.data!.is_active } : p))
-        );
+        setPopups((prev) => prev.map((p) => (p.id === id ? { ...p, is_active: res.data!.is_active } : p)));
       } else {
         setError(res.error || 'Failed to toggle ad status');
       }
-    } catch (err: any) {
-      setError(err.message || 'Error toggling status');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error toggling status');
     }
   };
 
@@ -355,14 +455,13 @@ export default function AdminAdsPage() {
       } else {
         setDeleteError(res.error || 'Failed to delete ad');
       }
-    } catch (err: any) {
-      setDeleteError(err.message || 'Error deleting ad');
+    } catch (err: unknown) {
+      setDeleteError(err instanceof Error ? err.message : 'Error deleting ad');
     } finally {
       setIsDeleting(false);
     }
   };
 
-  // Image Upload to Cloudinary CDN
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !token) return;
@@ -376,8 +475,8 @@ export default function AdminAdsPage() {
       } else {
         setModalError(res.error || 'Failed to upload image to Cloudinary');
       }
-    } catch (err: any) {
-      setModalError(err.message || 'Image upload failed');
+    } catch (err: unknown) {
+      setModalError(err instanceof Error ? err.message : 'Image upload failed');
     } finally {
       setUploadingImage(false);
     }
@@ -406,12 +505,9 @@ export default function AdminAdsPage() {
     };
 
     try {
-      let res;
-      if (editingCard) {
-        res = await adminApi.updatePopup(editingCard.id, payload, token);
-      } else {
-        res = await adminApi.createPopup(payload, token);
-      }
+      const res = editingCard
+        ? await adminApi.updatePopup(editingCard.id, payload, token)
+        : await adminApi.createPopup(payload, token);
 
       if (res.data) {
         setIsModalOpen(false);
@@ -419,8 +515,8 @@ export default function AdminAdsPage() {
       } else {
         setModalError(res.error || 'An error occurred while saving the ad');
       }
-    } catch (err: any) {
-      setModalError(err.message || 'Error saving ad');
+    } catch (err: unknown) {
+      setModalError(err instanceof Error ? err.message : 'Error saving ad');
     } finally {
       setSubmitting(false);
     }
@@ -468,11 +564,9 @@ export default function AdminAdsPage() {
     try {
       const res = await adminApi.toggleAnnouncementActive(id, token);
       if (res.data) {
-        setAnnouncements((prev) =>
-          prev.map((a) => (a.id === id ? { ...a, is_active: res.data!.is_active } : a))
-        );
+        setAnnouncements((prev) => prev.map((a) => (a.id === id ? { ...a, is_active: res.data!.is_active } : a)));
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error toggling announcement:', err);
     }
   };
@@ -484,8 +578,8 @@ export default function AdminAdsPage() {
       await adminApi.deleteAnnouncement(deletingAnnouncement.id, token);
       setAnnouncements((prev) => prev.filter((a) => a.id !== deletingAnnouncement.id));
       setDeletingAnnouncement(null);
-    } catch (err: any) {
-      setAnnouncementError(err.message || 'Failed to delete announcement');
+    } catch (err: unknown) {
+      setAnnouncementError(err instanceof Error ? err.message : 'Failed to delete announcement');
     } finally {
       setIsDeletingAnnouncement(false);
     }
@@ -513,12 +607,9 @@ export default function AdminAdsPage() {
     };
 
     try {
-      let res;
-      if (editingAnnouncement) {
-        res = await adminApi.updateAnnouncement(editingAnnouncement.id, payload, token);
-      } else {
-        res = await adminApi.createAnnouncement(payload, token);
-      }
+      const res = editingAnnouncement
+        ? await adminApi.updateAnnouncement(editingAnnouncement.id, payload, token)
+        : await adminApi.createAnnouncement(payload, token);
 
       if (res.data) {
         setAnnouncementModalOpen(false);
@@ -526,1165 +617,952 @@ export default function AdminAdsPage() {
       } else {
         setAnnouncementError(res.error || 'Failed to save announcement');
       }
-    } catch (err: any) {
-      setAnnouncementError(err.message || 'Error saving announcement');
+    } catch (err: unknown) {
+      setAnnouncementError(err instanceof Error ? err.message : 'Error saving announcement');
     } finally {
       setAnnouncementSubmitting(false);
     }
   };
 
+  const activeAnnouncementsCount = announcements.filter((a) => a.is_active).length;
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-12">
-      {/* Top Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-        <button
-          type="button"
-          onClick={() => setActiveTab('ADS')}
-          className={`flex items-center justify-center gap-2 flex-1 sm:flex-initial sm:min-w-35 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'ADS'
-              ? 'bg-primary text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
-        >
-          <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          <span>Ads</span>
-          <span className={`min-w-5 text-center px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
-            activeTab === 'ADS' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-          }`}>
-            {popups.length}
-          </span>
-        </button>
+    <div className="space-y-5 pb-12">
+      <AdminPageHeader
+        title="Ads & popups"
+        description={
+          activeTab === 'ADS'
+            ? 'Deploy modal popups and in-feed dashboard banners with live preview and conversion metrics.'
+            : 'Manage the real-time scrolling announcement ticker displayed on user dashboards.'
+        }
+        actions={
+          <button
+            type="button"
+            onClick={activeTab === 'ADS' ? handleCreateNew : handleCreateAnnouncement}
+            className={`${adminPrimaryBtn} ${adminFocus}`}
+          >
+            <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+            {activeTab === 'ADS' ? 'New campaign' : 'New ticker update'}
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('TICKER')}
-          className={`flex items-center justify-center gap-2 flex-1 sm:flex-initial sm:min-w-35 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-            activeTab === 'TICKER'
-              ? 'bg-primary text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
-        >
-          <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span>Updates</span>
-          <span className={`min-w-5 text-center px-2 py-0.5 rounded-full text-[11px] font-black shrink-0 ${
-            activeTab === 'TICKER' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
-          }`}>
-            {announcements.length}
-          </span>
-        </button>
-      </div>
-
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-blue-50 text-primary border border-blue-100">
-              {activeTab === 'ADS' ? 'Engagement Hub' : 'Dashboard Marquee'}
-            </span>
-            <span className="text-xs text-slate-500 font-semibold">
-              {activeTab === 'ADS' ? 'Cloudinary CDN Powered' : 'Real-time Ticker Broadcast'}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1.5">
-            {activeTab === 'ADS' ? 'Ads & Announcements' : 'Dashboard Ticker Updates'}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {activeTab === 'ADS'
-              ? 'Deploy modal popups and in-feed dashboard banners with live interactive preview and conversion metrics.'
-              : 'Manage real-time scrolling announcement ticker updates displayed on user dashboards.'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={activeTab === 'ADS' ? handleCreateNew : handleCreateAnnouncement}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-          </svg>
-          <span>{activeTab === 'ADS' ? 'Create New Ad' : 'Add Ticker Update'}</span>
-        </button>
-      </div>
+      <AdminTabs
+        label="Ads and ticker"
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          { id: 'ADS', label: 'Ads & popups', icon: ImagePlus, count: popups.length },
+          { id: 'TICKER', label: 'Ticker updates', icon: Radio, count: announcements.length },
+        ]}
+      />
 
       {activeTab === 'ADS' ? (
         <>
-          {/* Metrics Bento */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Ads</span>
-            <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
-              </svg>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <AdminStatCard label="Total campaigns" value={metrics.total} hint="All configured ads" icon={Megaphone} tone="neutral" loading={loading && popups.length === 0} />
+            <AdminStatCard label="Active campaigns" value={metrics.active} hint="Currently visible to users" icon={Activity} tone="mint" loading={loading && popups.length === 0} />
+            <AdminStatCard label="Total views" value={metrics.totalImpressions.toLocaleString()} hint="Dashboard impressions" icon={Eye} tone="blue" loading={loading && popups.length === 0} />
+            <AdminStatCard
+              label="Clicks & CTR"
+              value={
+                <span className="inline-flex items-baseline gap-2">
+                  {metrics.totalClicks.toLocaleString()}
+                  <span className={`rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${violetChip}`}>{metrics.ctr}%</span>
+                </span>
+              }
+              hint="Conversions to action URL"
+              icon={MousePointerClick}
+              tone="violet"
+              loading={loading && popups.length === 0}
+            />
+          </div>
+
+          <div className={`${adminCard} flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center`}>
+            <div className="relative min-w-0 flex-1">
+              <Search size={14} strokeWidth={2} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]" aria-hidden="true" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search campaigns…"
+                aria-label="Search campaigns"
+                className={`${adminField} pl-9`}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Segmented
+                label="Filter by placement"
+                value={placementFilter}
+                onChange={setPlacementFilter}
+                options={[
+                  { value: 'ALL', label: 'All' },
+                  { value: 'POPUP', label: 'Modal' },
+                  { value: 'BANNER', label: 'Banner' },
+                ]}
+              />
+              <Segmented
+                label="Filter by status"
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: 'ALL', label: 'All' },
+                  { value: 'ACTIVE', label: 'Active' },
+                  { value: 'INACTIVE', label: 'Inactive' },
+                ]}
+              />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">{metrics.total}</div>
-          <p className="text-[11px] text-slate-500 mt-1 font-medium">All configured campaigns</p>
-        </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Campaigns</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-              </span>
-            </div>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-600 mt-3">{metrics.active}</div>
-          <p className="text-[11px] text-slate-500 mt-1 font-medium">Currently visible to users</p>
-        </div>
+          <ErrorBanner message={error} onClose={() => setError('')} />
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Views</span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center text-primary">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-            </div>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-3">
-            {metrics.totalImpressions.toLocaleString()}
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1 font-medium">User dashboard impressions</p>
-        </div>
+          {loading && popups.length === 0 ? (
+            <AdminSkeleton rows={3} className="h-64" />
+          ) : filteredPopups.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filteredPopups.map((popup) => {
+                const ctr =
+                  popup.impressions_count > 0
+                    ? ((popup.clicks_count / popup.impressions_count) * 100).toFixed(1)
+                    : '0.0';
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Clicks & CTR</span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 flex items-center justify-center text-purple-600">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
-              </svg>
-            </div>
-          </div>
-          <div className="flex items-baseline gap-2 mt-3">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900">
-              {metrics.totalClicks.toLocaleString()}
-            </span>
-            <span className="text-xs font-extrabold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-lg">
-              {metrics.ctr}% CTR
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1 font-medium">Conversions to action URL</p>
-        </div>
-      </div>
+                return (
+                  <div key={popup.id} className={`${adminCard} flex flex-col overflow-hidden`}>
+                    <div className={`relative overflow-hidden bg-slate-100 dark:bg-white/3 ${popup.placement_type === 'BANNER' ? 'aspect-3/1' : 'aspect-video'}`}>
+                      {popup.image && !imageErrorIds[popup.id] ? (
+                        <Image
+                          src={popup.image}
+                          alt={popup.title || 'Ad image'}
+                          fill
+                          className="object-cover"
+                          unoptimized
+                          onError={() => setImageErrorIds((prev) => ({ ...prev, [popup.id]: true }))}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-4 text-center text-slate-400 dark:text-[#6b7386]">
+                          <ImagePlus size={26} strokeWidth={1.5} aria-hidden="true" />
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em]">No image provided</span>
+                        </div>
+                      )}
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-        {/* Search */}
-        <div className="relative w-full sm:w-80">
-          <svg className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search campaigns..."
-            className="w-full pl-10 pr-4 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white transition-colors"
-          />
-        </div>
-
-        {/* Filters */}
-        <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto">
-          {/* Placement Filter */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setPlacementFilter('ALL')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                placementFilter === 'ALL' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              onClick={() => setPlacementFilter('POPUP')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                placementFilter === 'POPUP' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Modal
-            </button>
-            <button
-              type="button"
-              onClick={() => setPlacementFilter('BANNER')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                placementFilter === 'BANNER' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Banner
-            </button>
-          </div>
-
-          {/* Status Filter */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ACTIVE')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === 'ACTIVE' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Active
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('INACTIVE')}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === 'INACTIVE' ? 'bg-primary text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Inactive
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Content List */}
-      {error && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-          {error}
-        </div>
-      )}
-
-      {loading && popups.length === 0 ? (
-        <div className="py-24 text-center bg-white rounded-3xl border border-slate-200">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-slate-500 font-medium">Loading promotional campaigns...</p>
-        </div>
-      ) : filteredPopups.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredPopups.map((popup) => {
-            const ctr =
-              popup.impressions_count > 0
-                ? ((popup.clicks_count / popup.impressions_count) * 100).toFixed(1)
-                : '0.0';
-
-            return (
-              <div
-                key={popup.id}
-                className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs hover:border-slate-300 transition-all flex flex-col"
-              >
-                {/* Visual Banner Header */}
-                <div
-                  className={`relative bg-slate-100 overflow-hidden ${
-                    popup.placement_type === 'BANNER' ? 'aspect-[3/1]' : 'aspect-video'
-                  }`}
-                >
-                  {popup.image && !imageErrorIds[popup.id] ? (
-                    <Image
-                      src={popup.image}
-                      alt={popup.title || 'Ad Image'}
-                      fill
-                      className="object-cover"
-                      unoptimized
-                      onError={() => setImageErrorIds((prev) => ({ ...prev, [popup.id]: true }))}
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5 p-4 text-center">
-                      <svg className="w-8 h-8 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <span className="text-[11px] font-semibold">No Image Provided</span>
-                    </div>
-                  )}
-
-                  {/* Badges Overlay */}
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/95 text-slate-800 shadow-xs backdrop-blur-xs">
-                      {popup.placement_type === 'BANNER' ? 'In-Feed Banner' : 'Popup Modal'}
-                    </span>
-                    <span className="px-2 py-1 rounded-full text-[10px] font-extrabold bg-white/95 text-slate-700 border border-slate-200/80 shadow-xs backdrop-blur-xs">
-                      Order: {popup.order}
-                    </span>
-                  </div>
-
-                  <div className="absolute top-3 right-3">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(popup.id)}
-                      className={`px-3 py-1 rounded-full text-[10px] font-extrabold tracking-wider transition-colors shadow-xs cursor-pointer ${
-                        popup.is_active
-                          ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                          : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
-                      }`}
-                    >
-                      {popup.is_active ? 'ACTIVE' : 'INACTIVE'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Content Body */}
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-base font-extrabold text-slate-900 line-clamp-1">
-                      {popup.title || 'Untitled Campaign'}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                      {popup.description || 'No description provided.'}
-                    </p>
-
-                    {popup.action_url && (
-                      <div className="mt-3 flex items-center gap-1 text-[11px] text-primary font-bold truncate">
-                        <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
-                        <span className="truncate">{popup.action_text || 'Learn More'} &rarr; {popup.action_url}</span>
+                      <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-white/95 px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-800 shadow-xs backdrop-blur-xs">
+                          {popup.placement_type === 'BANNER' ? 'In-feed banner' : 'Popup modal'}
+                        </span>
+                        <span className="rounded-full border border-slate-200/80 bg-white/95 px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-700 shadow-xs backdrop-blur-xs">
+                          Order {popup.order}
+                        </span>
                       </div>
-                    )}
-                  </div>
 
-                  {/* Performance Footer */}
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-4 text-xs font-semibold text-slate-600">
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase">Views</span>
-                        <span className="font-extrabold text-slate-900">{popup.impressions_count || 0}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase">Clicks</span>
-                        <span className="font-extrabold text-slate-900">{popup.clicks_count || 0}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 block uppercase">CTR</span>
-                        <span className="font-extrabold text-purple-600">{ctr}%</span>
+                      <div className="absolute right-3 top-3">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(popup.id)}
+                          aria-pressed={popup.is_active}
+                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] shadow-xs transition-colors ${adminFocus} ${
+                            popup.is_active
+                              ? 'bg-emerald-500 text-white hover:bg-emerald-600 dark:bg-[#3ee6b4] dark:text-[#04140f] dark:hover:bg-[#5cecc3]'
+                              : 'bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-white/12 dark:text-[#c3cbdb] dark:hover:bg-white/18'
+                          }`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${popup.is_active ? 'bg-white dark:bg-[#04140f]' : 'bg-slate-400 dark:bg-[#8a94a8]'}`} />
+                          {popup.is_active ? 'Active' : 'Inactive'}
+                        </button>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(popup)}
-                        className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-                        title="Edit Ad"
-                      >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteError('');
-                          setDeletingCard(popup);
-                        }}
-                        className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
-                        title="Delete Ad"
-                      >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
+                    <div className="flex flex-1 flex-col justify-between p-4">
+                      <div>
+                        <h3 className="line-clamp-1 text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+                          {popup.title || 'Untitled campaign'}
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                          {popup.description || 'No description provided.'}
+                        </p>
+
+                        {popup.action_url && (
+                          <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium text-primary dark:text-[#8ab4ff]">
+                            <ExternalLink size={12} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {popup.action_text || 'Learn more'} → {popup.action_url}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-white/6">
+                        <div className="flex items-center gap-4">
+                          <div>
+                            <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Views</span>
+                            <span className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">{popup.impressions_count || 0}</span>
+                          </div>
+                          <div>
+                            <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Clicks</span>
+                            <span className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">{popup.clicks_count || 0}</span>
+                          </div>
+                          <div>
+                            <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">CTR</span>
+                            <span className="font-mono text-xs font-semibold tabular-nums text-purple-600 dark:text-[#c9b6ff]">{ctr}%</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(popup)}
+                            className={`${iconBtn} ${iconBlue}`}
+                            title="Edit ad"
+                            aria-label={`Edit ${popup.title || 'campaign'}`}
+                          >
+                            <Pencil size={14} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError('');
+                              setDeletingCard(popup);
+                            }}
+                            className={`${iconBtn} ${iconRose}`}
+                            title="Delete ad"
+                            aria-label={`Delete ${popup.title || 'campaign'}`}
+                          >
+                            <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="bg-white rounded-3xl border border-dashed border-slate-200 p-12 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-primary flex items-center justify-center mx-auto mb-3">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
-            </svg>
-          </div>
-          <h3 className="text-base font-extrabold text-slate-900">No campaigns found</h3>
-          <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            {searchQuery || placementFilter !== 'ALL' || statusFilter !== 'ALL'
-              ? 'No ads match your selected filters. Try clearing your search.'
-              : 'Create your first promotional popup or banner to engage users on their dashboard.'}
-          </p>
-          <button
-            type="button"
-            onClick={handleCreateNew}
-            className="mt-4 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary-hover transition-colors cursor-pointer"
-          >
-            Create New Campaign
-          </button>
-        </div>
-      )}
+                );
+              })}
+            </div>
+          ) : (
+            <div className={`${adminCard} p-5`}>
+              <AdminEmpty
+                icon={Inbox}
+                title="No campaigns found"
+                hint={
+                  searchQuery || placementFilter !== 'ALL' || statusFilter !== 'ALL'
+                    ? 'No ads match your selected filters. Try clearing your search.'
+                    : 'Create your first promotional popup or banner to engage users on their dashboard.'
+                }
+                action={
+                  <button type="button" onClick={handleCreateNew} className={`${adminPrimaryBtn} ${adminFocus} mt-2`}>
+                    <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+                    Create campaign
+                  </button>
+                }
+              />
+            </div>
+          )}
         </>
       ) : (
-        <div className="space-y-6">
-          {/* Live Preview Card */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
+        <>
+          <div className={`${adminCard} space-y-3 p-4 sm:p-5`}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-                  Dashboard Preview
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">Dashboard preview</h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
                   This is exactly how active updates appear for the user.
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
-                {announcements.filter((a) => a.is_active).length}
+              <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${mintChip}`}>
+                {activeAnnouncementsCount} live
               </span>
             </div>
-
             <AdminTickerPreview announcements={announcements} />
           </div>
 
-          {/* Search & Stats Bar */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-80">
-              <svg className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+          <div className={`${adminCard} flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between`}>
+            <div className="relative min-w-0 flex-1 sm:max-w-80">
+              <Search size={14} strokeWidth={2} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]" aria-hidden="true" />
               <input
                 type="text"
                 value={announcementSearch}
                 onChange={(e) => setAnnouncementSearch(e.target.value)}
-                placeholder="Search ticker updates..."
-                className="w-full pl-10 pr-4 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:bg-white transition-colors"
+                placeholder="Search ticker updates…"
+                aria-label="Search ticker updates"
+                className={`${adminField} pl-9`}
               />
             </div>
 
-            <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold">
-              <span>Total: <strong className="text-slate-900">{announcements.length}</strong></span>
-              <span>•</span>
-              <span className="text-emerald-600">Active: <strong className="text-emerald-700">{announcements.filter((a) => a.is_active).length}</strong></span>
-              <span>•</span>
-              <span className="text-slate-400">Inactive: <strong className="text-slate-600">{announcements.filter((a) => !a.is_active).length}</strong></span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-[#8a94a8]">
+              <span className={`rounded-full border px-2 py-0.5 font-mono font-semibold ${neutralChip}`}>
+                Total {announcements.length}
+              </span>
+              <span className={`rounded-full border px-2 py-0.5 font-mono font-semibold ${mintChip}`}>
+                Active {activeAnnouncementsCount}
+              </span>
+              <span className={`rounded-full border px-2 py-0.5 font-mono font-semibold ${neutralChip}`}>
+                Hidden {announcements.length - activeAnnouncementsCount}
+              </span>
             </div>
           </div>
 
-          {/* Announcements Table */}
           {loadingAnnouncements && announcements.length === 0 ? (
-            <div className="py-24 text-center bg-white rounded-3xl border border-slate-200">
-              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-xs text-slate-500 font-medium">Loading ticker updates...</p>
-            </div>
+            <AdminSkeleton rows={4} className="h-14" />
           ) : filteredAnnouncements.length > 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/75 text-[11px] font-black text-slate-500 uppercase tracking-wider">
-                      <th className="py-3.5 px-4 text-center w-14">Order</th>
-                      <th className="py-3.5 px-4 text-center w-20">Indicator</th>
-                      <th className="py-3.5 px-4">Announcement Text</th>
-                      <th className="py-3.5 px-4">Target Link</th>
-                      <th className="py-3.5 px-4 text-center w-28">Status</th>
-                      <th className="py-3.5 px-4 text-right w-28">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs font-medium">
-                    {filteredAnnouncements.map((ann) => (
-                      <tr key={ann.id} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="py-4 px-4 text-center">
-                          <span className="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-mono font-bold">
-                            #{ann.sort_order}
+            <>
+              <div className="space-y-3 sm:hidden">
+                {filteredAnnouncements.map((ann) => {
+                  const meta = ANNOUNCEMENT_COLORS.find((c) => c.id === ann.color);
+                  return (
+                    <div key={ann.id} className={`${adminCard} space-y-3 p-4`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-start gap-2">
+                          <span className="relative mt-1 flex h-3 w-3 shrink-0" title={ann.color}>
+                            {ann.is_ping && (
+                              <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${getDotColor(ann.color)}`} />
+                            )}
+                            <span className={`relative inline-flex h-3 w-3 rounded-full ${getDotColor(ann.color)}`} />
                           </span>
-                        </td>
-                        <td className="py-4 px-4 text-center">
-                          <div className="flex items-center justify-center">
-                            <span className="relative flex h-3 w-3 shrink-0" title={ann.color}>
-                              {ann.is_ping && (
-                                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${getDotColor(ann.color)}`} />
-                              )}
-                              <span className={`relative inline-flex rounded-full h-3 w-3 ${getDotColor(ann.color)}`} />
-                            </span>
+                          <div className="min-w-0">
+                            <p className="wrap-break-word text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">{ann.text}</p>
+                            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                              Order #{ann.sort_order}{meta ? ` · ${meta.name.split(' (')[0]}` : ''}
+                            </p>
                           </div>
-                        </td>
-                        <td className="py-4 px-4">
-                          <p className="text-slate-900 font-bold max-w-md line-clamp-2">
-                            {ann.text}
-                          </p>
-                        </td>
-                        <td className="py-4 px-4">
-                          {ann.link_url ? (
+                        </div>
+                      </div>
+
+                      {ann.link_url ? (
+                        <a
+                          href={ann.link_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 truncate text-xs font-medium text-primary hover:underline dark:text-[#8ab4ff]"
+                        >
+                          <span className="truncate">{ann.link_text || ann.link_url}</span>
+                          <ExternalLink size={12} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <p className="text-xs italic text-slate-400 dark:text-[#6b7386]">No link</p>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-white/6">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAnnouncementActive(ann.id)}
+                          aria-pressed={ann.is_active}
+                          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] transition-colors ${adminFocus} ${
+                            ann.is_active ? mintChip : neutralChip
+                          }`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${ann.is_active ? 'bg-emerald-500 dark:bg-[#3ee6b4]' : 'bg-slate-400 dark:bg-[#8a94a8]'}`} />
+                          {ann.is_active ? 'Active' : 'Hidden'}
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleEditAnnouncement(ann)}
+                            className={`${iconBtn} ${iconBlue}`}
+                            title="Edit update"
+                            aria-label="Edit ticker update"
+                          >
+                            <Pencil size={14} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingAnnouncement(ann)}
+                            className={`${iconBtn} ${iconRose}`}
+                            title="Delete update"
+                            aria-label="Delete ticker update"
+                          >
+                            <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={`${adminCard} hidden overflow-hidden sm:block`}>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-205 text-left text-sm">
+                    <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.07] dark:bg-white/2">
+                      <tr>
+                        <th className={`${headCell} w-16 text-center`}>Order</th>
+                        <th className={`${headCell} w-20 text-center`}>Indicator</th>
+                        <th className={headCell}>Announcement text</th>
+                        <th className={headCell}>Target link</th>
+                        <th className={`${headCell} w-28 text-center`}>Status</th>
+                        <th className={`${headCell} w-28 text-right`}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                      {filteredAnnouncements.map((ann) => (
+                        <tr key={ann.id} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2">
+                          <td className={`${cell} text-center`}>
+                            <span className="inline-block rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:border-white/8 dark:bg-white/5 dark:text-[#a6b0c3]">
+                              #{ann.sort_order}
+                            </span>
+                          </td>
+                          <td className={`${cell} text-center`}>
+                            <div className="flex items-center justify-center">
+                              <span className="relative flex h-3 w-3 shrink-0" title={ann.color}>
+                                {ann.is_ping && (
+                                  <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${getDotColor(ann.color)}`} />
+                                )}
+                                <span className={`relative inline-flex h-3 w-3 rounded-full ${getDotColor(ann.color)}`} />
+                              </span>
+                            </div>
+                          </td>
+                          <td className={cell}>
+                            <p className="line-clamp-2 max-w-md text-xs font-medium text-slate-900 dark:text-[#eef1f7]">{ann.text}</p>
+                          </td>
+                          <td className={cell}>
+                            {ann.link_url ? (
                               <a
                                 href={ann.link_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-primary font-bold hover:underline"
+                                className="inline-flex max-w-56 items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-[#8ab4ff]"
                               >
-                                <span>{ann.link_text || ann.link_url}</span>
-                                <svg className="w-3 h-3 text-primary/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                </svg>
+                                <span className="truncate">{ann.link_text || ann.link_url}</span>
+                                <ExternalLink size={12} strokeWidth={2} className="shrink-0" aria-hidden="true" />
                               </a>
                             ) : (
-                              <span className="text-slate-400 italic">No link</span>
+                              <span className="text-xs italic text-slate-400 dark:text-[#6b7386]">No link</span>
                             )}
                           </td>
-                          <td className="py-4 px-4 text-center">
+                          <td className={`${cell} text-center`}>
                             <button
                               type="button"
                               onClick={() => handleToggleAnnouncementActive(ann.id)}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
-                                ann.is_active
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                  : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                              aria-pressed={ann.is_active}
+                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] transition-colors ${adminFocus} ${
+                                ann.is_active ? mintChip : neutralChip
                               }`}
                             >
-                              <span className={`w-1.5 h-1.5 rounded-full ${ann.is_active ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                              <span className={`h-1.5 w-1.5 rounded-full ${ann.is_active ? 'bg-emerald-500 dark:bg-[#3ee6b4]' : 'bg-slate-400 dark:bg-[#8a94a8]'}`} />
                               {ann.is_active ? 'Active' : 'Hidden'}
                             </button>
                           </td>
-                          <td className="py-4 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                          <td className={`${cell} text-right`}>
+                            <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={() => handleEditAnnouncement(ann)}
-                                className="p-2 rounded-xl text-slate-600 hover:text-primary hover:bg-blue-50 transition-colors cursor-pointer"
+                                className={`${iconBtn} ${iconBlue}`}
                                 title="Edit update"
+                                aria-label="Edit ticker update"
                               >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
+                                <Pencil size={14} strokeWidth={2} aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeletingAnnouncement(ann)}
-                                className="p-2 rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                                className={`${iconBtn} ${iconRose}`}
                                 title="Delete update"
+                                aria-label="Delete ticker update"
                               >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
+                                <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
                               </button>
                             </div>
                           </td>
                         </tr>
                       ))}
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
+            </>
           ) : (
-            <div className="py-16 text-center bg-white rounded-3xl border border-slate-200 p-8 shadow-xs">
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-primary mx-auto mb-3">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              </div>
-              <h3 className="text-base font-black text-slate-900">
-                {announcementSearch ? 'No Ticker Updates Match Your Search' : 'No Ticker Updates Yet'}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                {announcementSearch
-                  ? 'Try clearing your search query to see all announcements.'
-                  : 'Add news, system updates, or promo notices to broadcast at the top of every user’s dashboard.'}
-              </p>
-              <button
-                type="button"
-                onClick={handleCreateAnnouncement}
-                className="mt-4 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl hover:bg-primary-hover transition-colors cursor-pointer"
-              >
-                Create First Announcement
-              </button>
+            <div className={`${adminCard} p-5`}>
+              <AdminEmpty
+                icon={Radio}
+                title={announcementSearch ? 'No ticker updates match your search' : 'No ticker updates yet'}
+                hint={
+                  announcementSearch
+                    ? 'Try clearing your search query to see all announcements.'
+                    : 'Add news, system updates, or promo notices to broadcast at the top of every user’s dashboard.'
+                }
+                action={
+                  <button type="button" onClick={handleCreateAnnouncement} className={`${adminPrimaryBtn} ${adminFocus} mt-2`}>
+                    <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+                    Create announcement
+                  </button>
+                }
+              />
             </div>
           )}
-        </div>
+        </>
       )}
 
+      <Modal
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        labelledBy="ad-editor-title"
+        panelClassName={editorPanel}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/[0.07] sm:px-6">
+          <div className="min-w-0">
+            <h2 id="ad-editor-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+              {editingCard ? 'Edit campaign' : 'New campaign'}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+              The live preview updates as you configure the ad.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(false)}
+            aria-label="Close editor"
+            className={`${adminFocus} inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-[#8a94a8] dark:hover:bg-white/6 dark:hover:text-white`}
+          >
+            <X size={16} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </div>
 
-      {/* Editor Modal with Real-Time Interactive Device Preview */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-200 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-white w-full max-w-6xl rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <div>
-                <h2 className="text-lg font-black text-slate-900">
-                  {editingCard ? 'Edit Campaign' : 'Create New Campaign'}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Live real-time preview updates on the right as you configure your ad.
-                </p>
+        <div className="grid flex-1 grid-cols-1 gap-6 overflow-y-auto p-5 lg:grid-cols-12 sm:p-6">
+          <form id="popup-form" onSubmit={handleSubmit} className="space-y-4 lg:col-span-6">
+            {modalError && <ErrorBanner message={modalError} />}
+
+            <div>
+              <span className={adminLabel}>Ad placement type</span>
+              <div className="grid grid-cols-2 gap-3">
+                {(
+                  [
+                    { id: 'POPUP', label: 'Modal popup', desc: 'Lightbox popup. Best for high-impact promos.' },
+                    { id: 'BANNER', label: 'In-feed banner', desc: 'Cinematic promo card on the user new-order page.' },
+                  ] as const
+                ).map((opt) => {
+                  const selected = placementType === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setPlacementType(opt.id);
+                        setPreviewTab(opt.id);
+                      }}
+                      className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${adminFocus} ${
+                        selected
+                          ? 'border-primary bg-blue-50/60 ring-1 ring-primary/20 dark:border-[#3d6bff] dark:bg-[#3d6bff]/10 dark:ring-[#3d6bff]/30'
+                          : 'border-slate-200 hover:border-slate-300 dark:border-white/9 dark:hover:border-white/18'
+                      }`}
+                    >
+                      <span className="block text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">{opt.label}</span>
+                      <span className="mt-1 block text-[11px] leading-relaxed text-slate-500 dark:text-[#8a94a8]">{opt.desc}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
             </div>
 
-            {/* Modal Body: Split Screen Form & Live Preview */}
-            <div className="overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
-              {/* Form Controls (Left 7 Columns) */}
-              <form id="popup-form" onSubmit={handleSubmit} className="lg:col-span-6 space-y-4">
-                {modalError && (
-                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                    {modalError}
-                  </div>
-                )}
-                {/* Placement Selector */}
+            {placementType === 'BANNER' && (
+              <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/60">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                    Ad Placement Type
+                  <span className={adminLabel}>Banner display</span>
+                  <Segmented
+                    label="Banner display mode"
+                    value={displayMode}
+                    onChange={setDisplayMode}
+                    options={[
+                      { value: 'STANDARD', label: 'Standard' },
+                      { value: 'CREATIVE', label: 'Creative only' },
+                    ]}
+                  />
+                  <p className="mt-1.5 text-[10px] leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                    {displayMode === 'STANDARD'
+                      ? 'Headline, copy and button render in HTML over the left 55% of the creative (phones) or the bottom band (desktop).'
+                      : 'No text block. The artwork carries the message and the whole card becomes the link.'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={showBadge}
+                      onChange={(e) => setShowBadge(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-primary dark:accent-[#3d6bff]"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-[#c3cbdb]">Badge</span>
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPlacementType('POPUP');
-                        setPreviewTab('POPUP');
-                      }}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        placementType === 'POPUP'
-                          ? 'border-primary bg-blue-50/50 ring-1 ring-primary/20'
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <svg className={`w-4 h-4 ${placementType === 'POPUP' ? 'text-primary' : 'text-slate-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                        </svg>
-                        <span className="text-xs font-extrabold text-slate-900">Modal Popup</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                        Lightbox popup. Best for high-impact promos.
-                      </p>
-                    </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPlacementType('BANNER');
-                        setPreviewTab('BANNER');
-                      }}
-                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                        placementType === 'BANNER'
-                          ? 'border-primary bg-blue-50/50 ring-1 ring-primary/20'
-                          : 'border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <svg className={`w-4 h-4 ${placementType === 'BANNER' ? 'text-primary' : 'text-slate-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
-                        </svg>
-                        <span className="text-xs font-extrabold text-slate-900">In-Feed Banner</span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                        Full-bleed cinematic promotional card on the user new order page.
-                      </p>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Banner-only presentation controls */}
-                {placementType === 'BANNER' && (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
-                    <div>
-                      <span className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                        Banner Display
-                      </span>
-                      <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold w-fit">
-                        <button
-                          type="button"
-                          onClick={() => setDisplayMode('STANDARD')}
-                          className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                            displayMode === 'STANDARD' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          Standard
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDisplayMode('CREATIVE')}
-                          className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                            displayMode === 'CREATIVE' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          Creative only
-                        </button>
-                      </div>
-                      <p className="text-[10px] text-slate-500 mt-1.5 leading-relaxed">
-                        {displayMode === 'STANDARD'
-                          ? 'Headline, copy and button render in HTML over the left 55% of the creative (phones) or the bottom band (desktop).'
-                          : 'No text block. The artwork carries the message and the whole card becomes the link.'}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={showBadge}
-                          onChange={(e) => setShowBadge(e.target.checked)}
-                          className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
-                        />
-                        <span className="text-[11px] font-bold text-slate-700">Badge</span>
-                      </label>
-
-                      {displayMode === 'STANDARD' && (
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={showDescription}
-                            onChange={(e) => setShowDescription(e.target.checked)}
-                            className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
-                          />
-                          <span className="text-[11px] font-bold text-slate-700">Description</span>
-                        </label>
-                      )}
-                    </div>
-
-                    {displayMode === 'STANDARD' ? (
-                      <div>
-                        <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                          Call to action
-                        </span>
-                        <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold w-fit">
-                          {([
-                            ['BUTTON', 'Button'],
-                            ['LINK', 'Text link'],
-                            ['NONE', 'None'],
-                          ] as const).map(([value, label]) => (
-                            <button
-                              key={value}
-                              type="button"
-                              onClick={() => setCtaStyle(value)}
-                              className={`px-3 py-1.5 rounded-md transition-colors cursor-pointer ${
-                                ctaStyle === value ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                              }`}
-                            >
-                              {label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : (
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={ctaStyle !== 'NONE'}
-                          onChange={(e) => setCtaStyle(e.target.checked ? 'BUTTON' : 'NONE')}
-                          className="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
-                        />
-                        <span className="text-[11px] font-bold text-slate-700">Corner CTA pill</span>
-                      </label>
-                    )}
-
-                    <div>
-                      <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                        Image overlay
-                      </span>
-                      <CustomSelect
-                        value={overlay}
-                        onChange={(value) => setOverlay(value as 'NONE' | 'SOFT' | 'STRONG')}
-                        options={[
-                          { value: 'NONE', label: 'None', sublabel: 'Full brightness — no shade at all' },
-                          { value: 'SOFT', label: 'Soft', sublabel: 'Light shade behind the copy' },
-                          { value: 'STRONG', label: 'Strong', sublabel: 'Heavy shade for busy artwork' },
-                        ]}
-                        placeholder="Choose an overlay"
-                      />
-                      <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                        {overlay === 'NONE'
-                          ? 'No shade at all. The glyph shadow carries legibility.'
-                          : 'A shade is drawn under the copy so light artwork cannot swallow the text.'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Headline and description only exist in standard mode — creative-only has no copy block */}
-                {(placementType !== 'BANNER' || displayMode === 'STANDARD') && (
-                  <>
-                    <div>
-                      <div className="flex items-baseline justify-between gap-3 mb-1">
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                          Headline
-                        </label>
-                        {placementType === 'BANNER' && (
-                          <span
-                            className={`text-[10px] font-bold tabular-nums ${
-                              title.length > BANNER_HEADLINE_MAX ? 'text-amber-700' : 'text-slate-500'
-                            }`}
-                          >
-                            {title.length}/{BANNER_HEADLINE_MAX}
-                          </span>
-                        )}
-                      </div>
-                      <input
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="e.g., 50% Weekend Deposit Bonus"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                        required
-                      />
-                      {placementType === 'BANNER' && (
-                        <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                          Phones show one line over the creative (about {BANNER_HEADLINE_MAX} characters), desktop shows two.
-                        </p>
-                      )}
-                    </div>
-
-                    <div>
-                      <div className="flex items-baseline justify-between gap-3 mb-1">
-                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                          Description Body
-                        </label>
-                        {placementType === 'BANNER' && (
-                          <span
-                            className={`text-[10px] font-bold tabular-nums ${
-                              description.length > BANNER_DESCRIPTION_MAX ? 'text-amber-700' : 'text-slate-500'
-                            }`}
-                          >
-                            {description.length}/{BANNER_DESCRIPTION_MAX}
-                          </span>
-                        )}
-                      </div>
-                      <textarea
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Describe your promotion, terms, or announcement in detail..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-primary min-h-22.5"
-                      />
-                      {placementType === 'BANNER' && (
-                        <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-                          Phones show one line over the creative, desktop two. Past {BANNER_DESCRIPTION_MAX} characters the tail is cut, so lead with the offer.
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {/* Image Upload (Cloudinary CDN) */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Promotional Image
-                    </label>
-                    <span className="text-[10px] text-primary font-bold">Cloudinary WebP Delivery</span>
-                  </div>
-
-                  {placementType === 'BANNER' && (
-                    <p className="text-[10px] text-slate-500 mb-2 leading-relaxed">
-                      Mobile creative: <strong className="text-slate-700">3:1 · 1200 × 400 px</strong> (~115 px tall),
-                      copy on the left 55%, subject on the right. Desktop creative:{' '}
-                      <strong className="text-slate-700">5:1 · 1440 × 288 px</strong> (max 1200 px wide on screen,
-                      ~240 px tall). Upload a separate creative per breakpoint if one crop cannot serve both.
-                    </p>
-                  )}
-
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer shrink-0">
-                        {uploadingImage ? (
-                          <>
-                            <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                            <span>Uploading to CDN...</span>
-                          </>
-                        ) : (
-                          <>
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                            </svg>
-                            <span>Choose Image File</span>
-                          </>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageFileChange}
-                          disabled={uploadingImage}
-                          className="hidden"
-                        />
-                      </label>
-                      <span className="text-[11px] text-slate-400">or enter direct URL below:</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="url"
-                        value={imageUrl}
-                        onChange={(e) => setImageUrl(e.target.value)}
-                        placeholder="https://res.cloudinary.com/... or image link"
-                        className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                      />
-                      {imageUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setImageUrl('')}
-                          className="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-500 hover:text-rose-600 text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* CTA URL & Button Text */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Button Text
-                    </label>
-                    <input
-                      type="text"
-                      value={actionText}
-                      onChange={(e) => setActionText(e.target.value)}
-                      placeholder="e.g., Claim Bonus, Learn More"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Target Action URL
-                    </label>
-                    <input
-                      type="text"
-                      value={actionUrl}
-                      onChange={(e) => setActionUrl(e.target.value)}
-                      placeholder="e.g., /services or https://..."
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                </div>
-
-                {/* Sort Order & Active Toggle */}
-                <div className="grid grid-cols-2 gap-3 pt-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                      Sort Order
-                    </label>
-                    <input
-                      type="number"
-                      value={order}
-                      onChange={(e) => setOrder(parseInt(e.target.value, 10) || 0)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
-                    />
-                    <span className="text-[10px] text-slate-400 mt-0.5 block">Lower numbers appear first</span>
-                  </div>
-
-                  <div className="flex items-center pt-6">
-                    <label className="flex items-center gap-2.5 cursor-pointer">
+                  {displayMode === 'STANDARD' && (
+                    <label className="flex cursor-pointer items-center gap-2">
                       <input
                         type="checkbox"
-                        checked={isActive}
-                        onChange={(e) => setIsActive(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
+                        checked={showDescription}
+                        onChange={(e) => setShowDescription(e.target.checked)}
+                        className="h-3.5 w-3.5 accent-primary dark:accent-[#3d6bff]"
                       />
-                      <span className="text-xs font-extrabold text-slate-800">Active (Visible to users)</span>
+                      <span className="text-[11px] font-semibold text-slate-700 dark:text-[#c3cbdb]">Description</span>
                     </label>
-                  </div>
-                </div>
-              </form>
-
-              {/* Live Interactive Preview Device (Right 5 Columns) */}
-              <div className="lg:col-span-6 flex flex-col space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                      Live User Preview
-                    </span>
-                  </div>
-
-                  {/* Preview Tabs */}
-                  <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewTab('POPUP')}
-                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                        previewTab === 'POPUP' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                      }`}
-                    >
-                      Modal View
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewTab('BANNER')}
-                      className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                        previewTab === 'BANNER' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                      }`}
-                    >
-                      Banner View
-                    </button>
-                  </div>
-                </div>
-
-                {/* Device Canvas Frame */}
-                <div className="bg-slate-100 rounded-3xl p-4 border border-slate-200 flex-1 flex items-center justify-center min-h-95">
-                  {previewTab === 'POPUP' ? (
-                    /* Modal Card Preview */
-                    <div className="w-full max-w-[320px] bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
-                      {/* Simulated Close Icon */}
-                      <div className="relative w-full aspect-4/3 bg-slate-50 overflow-hidden flex items-center justify-center">
-                        {imageUrl ? (
-                          <Image
-                            src={imageUrl}
-                            alt="Preview banner"
-                            fill
-                            className="object-cover"
-                            unoptimized
-                          />
-                        ) : (
-                          <div className="text-center p-4 text-slate-300">
-                            <svg className="w-12 h-12 mx-auto mb-1 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            <span className="text-[10px] font-bold uppercase">Image Preview Canvas (4:3)</span>
-                          </div>
-                        )}
-
-                        <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white/90 text-slate-700 border border-slate-200/80 flex items-center justify-center shadow-xs backdrop-blur-xs">
-                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </div>
-                      </div>
-
-                      <div className="p-3.5 text-center">
-                        <h4 className="text-sm font-black text-slate-900 line-clamp-1">
-                          {title || 'Your Headline Here'}
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-1 line-clamp-2 sm:line-clamp-3 leading-relaxed">
-                          {description || 'This is how your description text will appear to visitors.'}
-                        </p>
-
-                        <div className="mt-3">
-                          <span className="inline-block w-full py-2 px-4 rounded-xl bg-primary text-white text-xs font-bold shadow-xs">
-                            {actionText || 'Learn More'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    /* In-Feed Banner Preview — renders the real production card, scaled into the panel */
-                    <div className="w-full">
-                      <ScaledStage
-                        width={PREVIEW_WIDTHS[previewDevice]}
-                        onScaleChange={setPreviewScale}
-                      >
-                        <PromoBannerCard
-                          size={previewDevice === 'DESKTOP' ? 'desktop' : 'mobile'}
-                          interactive={false}
-                          title={title || 'Banner Headline Here'}
-                          description={description || 'Promotional message text displayed inside the dashboard.'}
-                          image={imageUrl || null}
-                          actionText={actionText || 'Learn More'}
-                          actionUrl={actionUrl || '/preview'}
-                          isExternal={actionUrl.startsWith('http')}
-                          displayMode={displayMode}
-                          showBadge={showBadge}
-                          showDescription={showDescription}
-                          ctaStyle={ctaStyle}
-                          overlay={overlay}
-                          dots={
-                            <CarouselDots count={3} activeIndex={0} tone="light" />
-                          }
-                          emptyState={
-                            <div className="absolute inset-0 z-10 bg-slate-900 flex items-center justify-center">
-                              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                                Upload Banner Creative
-                              </span>
-                            </div>
-                          }
-                        />
-                      </ScaledStage>
-
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-semibold text-slate-500 tabular-nums">
-                          {previewDevice === 'DESKTOP' ? 'Desktop' : 'Mobile'} · {PREVIEW_WIDTHS[previewDevice]}px wide ·
-                          shown at {Math.round(previewScale * 100)}%
-                        </span>
-                        <div className="flex items-center bg-slate-200/80 p-0.5 rounded-lg text-[10px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewDevice('DESKTOP')}
-                            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
-                              previewDevice === 'DESKTOP' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            Desktop
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewDevice('MOBILE')}
-                            className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
-                              previewDevice === 'MOBILE' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-                            }`}
-                          >
-                            Mobile
-                          </button>
-                        </div>
-                      </div>
-                    </div>
                   )}
                 </div>
-              </div>
-            </div>
 
-            {/* Modal Footer */}
-            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                form="popup-form"
-                disabled={submitting || uploadingImage}
-                className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {submitting ? 'Saving Campaign...' : editingCard ? 'Update Campaign' : 'Publish Campaign'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                {displayMode === 'STANDARD' ? (
+                  <div>
+                    <span className={adminLabel}>Call to action</span>
+                    <Segmented
+                      label="Call to action style"
+                      value={ctaStyle}
+                      onChange={setCtaStyle}
+                      options={[
+                        { value: 'BUTTON', label: 'Button' },
+                        { value: 'LINK', label: 'Text link' },
+                        { value: 'NONE', label: 'None' },
+                      ]}
+                    />
+                  </div>
+                ) : (
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={ctaStyle !== 'NONE'}
+                      onChange={(e) => setCtaStyle(e.target.checked ? 'BUTTON' : 'NONE')}
+                      className="h-3.5 w-3.5 accent-primary dark:accent-[#3d6bff]"
+                    />
+                    <span className="text-[11px] font-semibold text-slate-700 dark:text-[#c3cbdb]">Corner CTA pill</span>
+                  </label>
+                )}
 
-      {/* Custom Delete Confirmation Modal */}
-      {deletingCard && (
-        <div className="fixed inset-0 z-200 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full border border-slate-200 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center mx-auto shadow-xs">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-            </div>
-            <div className="text-center">
-              <h3 className="text-lg font-black text-slate-900">Delete Ad Campaign?</h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium leading-relaxed">
-                Are you sure you want to delete <span className="font-bold text-slate-800">&ldquo;{deletingCard.title || 'Untitled Campaign'}&rdquo;</span>? This action is permanent and cannot be undone.
-              </p>
-            </div>
-
-            {deleteError && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center">
-                {deleteError}
+                <div>
+                  <span className={adminLabel}>Image overlay</span>
+                  <CustomSelect
+                    value={overlay}
+                    onChange={(value) => setOverlay(value as 'NONE' | 'SOFT' | 'STRONG')}
+                    options={[
+                      { value: 'NONE', label: 'None', sublabel: 'Full brightness — no shade at all' },
+                      { value: 'SOFT', label: 'Soft', sublabel: 'Light shade behind the copy' },
+                      { value: 'STRONG', label: 'Strong', sublabel: 'Heavy shade for busy artwork' },
+                    ]}
+                    placeholder="Choose an overlay"
+                  />
+                  <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                    {overlay === 'NONE'
+                      ? 'No shade at all. The glyph shadow carries legibility.'
+                      : 'A shade is drawn under the copy so light artwork cannot swallow the text.'}
+                  </p>
+                </div>
               </div>
             )}
 
-            <div className="flex gap-2.5 pt-2">
+            {(placementType !== 'BANNER' || displayMode === 'STANDARD') && (
+              <>
+                <div>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <label htmlFor="ad-title" className={adminLabel}>Headline</label>
+                    {placementType === 'BANNER' && (
+                      <span
+                        className={`font-mono text-[10px] font-semibold tabular-nums ${
+                          title.length > BANNER_HEADLINE_MAX
+                            ? 'text-amber-700 dark:text-[#ffcf6b]'
+                            : 'text-slate-500 dark:text-[#8a94a8]'
+                        }`}
+                      >
+                        {title.length}/{BANNER_HEADLINE_MAX}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    id="ad-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. 50% weekend deposit bonus"
+                    className={adminField}
+                    required
+                  />
+                  {placementType === 'BANNER' && (
+                    <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                      Phones show one line over the creative (about {BANNER_HEADLINE_MAX} characters), desktop shows two.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                    <label htmlFor="ad-desc" className={adminLabel}>Description body</label>
+                    {placementType === 'BANNER' && (
+                      <span
+                        className={`font-mono text-[10px] font-semibold tabular-nums ${
+                          description.length > BANNER_DESCRIPTION_MAX
+                            ? 'text-amber-700 dark:text-[#ffcf6b]'
+                            : 'text-slate-500 dark:text-[#8a94a8]'
+                        }`}
+                      >
+                        {description.length}/{BANNER_DESCRIPTION_MAX}
+                      </span>
+                    )}
+                  </div>
+                  <textarea
+                    id="ad-desc"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe your promotion, terms, or announcement in detail…"
+                    className={`${adminField} h-auto min-h-22.5 resize-y py-2.5 leading-relaxed`}
+                  />
+                  {placementType === 'BANNER' && (
+                    <p className="mt-1 text-[10px] leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                      Phones show one line over the creative, desktop two. Past {BANNER_DESCRIPTION_MAX} characters the tail is cut, so lead with the offer.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className={adminLabel}>Promotional image</span>
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-primary dark:text-[#8ab4ff]">
+                  Cloudinary WebP delivery
+                </span>
+              </div>
+
+              {placementType === 'BANNER' && (
+                <p className="mb-2 text-[10px] leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                  Mobile creative: <strong className="font-semibold text-slate-700 dark:text-[#c3cbdb]">3:1 · 1200 × 400 px</strong> (~115 px tall),
+                  copy on the left 55%, subject on the right. Desktop creative:{' '}
+                  <strong className="font-semibold text-slate-700 dark:text-[#c3cbdb]">5:1 · 1440 × 288 px</strong> (max 1200 px wide on screen,
+                  ~240 px tall). Upload a separate creative per breakpoint if one crop cannot serve both.
+                </p>
+              )}
+
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <label className={`${adminGhostBtn} ${adminFocus} cursor-pointer`}>
+                    {uploadingImage ? (
+                      <>
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        <span>Uploading…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Upload size={14} strokeWidth={2.1} aria-hidden="true" />
+                        <span>Choose file</span>
+                      </>
+                    )}
+                    <input type="file" accept="image/*" onChange={handleImageFileChange} disabled={uploadingImage} className="hidden" />
+                  </label>
+                  <span className="text-[11px] text-slate-400 dark:text-[#6b7386]">or paste a direct URL</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="url"
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://res.cloudinary.com/… or image link"
+                    aria-label="Image URL"
+                    className={`${adminField} font-mono`}
+                  />
+                  {imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl('')}
+                      className={`${adminFocus} h-10 shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-[#ff5a52]/10 dark:hover:text-[#ff7f76]`}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="ad-cta" className={adminLabel}>Button text</label>
+                <input
+                  id="ad-cta"
+                  type="text"
+                  value={actionText}
+                  onChange={(e) => setActionText(e.target.value)}
+                  placeholder="e.g. Claim bonus, Learn more"
+                  className={adminField}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="ad-url" className={adminLabel}>Target action URL</label>
+                <input
+                  id="ad-url"
+                  type="text"
+                  value={actionUrl}
+                  onChange={(e) => setActionUrl(e.target.value)}
+                  placeholder="e.g. /services or https://…"
+                  className={`${adminField} font-mono`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="ad-order" className={adminLabel}>Sort order</label>
+                <input
+                  id="ad-order"
+                  type="number"
+                  value={order}
+                  onChange={(e) => setOrder(parseInt(e.target.value, 10) || 0)}
+                  className={`${adminField} font-mono tabular-nums`}
+                />
+                <p className="mt-1 text-[10px] text-slate-500 dark:text-[#8a94a8]">Lower numbers appear first.</p>
+              </div>
+
+              <div className="flex items-start pt-5">
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="h-4 w-4 accent-primary dark:accent-[#3d6bff]"
+                  />
+                  <span className="text-xs font-semibold text-slate-800 dark:text-[#eef1f7]">Active (visible to users)</span>
+                </label>
+              </div>
+            </div>
+          </form>
+
+          <div className="flex flex-col space-y-3 lg:col-span-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500 dark:bg-[#3ee6b4]" />
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-600 dark:text-[#a6b0c3]">
+                  Live user preview
+                </span>
+              </div>
+
+              <Segmented
+                label="Preview placement"
+                value={previewTab}
+                onChange={setPreviewTab}
+                options={[
+                  { value: 'POPUP', label: 'Modal view' },
+                  { value: 'BANNER', label: 'Banner view' },
+                ]}
+              />
+            </div>
+
+            <div className="flex min-h-95 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100 p-4 dark:border-white/[0.07] dark:bg-[#121828]/60">
+              {previewTab === 'POPUP' ? (
+                <div className="w-full max-w-[320px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-white/9 dark:bg-[#0d111c]">
+                  <div className="relative flex aspect-4/3 w-full items-center justify-center overflow-hidden bg-slate-50 dark:bg-white/3">
+                    {imageUrl ? (
+                      <Image src={imageUrl} alt="Preview banner" fill className="object-cover" unoptimized />
+                    ) : (
+                      <div className="p-4 text-center text-slate-300 dark:text-[#4a5263]">
+                        <ImagePlus size={36} strokeWidth={1.4} className="mx-auto mb-1.5" aria-hidden="true" />
+                        <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em]">Image preview canvas (4:3)</span>
+                      </div>
+                    )}
+
+                    <div className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-700 shadow-xs backdrop-blur-xs dark:border-white/12 dark:bg-black/50 dark:text-[#eef1f7]">
+                      <X size={12} strokeWidth={2.4} aria-hidden="true" />
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 text-center">
+                    <h4 className="line-clamp-1 text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+                      {title || 'Your headline here'}
+                    </h4>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500 sm:line-clamp-3 dark:text-[#8a94a8]">
+                      {description || 'This is how your description text will appear to visitors.'}
+                    </p>
+
+                    <div className="mt-3">
+                      <span className="inline-block w-full rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-xs dark:bg-[#3d6bff] dark:text-[#0a0e19]">
+                        {actionText || 'Learn more'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="w-full">
+                  <ScaledStage width={PREVIEW_WIDTHS[previewDevice]} onScaleChange={setPreviewScale}>
+                    <PromoBannerCard
+                      size={previewDevice === 'DESKTOP' ? 'desktop' : 'mobile'}
+                      interactive={false}
+                      title={title || 'Banner headline here'}
+                      description={description || 'Promotional message text displayed inside the dashboard.'}
+                      image={imageUrl || null}
+                      actionText={actionText || 'Learn More'}
+                      actionUrl={actionUrl || '/preview'}
+                      isExternal={actionUrl.startsWith('http')}
+                      displayMode={displayMode}
+                      showBadge={showBadge}
+                      showDescription={showDescription}
+                      ctaStyle={ctaStyle}
+                      overlay={overlay}
+                      dots={<CarouselDots count={3} activeIndex={0} tone="light" />}
+                      emptyState={
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+                            Upload banner creative
+                          </span>
+                        </div>
+                      }
+                    />
+                  </ScaledStage>
+
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#8a94a8]">
+                      {previewDevice === 'DESKTOP' ? 'Desktop' : 'Mobile'} · {PREVIEW_WIDTHS[previewDevice]}px · shown at {Math.round(previewScale * 100)}%
+                    </span>
+                    <Segmented
+                      label="Preview device"
+                      value={previewDevice}
+                      onChange={setPreviewDevice}
+                      options={[
+                        { value: 'DESKTOP', label: 'Desktop' },
+                        { value: 'MOBILE', label: 'Mobile' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2.5 border-t border-slate-100 bg-slate-50/60 px-5 py-3.5 dark:border-white/[0.07] dark:bg-white/2 sm:px-6">
+          <button type="button" onClick={() => setIsModalOpen(false)} className={`${adminGhostBtn} h-10 ${adminFocus}`}>
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="popup-form"
+            disabled={submitting || uploadingImage}
+            className={`${adminPrimaryBtn} h-10 ${adminFocus}`}
+          >
+            {submitting ? 'Saving…' : editingCard ? 'Update campaign' : 'Publish campaign'}
+          </button>
+        </div>
+      </Modal>
+
+      <Modal
+        open={deletingCard !== null}
+        onClose={() => {
+          setDeletingCard(null);
+          setDeleteError('');
+        }}
+        labelledBy="delete-ad-title"
+        showClose={false}
+        panelClassName={`${modalPanel} max-w-sm`}
+      >
+        {deletingCard && (
+          <>
+            <div className="mb-5 flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]">
+                <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="delete-ad-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+                  Delete ad campaign?
+                </h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                  <span className="font-semibold text-slate-900 dark:text-[#eef1f7]">&ldquo;{deletingCard.title || 'Untitled campaign'}&rdquo;</span> will be permanently removed.
+                </p>
+              </div>
+            </div>
+            {deleteError && (
+              <div className="mb-4">
+                <ErrorBanner message={deleteError} />
+              </div>
+            )}
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => {
@@ -1692,250 +1570,223 @@ export default function AdminAdsPage() {
                   setDeleteError('');
                 }}
                 disabled={isDeleting}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
               >
                 Cancel
               </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={isDeleting}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {isDeleting ? 'Deleting...' : 'Yes, Delete'}
+              <button type="button" onClick={confirmDelete} disabled={isDeleting} className={`${roseBtn} flex-1 ${adminFocus}`}>
+                <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                {isDeleting ? 'Deleting…' : 'Delete'}
               </button>
+            </div>
+          </>
+        )}
+      </Modal>
+
+      <Modal
+        open={announcementModalOpen}
+        onClose={() => setAnnouncementModalOpen(false)}
+        labelledBy="announcement-title"
+        panelClassName={modalPanel}
+      >
+        <div className="mb-5 pr-8">
+          <h2 id="announcement-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+            {editingAnnouncement ? 'Edit ticker update' : 'New ticker update'}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+            Configure announcement text, link, and indicator style for the dashboard marquee.
+          </p>
+        </div>
+
+        <form id="announcement-form" onSubmit={handleSaveAnnouncement} className="space-y-4">
+          {announcementError && <ErrorBanner message={announcementError} />}
+
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="ann-text" className={adminLabel}>
+                Announcement text <span className="text-rose-500">*</span>
+              </label>
+              <span className="font-mono text-[10px] tabular-nums text-slate-400 dark:text-[#6b7386]">{annText.length}/300</span>
+            </div>
+            <input
+              id="ann-text"
+              type="text"
+              maxLength={300}
+              value={annText}
+              onChange={(e) => setAnnText(e.target.value)}
+              placeholder="e.g. Instant automatic order processing running 24/7"
+              className={adminField}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="ann-url" className={adminLabel}>
+                Link URL <span className="font-normal normal-case tracking-normal text-slate-400 dark:text-[#6b7386]">(optional)</span>
+              </label>
+              <input
+                id="ann-url"
+                type="url"
+                value={annLinkUrl}
+                onChange={(e) => setAnnLinkUrl(e.target.value)}
+                placeholder="https://… or /dashboard/…"
+                className={`${adminField} font-mono`}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="ann-link-text" className={adminLabel}>
+                Link anchor text <span className="font-normal normal-case tracking-normal text-slate-400 dark:text-[#6b7386]">(optional)</span>
+              </label>
+              <input
+                id="ann-link-text"
+                type="text"
+                value={annLinkText}
+                onChange={(e) => setAnnLinkText(e.target.value)}
+                placeholder="e.g. zapotp.com or Learn more"
+                className={adminField}
+              />
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Announcement Create / Edit Modal */}
-      {announcementModalOpen && (
-        <div className="fixed inset-0 z-200 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-white w-full max-w-2xl rounded-3xl border border-slate-200 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-              <div>
-                <h2 className="text-lg font-black text-slate-900">
-                  {editingAnnouncement ? 'Edit Ticker Update' : 'New Ticker Update'}
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Configure announcement text, link, and indicator style for the dashboard marquee.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAnnouncementModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+          <div>
+            <span className={adminLabel}>Indicator dot color</span>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {ANNOUNCEMENT_COLORS.map((col) => {
+                const selected = annColor === col.id;
+                return (
+                  <button
+                    key={col.id}
+                    type="button"
+                    onClick={() => setAnnColor(col.id)}
+                    aria-pressed={selected}
+                    className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 text-left transition-colors ${adminFocus} ${
+                      selected
+                        ? 'border-primary bg-blue-50/60 ring-1 ring-primary/20 dark:border-[#3d6bff] dark:bg-[#3d6bff]/10 dark:ring-[#3d6bff]/30'
+                        : 'border-slate-200 hover:border-slate-300 dark:border-white/9 dark:hover:border-white/18'
+                    }`}
+                  >
+                    <span className={`h-3 w-3 shrink-0 rounded-full ${col.dot}`} />
+                    <span className="line-clamp-1 text-xs font-medium text-slate-800 dark:text-[#eef1f7]">{col.name}</span>
+                  </button>
+                );
+              })}
             </div>
+          </div>
 
-            {/* Modal Body */}
-            <form id="announcement-form" onSubmit={handleSaveAnnouncement} className="overflow-y-auto p-6 space-y-5">
-              {announcementError && (
-                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                  {announcementError}
-                </div>
-              )}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-[#121828]/60">
+              <input
+                type="checkbox"
+                checked={annIsPing}
+                onChange={(e) => setAnnIsPing(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-primary dark:accent-[#3d6bff]"
+              />
+              <span>
+                <span className="block text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">Pulsing ping animation</span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-[#8a94a8]">Creates an animated radar pulse on the dot.</span>
+              </span>
+            </label>
 
-              {/* Text Input */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                    Announcement Text <span className="text-rose-500">*</span>
-                  </label>
-                  <span className="text-[11px] font-mono text-slate-400">{annText.length}/300</span>
-                </div>
-                <input
-                  type="text"
-                  maxLength={300}
-                  value={annText}
-                  onChange={(e) => setAnnText(e.target.value)}
-                  placeholder="e.g., Instant automatic order processing running 24/7"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                  required
-                />
-              </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-white/[0.07] dark:bg-[#121828]/60">
+              <input
+                type="checkbox"
+                checked={annIsActive}
+                onChange={(e) => setAnnIsActive(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-primary dark:accent-[#3d6bff]"
+              />
+              <span>
+                <span className="block text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">Active / visible</span>
+                <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-[#8a94a8]">Toggle whether this item is currently displayed.</span>
+              </span>
+            </label>
+          </div>
 
-              {/* Links */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Link URL <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="url"
-                    value={annLinkUrl}
-                    onChange={(e) => setAnnLinkUrl(e.target.value)}
-                    placeholder="https://... or /dashboard/..."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                  />
-                </div>
+          <div>
+            <label htmlFor="ann-order" className={adminLabel}>Display order</label>
+            <input
+              id="ann-order"
+              type="number"
+              value={annSortOrder}
+              onChange={(e) => setAnnSortOrder(parseInt(e.target.value) || 0)}
+              placeholder="0"
+              className={`${adminField} w-32 font-mono tabular-nums`}
+            />
+            <p className="mt-1 text-[11px] text-slate-400 dark:text-[#6b7386]">Lower numbers scroll first in the ticker sequence.</p>
+          </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Link Anchor Text <span className="text-slate-400 font-normal">(Optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={annLinkText}
-                    onChange={(e) => setAnnLinkText(e.target.value)}
-                    placeholder="e.g., zapotp.com or Learn more"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary"
-                  />
-                </div>
-              </div>
-
-              {/* Indicator Dot Color */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Indicator Dot Color
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {ANNOUNCEMENT_COLORS.map((col) => {
-                    const isSelected = annColor === col.id;
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => setAnnColor(col.id)}
-                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
-                          isSelected
-                            ? 'border-primary bg-blue-50/50 ring-1 ring-primary/20'
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <span className={`w-3 h-3 rounded-full ${col.dot} shrink-0`} />
-                        <span className="text-xs font-bold text-slate-800 line-clamp-1">{col.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Settings: Ping pulse & Active status */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/50">
-                  <input
-                    type="checkbox"
-                    id="ann_is_ping"
-                    checked={annIsPing}
-                    onChange={(e) => setAnnIsPing(e.target.checked)}
-                    className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
-                  />
-                  <label htmlFor="ann_is_ping" className="text-xs font-bold text-slate-800 cursor-pointer">
-                    Pulsing Ping Animation
-                    <span className="block text-[11px] font-normal text-slate-500">
-                      Creates an animated radar pulse on the dot
-                    </span>
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/50">
-                  <input
-                    type="checkbox"
-                    id="ann_is_active"
-                    checked={annIsActive}
-                    onChange={(e) => setAnnIsActive(e.target.checked)}
-                    className="w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
-                  />
-                  <label htmlFor="ann_is_active" className="text-xs font-bold text-slate-800 cursor-pointer">
-                    Active / Visible
-                    <span className="block text-[11px] font-normal text-slate-500">
-                      Toggle whether this item is currently displayed
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                  Display Order
-                </label>
-                <input
-                  type="number"
-                  value={annSortOrder}
-                  onChange={(e) => setAnnSortOrder(parseInt(e.target.value) || 0)}
-                  placeholder="0"
-                  className="w-32 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
-                />
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Lower numbers scroll first in the ticker sequence.
-                </p>
-              </div>
-
-              {/* Live In-Modal Preview */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                  Live Item Preview
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/60">
+            <span className="block font-mono text-[9px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+              Live item preview
+            </span>
+            <div className="inline-flex max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700 shadow-xs dark:border-white/8 dark:bg-white/3 dark:text-[#c3cbdb]">
+              {annIsPing ? (
+                <span className="relative flex h-2 w-2 shrink-0">
+                  <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${getDotColor(annColor)}`} />
+                  <span className={`relative inline-flex h-2 w-2 rounded-full ${getDotColor(annColor)}`} />
                 </span>
-                <div className="inline-flex items-center gap-2 text-slate-700 text-xs bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-xs">
-                  {annIsPing ? (
-                    <span className="relative flex h-2 w-2 shrink-0">
-                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${getDotColor(annColor)}`} />
-                      <span className={`relative inline-flex rounded-full h-2 w-2 ${getDotColor(annColor)}`} />
-                    </span>
-                  ) : (
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${getDotColor(annColor)}`} />
-                  )}
-                  <span className="font-medium">{annText || 'Your announcement text preview will appear here...'}</span>
-                  {annLinkUrl && (
-                    <span className="text-primary font-bold hover:underline cursor-pointer">
-                      {annLinkText || 'Learn more'}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </form>
-
-            {/* Modal Footer */}
-            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setAnnouncementModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                form="announcement-form"
-                disabled={announcementSubmitting}
-                className="px-5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {announcementSubmitting ? 'Saving...' : editingAnnouncement ? 'Update Announcement' : 'Add Announcement'}
-              </button>
+              ) : (
+                <span className={`h-2 w-2 shrink-0 rounded-full ${getDotColor(annColor)}`} />
+              )}
+              <span className="truncate font-medium">{annText || 'Your announcement text preview will appear here…'}</span>
+              {annLinkUrl && (
+                <span className="shrink-0 font-semibold text-primary dark:text-[#8ab4ff]">{annLinkText || 'Learn more'}</span>
+              )}
             </div>
           </div>
+        </form>
+
+        <div className="mt-5 flex justify-end gap-2.5 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
+          <button
+            type="button"
+            onClick={() => setAnnouncementModalOpen(false)}
+            className={`${adminGhostBtn} h-10 ${adminFocus}`}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="announcement-form"
+            disabled={announcementSubmitting}
+            className={`${adminPrimaryBtn} h-10 ${adminFocus}`}
+          >
+            {announcementSubmitting ? 'Saving…' : editingAnnouncement ? 'Update announcement' : 'Add announcement'}
+          </button>
         </div>
-      )}
+      </Modal>
 
-      {/* Announcement Delete Confirmation Modal */}
-      {deletingAnnouncement && (
-        <div className="fixed inset-0 z-200 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full border border-slate-200 shadow-2xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200/80 text-rose-600 flex items-center justify-center mx-auto shadow-xs">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+      <Modal
+        open={deletingAnnouncement !== null}
+        onClose={() => setDeletingAnnouncement(null)}
+        labelledBy="delete-announcement-title"
+        showClose={false}
+        panelClassName={`${modalPanel} max-w-sm`}
+      >
+        {deletingAnnouncement && (
+          <>
+            <div className="mb-5 flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]">
+                <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="delete-announcement-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+                  Delete ticker update?
+                </h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                  <span className="font-semibold text-slate-900 dark:text-[#eef1f7]">
+                    &ldquo;{deletingAnnouncement.text.slice(0, 48)}{deletingAnnouncement.text.length > 48 ? '…' : ''}&rdquo;
+                  </span>{' '}
+                  will be removed from all user dashboards.
+                </p>
+              </div>
             </div>
-            <div className="text-center">
-              <h3 className="text-lg font-black text-slate-900">Delete Ticker Update?</h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium leading-relaxed">
-                Are you sure you want to delete <span className="font-bold text-slate-800">&ldquo;{deletingAnnouncement.text.slice(0, 40)}...&rdquo;</span>? This will immediately remove it from all user dashboards.
-              </p>
-            </div>
-
-            <div className="flex gap-2.5 pt-2">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeletingAnnouncement(null)}
                 disabled={isDeletingAnnouncement}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}
               >
                 Cancel
               </button>
@@ -1943,15 +1794,15 @@ export default function AdminAdsPage() {
                 type="button"
                 onClick={confirmDeleteAnnouncement}
                 disabled={isDeletingAnnouncement}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white hover:bg-rose-700 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
+                className={`${roseBtn} flex-1 ${adminFocus}`}
               >
-                {isDeletingAnnouncement ? 'Deleting...' : 'Yes, Delete'}
+                <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                {isDeletingAnnouncement ? 'Deleting…' : 'Delete'}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }
-

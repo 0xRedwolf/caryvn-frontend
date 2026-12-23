@@ -1,9 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { Banknote, Clock, ImageOff, ReceiptText, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminApi } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import Modal from '@/components/ui/Modal';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminStatCard,
+  adminCard,
+  adminDangerBtn,
+  adminField,
+  adminFocus,
+  adminGhostBtn,
+  adminLabel,
+  adminPrimaryBtn,
+} from '@/components/admin/ui/Kit';
 
 interface PendingDeposit {
   id: string;
@@ -16,29 +30,53 @@ interface PendingDeposit {
   status: string;
 }
 
-const CRYPTO_GATEWAYS = new Set([
-  'binance_pay', 'on_chain_usdt_trc20', 'on_chain_usdt_bep20', 'on_chain_sol',
-]);
+const CRYPTO_GATEWAYS = new Set(['binance_pay', 'on_chain_usdt_trc20', 'on_chain_usdt_bep20', 'on_chain_sol']);
 
-const GATEWAY_META: Record<string, { label: string; color: string; isCrypto: boolean }> = {
-  manual:              { label: 'Bank Transfer',  color: 'bg-blue-500/10 text-blue-400 border-blue-500/20',    isCrypto: false },
-  nexapay:             { label: 'NexaPay',        color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20', isCrypto: false },
-  binance_pay:         { label: 'Binance Pay',    color: 'bg-amber-500/10 text-amber-400 border-amber-500/20', isCrypto: true  },
-  on_chain_usdt_trc20: { label: 'USDT-TRC20',     color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20', isCrypto: true },
-  on_chain_usdt_bep20: { label: 'USDT-BEP20',     color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20', isCrypto: true },
-  on_chain_sol:        { label: 'USDC-SOL',         color: 'bg-purple-500/10 text-purple-400 border-purple-500/20',   isCrypto: true },
+const GATEWAY_META: Record<string, { label: string; chip: string; isCrypto: boolean }> = {
+  manual: {
+    label: 'Bank transfer',
+    chip: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]',
+    isCrypto: false,
+  },
+  nexapay: {
+    label: 'NexaPay',
+    chip: 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-[#6b78ff]/25 dark:bg-[#6b78ff]/12 dark:text-[#aab3ff]',
+    isCrypto: false,
+  },
+  binance_pay: {
+    label: 'Binance Pay',
+    chip: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]',
+    isCrypto: true,
+  },
+  on_chain_usdt_trc20: {
+    label: 'USDT · TRC20',
+    chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]',
+    isCrypto: true,
+  },
+  on_chain_usdt_bep20: {
+    label: 'USDT · BEP20',
+    chip: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]',
+    isCrypto: true,
+  },
+  on_chain_sol: {
+    label: 'USDC · SOL',
+    chip: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]',
+    isCrypto: true,
+  },
 };
 
+const NEUTRAL_CHIP =
+  'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/9 dark:bg-white/5 dark:text-[#a6b0c3]';
+
 function MethodBadge({ gateway }: { gateway: string }) {
-  const meta = GATEWAY_META[gateway] ?? { label: gateway, color: 'bg-surface-darker text-text-secondary border-border-dark', isCrypto: false };
+  const meta = GATEWAY_META[gateway] ?? { label: gateway, chip: NEUTRAL_CHIP, isCrypto: false };
   return (
-    <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${meta.color}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${meta.chip}`}>
       {meta.label}
     </span>
   );
 }
 
-// Modal for approving crypto deposits — requires admin to input the naira equivalent
 function CryptoApprovalModal({
   deposit,
   onConfirm,
@@ -53,100 +91,110 @@ function CryptoApprovalModal({
   const [creditNaira, setCreditNaira] = useState('');
   const usdAmount = parseFloat(deposit.amount);
   const nairaAmount = parseFloat(creditNaira);
-  const impliedRate = !isNaN(nairaAmount) && nairaAmount > 0 && !isNaN(usdAmount) && usdAmount > 0
-    ? (nairaAmount / usdAmount).toLocaleString('en-NG', { maximumFractionDigits: 2 })
-    : null;
+  const impliedRate =
+    !isNaN(nairaAmount) && nairaAmount > 0 && !isNaN(usdAmount) && usdAmount > 0
+      ? (nairaAmount / usdAmount).toLocaleString('en-NG', { maximumFractionDigits: 2 })
+      : null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="bg-surface-dark rounded-2xl border border-border-dark p-6 max-w-sm w-full shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-5">
-          <div className="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center flex-shrink-0">
-            <svg className="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-[#eef1f7]">Approve Crypto Deposit</h3>
-            <p className="text-text-secondary text-sm">{deposit.user_email}</p>
-          </div>
-        </div>
-
-        {/* Deposit summary */}
-        <div className="bg-surface-darker rounded-xl border border-border-dark p-4 mb-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-text-secondary text-sm">Method</span>
-            <MethodBadge gateway={deposit.payment_gateway} />
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-text-secondary text-sm">Deposited (USD)</span>
-            <span className="text-slate-900 dark:text-[#eef1f7] font-semibold font-mono">${usdAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</span>
-          </div>
-          {deposit.payment_reference && (
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-text-secondary text-sm flex-shrink-0">
-                {deposit.payment_gateway === 'binance_pay' ? 'Order ID' : 'TXID'}
-              </span>
-              <span className="text-slate-900 dark:text-[#eef1f7] text-xs font-mono bg-surface-dark rounded px-2 py-1 truncate max-w-[170px]" title={deposit.payment_reference}>
-                {deposit.payment_reference}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Naira credit input */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium text-slate-900 dark:text-[#eef1f7] mb-1.5">
-            Amount to Credit <span className="text-text-secondary font-normal">(₦)</span>
-          </label>
-          <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-text-secondary font-medium">₦</span>
-            <input
-              type="number"
-              className="input w-full pl-9 font-mono text-center"
-              placeholder="e.g. 15000"
-              min="1"
-              value={creditNaira}
-              onChange={(e) => setCreditNaira(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Live implied rate */}
-        <div className={`rounded-xl border px-4 py-3 mb-5 transition-all ${impliedRate ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-surface-darker border-border-dark'}`}>
-          <div className="flex items-center justify-between">
-            <span className="text-text-secondary text-sm">Implied Rate</span>
-            {impliedRate ? (
-              <span className="text-emerald-400 font-semibold font-mono">₦{impliedRate} / $1 USDT</span>
-            ) : (
-              <span className="text-text-secondary/50 text-sm italic">enter amount above</span>
-            )}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3">
-          <button
-            onClick={onCancel}
-            disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-border-dark text-text-secondary hover:text-slate-900 dark:hover:text-white text-sm transition-colors disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => { if (!isNaN(nairaAmount) && nairaAmount > 0) onConfirm(nairaAmount); }}
-            disabled={loading || isNaN(nairaAmount) || nairaAmount <= 0}
-            className="flex-1 px-4 py-2.5 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600 text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {loading
-              ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Crediting...</>
-              : `Credit ₦${isNaN(nairaAmount) ? '0' : nairaAmount.toLocaleString()}`}
-          </button>
+    <Modal
+      open
+      onClose={onCancel}
+      labelledBy="crypto-approval-title"
+      panelClassName="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] sm:p-6 dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]"
+    >
+      <div className="mb-5 flex items-start gap-3 pr-8">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-600 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffcf6b]">
+          <Banknote size={18} strokeWidth={1.9} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h2 id="crypto-approval-title" className="text-sm font-semibold">Approve crypto deposit</h2>
+          <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-[#8a94a8]">{deposit.user_email}</p>
         </div>
       </div>
-    </div>
+
+      <div className="mb-5 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs dark:border-white/[0.07] dark:bg-[#121828]/60">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-slate-500 dark:text-[#8a94a8]">Method</span>
+          <MethodBadge gateway={deposit.payment_gateway} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-slate-500 dark:text-[#8a94a8]">Deposited (USD)</span>
+          <span className="font-mono font-semibold tabular-nums">
+            ${usdAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT
+          </span>
+        </div>
+        {deposit.payment_reference && (
+          <div className="flex items-start justify-between gap-3">
+            <span className="shrink-0 text-slate-500 dark:text-[#8a94a8]">
+              {deposit.payment_gateway === 'binance_pay' ? 'Order ID' : 'TXID'}
+            </span>
+            <span
+              className="max-w-45 truncate rounded-md border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] dark:border-white/8 dark:bg-white/4"
+              title={deposit.payment_reference}
+            >
+              {deposit.payment_reference}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="credit-naira" className={adminLabel}>
+          Amount to credit (₦)
+        </label>
+        <div className="relative">
+          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 dark:text-[#6b7386]">₦</span>
+          <input
+            id="credit-naira"
+            type="number"
+            min="1"
+            placeholder="e.g. 15000"
+            value={creditNaira}
+            onChange={(e) => setCreditNaira(e.target.value)}
+            className={`${adminField} h-12 pl-9 font-mono text-sm tabular-nums`}
+          />
+        </div>
+      </div>
+
+      <div
+        className={`mb-5 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
+          impliedRate
+            ? 'border-emerald-200 bg-emerald-50 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10'
+            : 'border-slate-200 bg-slate-50/70 dark:border-white/[0.07] dark:bg-[#121828]/60'
+        }`}
+      >
+        <span className="text-slate-500 dark:text-[#8a94a8]">Implied rate</span>
+        {impliedRate ? (
+          <span className="font-mono font-semibold text-emerald-700 dark:text-[#7ff0cd]">₦{impliedRate} / $1 USDT</span>
+        ) : (
+          <span className="italic text-slate-400 dark:text-[#6b7386]">Enter amount above</span>
+        )}
+      </div>
+
+      <div className="flex gap-2.5">
+        <button type="button" onClick={onCancel} disabled={loading} className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!isNaN(nairaAmount) && nairaAmount > 0) onConfirm(nairaAmount);
+          }}
+          disabled={loading || isNaN(nairaAmount) || nairaAmount <= 0}
+          className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {loading ? (
+            <>
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+              Crediting…
+            </>
+          ) : (
+            `Credit ₦${isNaN(nairaAmount) ? '0' : nairaAmount.toLocaleString()}`
+          )}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -157,215 +205,279 @@ export default function AdminPendingDepositsPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [cryptoApprovalTarget, setCryptoApprovalTarget] = useState<PendingDeposit | null>(null);
+  const [error, setError] = useState('');
+  const [rejecting, setRejecting] = useState<PendingDeposit | null>(null);
 
-  useEffect(() => {
-    if (token) loadDeposits();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  async function loadDeposits() {
+  const loadDeposits = useCallback(async () => {
+    if (!token) return;
     setLoading(true);
-    const res = await adminApi.getPendingDeposits(token!);
+    const res = await adminApi.getPendingDeposits(token);
     if (res.data) setDeposits(res.data as PendingDeposit[]);
     setLoading(false);
-  };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    (async () => {
+      const res = await adminApi.getPendingDeposits(token);
+      if (!active) return;
+      if (res.data) setDeposits(res.data as PendingDeposit[]);
+      setLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const handleApproveClick = (deposit: PendingDeposit) => {
     if (CRYPTO_GATEWAYS.has(deposit.payment_gateway)) {
-      // Crypto: open modal first
       setCryptoApprovalTarget(deposit);
     } else {
-      // Bank transfer: approve directly
       handleVerify(deposit.id);
     }
   };
 
   const handleVerify = async (id: string, creditNaira?: number) => {
     if (!token) return;
+    setError('');
     setActionLoading(`verify-${id}`);
     const res = await adminApi.verifyTransaction(id, token, creditNaira);
     setActionLoading(null);
     setCryptoApprovalTarget(null);
     if (!res.error) {
-      setDeposits(prev => prev.filter(d => d.id !== id));
+      setDeposits((prev) => prev.filter((d) => d.id !== id));
     } else {
-      alert(`Error: ${res.error}`);
+      setError(res.error);
     }
   };
 
   const handleFail = async (id: string) => {
     if (!token) return;
-    if (!confirm('Reject this deposit? The proof image will be permanently deleted.')) return;
+    setError('');
     setActionLoading(`fail-${id}`);
     const res = await adminApi.failTransaction(id, token);
     setActionLoading(null);
+    setRejecting(null);
     if (!res.error) {
-      setDeposits(prev => prev.filter(d => d.id !== id));
+      setDeposits((prev) => prev.filter((d) => d.id !== id));
     } else {
-      alert(`Error: ${res.error}`);
+      setError(res.error);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const cryptoCount = deposits.filter((d) => CRYPTO_GATEWAYS.has(d.payment_gateway)).length;
+  const bankCount = deposits.length - cryptoCount;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#eef1f7] mb-1">Manual Deposits</h1>
-          <p className="text-text-secondary">Verify and approve manual user top-ups</p>
-        </div>
-        <button onClick={loadDeposits} className="btn-secondary flex items-center">
-          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Refresh
-        </button>
+    <div className="animate-in fade-in space-y-6 pb-12 text-slate-900 duration-200 dark:text-[#eef1f7]">
+      <AdminPageHeader
+        title="Manual deposits"
+        description="Verify and approve manual customer top-ups before funds are credited."
+        actions={
+          <button type="button" onClick={loadDeposits} disabled={loading} className={`${adminGhostBtn} ${adminFocus}`}>
+            <RefreshCw size={14} strokeWidth={2} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
+            Refresh
+          </button>
+        }
+      />
+
+      <div className="grid grid-cols-3 gap-3.5">
+        <AdminStatCard label="Pending review" value={deposits.length.toLocaleString()} icon={Clock} tone="amber" loading={loading} />
+        <AdminStatCard label="Bank transfers" value={bankCount.toLocaleString()} icon={Banknote} tone="blue" loading={loading} />
+        <AdminStatCard label="Crypto" value={cryptoCount.toLocaleString()} icon={ReceiptText} tone="violet" loading={loading} />
       </div>
 
-      {deposits.length === 0 ? (
-        <div className="bg-surface-dark border border-border-dark rounded-xl p-8 text-center">
-          <svg className="w-12 h-12 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <h3 className="text-lg font-medium text-slate-900 dark:text-[#eef1f7] mb-1">No Pending Deposits</h3>
-          <p className="text-text-secondary text-sm">All manual top-ups have been processed.</p>
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]"
+        >
+          <span>{error}</span>
+          <button type="button" onClick={() => setError('')} aria-label="Dismiss error" className="cursor-pointer opacity-60 hover:opacity-100">
+            ✕
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-96 rounded-2xl skeleton" />
+          ))}
+        </div>
+      ) : deposits.length === 0 ? (
+        <div className={adminCard}>
+          <AdminEmpty
+            icon={ShieldCheck}
+            title="No pending deposits"
+            hint="All manual top-ups have been processed. New proof uploads appear here automatically."
+          />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {deposits.map(deposit => {
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {deposits.map((deposit) => {
             const isCrypto = CRYPTO_GATEWAYS.has(deposit.payment_gateway);
             return (
-              <div key={deposit.id} className="bg-surface-dark border border-border-dark rounded-xl overflow-hidden flex flex-col">
-
-                {/* Proof image / placeholder */}
-                <div
-                  className={`h-48 w-full bg-surface-darker relative border-b border-border-dark group ${deposit.payment_proof ? 'cursor-pointer' : ''}`}
+              <article key={deposit.id} className={`${adminCard} flex flex-col overflow-hidden`}>
+                <button
+                  type="button"
+                  disabled={!deposit.payment_proof}
                   onClick={() => deposit.payment_proof && setSelectedImage(deposit.payment_proof)}
+                  aria-label={deposit.payment_proof ? `View payment proof from ${deposit.user_email}` : 'No proof uploaded'}
+                  className={`group relative h-44 w-full shrink-0 overflow-hidden border-b border-slate-100 bg-slate-50 dark:border-white/6 dark:bg-[#0a0e19] ${
+                    deposit.payment_proof ? 'cursor-zoom-in' : 'cursor-default'
+                  }`}
                 >
                   {deposit.payment_proof ? (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={deposit.payment_proof} alt="Payment Proof" className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <svg className="w-8 h-8 text-slate-900 dark:text-[#eef1f7]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
-                        </svg>
-                      </div>
+                      <img src={deposit.payment_proof} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+                      <span className="absolute inset-0 flex items-center justify-center bg-slate-950/55 opacity-0 transition-opacity group-hover:opacity-100">
+                        <span className="rounded-lg border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+                          View full proof
+                        </span>
+                      </span>
                     </>
                   ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-text-secondary">
-                      <svg className="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <span className="text-sm">No Screenshot</span>
-                    </div>
+                    <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-[#6b7386]">
+                      <ImageOff size={26} strokeWidth={1.6} aria-hidden="true" />
+                      <span className="text-[11px] font-medium">No screenshot uploaded</span>
+                    </span>
                   )}
-                </div>
+                </button>
 
-                <div className="p-5 flex-1 flex flex-col gap-3">
-                  {/* Amount + method */}
+                <div className="flex flex-1 flex-col gap-3 p-5">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs text-text-secondary mb-0.5">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
                         {isCrypto ? 'Deposited' : 'Amount'}
                       </p>
-                      {isCrypto ? (
-                        <p className="text-xl font-bold text-amber-400">
-                          ${parseFloat(deposit.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT
-                        </p>
-                      ) : (
-                        <p className="text-xl font-bold text-emerald-400">{formatCurrency(deposit.amount)}</p>
-                      )}
+                      <p className={`mt-0.5 font-mono text-xl font-bold tabular-nums ${isCrypto ? 'text-amber-600 dark:text-[#ffcf6b]' : 'text-emerald-600 dark:text-[#3ee6b4]'}`}>
+                        {isCrypto
+                          ? `$${parseFloat(deposit.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} USDT`
+                          : formatCurrency(deposit.amount)}
+                      </p>
                     </div>
                     <MethodBadge gateway={deposit.payment_gateway} />
                   </div>
 
-                  {/* Crypto notice */}
                   {isCrypto && (
-                    <p className="text-xs text-amber-400/80 bg-amber-500/5 border border-amber-500/15 rounded-lg px-3 py-2">
-                      ⚡ You will set the ₦ credit amount when approving
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]">
+                      You set the naira credit amount when approving this crypto deposit.
                     </p>
                   )}
 
-                  {/* User */}
-                  <div>
-                    <p className="text-xs text-text-secondary mb-0.5">User</p>
-                    <p className="text-sm text-slate-900 dark:text-[#eef1f7] font-medium truncate">{deposit.user_email}</p>
-                  </div>
-
-                  {/* TXID / Order ID */}
-                  {deposit.payment_reference && (
-                    <div>
-                      <p className="text-xs text-text-secondary mb-0.5">
-                        {deposit.payment_gateway === 'binance_pay' ? 'Order ID' : 'TXID / Reference'}
-                      </p>
-                      <p className="text-xs text-white font-mono bg-surface-darker rounded px-2 py-1 truncate" title={deposit.payment_reference}>
-                        {deposit.payment_reference}
-                      </p>
+                  <dl className="space-y-2 text-xs">
+                    <div className="min-w-0">
+                      <dt className="text-[11px] text-slate-500 dark:text-[#8a94a8]">Customer</dt>
+                      <dd className="mt-0.5 truncate font-medium" title={deposit.user_email}>{deposit.user_email}</dd>
                     </div>
-                  )}
+                    {deposit.payment_reference && (
+                      <div className="min-w-0">
+                        <dt className="text-[11px] text-slate-500 dark:text-[#8a94a8]">
+                          {deposit.payment_gateway === 'binance_pay' ? 'Order ID' : 'TXID / reference'}
+                        </dt>
+                        <dd
+                          className="mt-0.5 truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] dark:border-white/8 dark:bg-white/4 dark:text-[#c3cbdb]"
+                          title={deposit.payment_reference}
+                        >
+                          {deposit.payment_reference}
+                        </dd>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-3 text-[11px] text-slate-400 dark:text-[#6b7386]">
+                      <dt>Submitted</dt>
+                      <dd className="tabular-nums">{formatDate(deposit.created_at)}</dd>
+                    </div>
+                  </dl>
 
-                  {/* Date */}
-                  <p className="text-xs text-text-secondary">{formatDate(deposit.created_at)}</p>
-
-                  {/* Actions */}
-                  <div className="mt-auto grid grid-cols-2 gap-3 pt-3 border-t border-border-dark">
+                  <div className="mt-auto grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3.5 dark:border-white/6">
                     <button
-                      onClick={() => handleFail(deposit.id)}
+                      type="button"
+                      onClick={() => setRejecting(deposit)}
                       disabled={actionLoading !== null}
-                      className="py-2 px-3 rounded-lg text-sm font-medium bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                      className={`${adminDangerBtn} h-9 ${adminFocus}`}
                     >
-                      {actionLoading === `fail-${deposit.id}` ? 'Rejecting...' : 'Reject'}
+                      {actionLoading === `fail-${deposit.id}` ? 'Rejecting…' : 'Reject'}
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleApproveClick(deposit)}
                       disabled={actionLoading !== null}
-                      className="py-2 px-3 rounded-lg text-sm font-medium bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-50"
+                      className={`${adminPrimaryBtn} h-9 ${adminFocus}`}
                     >
-                      {actionLoading === `verify-${deposit.id}` ? 'Approving...' : isCrypto ? 'Set & Approve →' : 'Approve'}
+                      {actionLoading === `verify-${deposit.id}` ? 'Approving…' : isCrypto ? 'Set & approve' : 'Approve'}
                     </button>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* Fullscreen Image Modal */}
-      {selectedImage && (
-        <div
-          className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4 cursor-zoom-out"
-          onClick={() => setSelectedImage(null)}
-        >
-          <div className="relative max-w-5xl max-h-[90vh] w-full h-full flex items-center justify-center">
+      {/* Fullscreen proof viewer */}
+      <Modal
+        open={!!selectedImage}
+        onClose={() => setSelectedImage(null)}
+        label="Payment proof preview"
+        showClose={false}
+        zClassName="z-120"
+        overlayClassName="bg-black/90"
+        panelClassName="relative flex h-full max-h-[90vh] w-full max-w-5xl items-center justify-center"
+      >
+        {selectedImage && (
+          <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={selectedImage}
-              alt="Payment Proof"
-              className="max-w-full max-h-full object-contain cursor-default"
-              onClick={(e) => e.stopPropagation()}
-            />
+            <img src={selectedImage} alt="Payment proof" className="max-h-full max-w-full rounded-lg object-contain" />
             <button
-              className="absolute top-4 right-4 bg-black/50 hover:bg-black/80 text-white p-2 rounded-full transition-colors"
+              type="button"
               onClick={() => setSelectedImage(null)}
+              aria-label="Close image preview"
+              className="absolute right-0 top-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-slate-950/60 text-white backdrop-blur-md transition-colors hover:bg-slate-950/85 sm:-right-12"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X size={20} strokeWidth={2.2} aria-hidden="true" />
             </button>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
-      {/* Crypto Approval Modal */}
+      {/* Reject confirm */}
+      <Modal
+        open={!!rejecting}
+        onClose={() => setRejecting(null)}
+        labelledBy="reject-deposit-title"
+        panelClassName="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]"
+      >
+        {rejecting && (
+          <>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff8c84]">
+              <X size={22} strokeWidth={2.2} aria-hidden="true" />
+            </div>
+            <div className="mt-4 text-center">
+              <h2 id="reject-deposit-title" className="text-base font-semibold">Reject this deposit?</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                <strong className="font-semibold text-slate-900 dark:text-[#eef1f7]">{rejecting.user_email}</strong> will not be credited and the proof image will be permanently deleted.
+              </p>
+            </div>
+            <div className="mt-5 flex gap-2.5">
+              <button type="button" onClick={() => setRejecting(null)} className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}>
+                Keep pending
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFail(rejecting.id)}
+                disabled={actionLoading !== null}
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl bg-rose-600 text-xs font-semibold text-white transition-colors hover:bg-rose-700 disabled:opacity-50"
+              >
+                {actionLoading === `fail-${rejecting.id}` ? 'Rejecting…' : 'Reject deposit'}
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
+
       {cryptoApprovalTarget && (
         <CryptoApprovalModal
           deposit={cryptoApprovalTarget}

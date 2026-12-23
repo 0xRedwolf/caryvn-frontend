@@ -48,9 +48,9 @@ interface PromoBannerCardProps {
  * viewport width.
  */
 const MEDIA: Record<PromoBannerSize, string> = {
-  auto: 'aspect-[3/1] sm:aspect-[5/1]',
-  mobile: 'aspect-[3/1]',
-  desktop: 'aspect-[5/1]',
+  auto: 'aspect-3/1 sm:aspect-5/1',
+  mobile: 'aspect-3/1',
+  desktop: 'aspect-5/1',
 };
 
 const COPY: Record<PromoBannerSize, string> = {
@@ -178,7 +178,7 @@ export default function PromoBannerCard({
     !isCreative &&
     Boolean(title || (showDescription && description) || hasCta);
 
-  const ctaClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-black shadow-sm transition-colors ${
+  const ctaClass = `inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-white font-semibold shadow-sm transition-colors ${
     interactive ? 'hover:bg-primary-hover cursor-pointer' : ''
   } ${CTA_WIDTH[size]}`;
 
@@ -237,7 +237,7 @@ export default function PromoBannerCard({
 
   return (
     <article
-      className={`relative overflow-hidden border border-slate-200/60 bg-white shadow-md select-none group ${CARD_RADIUS[size]} ${className}`}
+      className={`relative overflow-hidden border border-slate-200/60 bg-white shadow-md select-none group dark:border-white/8 dark:bg-[#0d111c] ${CARD_RADIUS[size]} ${className}`}
     >
       {/* Creative: 3:1 on phones with copy over the left 55%, 5:1 on desktop */}
       <div className={`relative w-full overflow-hidden bg-slate-900 ${MEDIA[size]}`}>
@@ -260,7 +260,7 @@ export default function PromoBannerCard({
         {showsCopy && overlay !== 'NONE' && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-[1] sm:hidden ${MOBILE_SCRIM[overlay]}`}
+            className={`pointer-events-none absolute inset-0 z-1 sm:hidden ${MOBILE_SCRIM[overlay]}`}
           />
         )}
 
@@ -268,18 +268,18 @@ export default function PromoBannerCard({
           <>
             <div
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 z-[1] ${OVERLAY_TONE[overlay].up} ${SCRIM_VISIBILITY[size]}`}
+              className={`pointer-events-none absolute inset-0 z-1 ${OVERLAY_TONE[overlay].up} ${SCRIM_VISIBILITY[size]}`}
             />
             <div
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 z-[1] ${OVERLAY_TONE[overlay].in} ${SCRIM_VISIBILITY[size]}`}
+              className={`pointer-events-none absolute inset-0 z-1 ${OVERLAY_TONE[overlay].in} ${SCRIM_VISIBILITY[size]}`}
             />
           </>
         )}
 
         {showBadge && (
           <span
-            className={`pointer-events-none items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/95 text-primary backdrop-blur-md border border-white/90 shadow-sm ${BADGE_POS[size]}`}
+            className={`pointer-events-none items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/60 text-white backdrop-blur-md border border-white/20 shadow-sm ${BADGE_POS[size]}`}
           >
             Special Announcement
           </span>
@@ -290,7 +290,7 @@ export default function PromoBannerCard({
         {/* Creative mode: the art carries the message, the CTA stays quiet in the corner */}
         {isCreative && hasCta && (
           <span
-            className={`absolute z-10 pointer-events-none inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md font-black text-slate-900 shadow-sm border border-white/80 transition-colors group-hover:bg-white ${CREATIVE_PILL[size]}`}
+            className={`absolute z-10 pointer-events-none inline-flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md font-semibold text-slate-900 shadow-sm border border-white/80 transition-colors group-hover:bg-white ${CREATIVE_PILL[size]}`}
           >
             {actionText || 'Learn More'}
             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -304,7 +304,7 @@ export default function PromoBannerCard({
         {/* Copy: over the left 55% on phones, over the bottom band on desktop. Absent in creative mode. */}
         {showsCopy && (
           <div className={`${COPY[size]} ${COPY_SHADOW[size]}`}>
-            {title && <h3 className={`font-black tracking-tight ${TITLE[size]}`}>{title}</h3>}
+            {title && <h3 className={`font-semibold tracking-tight ${TITLE[size]}`}>{title}</h3>}
             {showDescription && description && (
               <p className={`font-medium mt-0.5 sm:mt-1.5 ${BODY[size]}`}>
                 {description}

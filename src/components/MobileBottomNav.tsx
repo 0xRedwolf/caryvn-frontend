@@ -11,6 +11,8 @@ interface NavItem {
   fab?: boolean;
   /** Dispatches the shared chat-sheet event instead of navigating. */
   action?: 'chat';
+  /** Allow the dock label to wrap onto a second line (long route names). */
+  wrapLabel?: boolean;
 }
 
 interface MobileBottomNavProps {
@@ -47,6 +49,7 @@ const ICONS = {
   settings:
     'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
   deposits: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+  phone: 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z',
 };
 
 /** Fire the shared chat-sheet event listened to by FloatingChatMenu. */
@@ -58,7 +61,12 @@ export default function MobileBottomNav({ isAdmin = false, badgeCount = 0 }: Mob
   const pathname = usePathname();
 
   const userItems: NavItem[] = [
-    { name: 'Services', href: '/services', icon: <Icon d={ICONS.grid} /> },
+    {
+      name: 'Virtual Numbers',
+      href: '/dashboard/virtual-numbers',
+      icon: <Icon d={ICONS.phone} />,
+      wrapLabel: true,
+    },
     { name: 'Orders', href: '/dashboard/orders', icon: <Icon d={ICONS.layers} /> },
     { name: 'New Order', href: '/dashboard/new-order', icon: <Icon d={ICONS.plus} />, fab: true },
     { name: 'Add Funds', href: '/dashboard/wallet', icon: <Icon d={ICONS.wallet} /> },
@@ -77,7 +85,6 @@ export default function MobileBottomNav({ isAdmin = false, badgeCount = 0 }: Mob
 
   const isActive = (href: string) => {
     if (href === '/admin') return pathname === '/admin';
-    if (href === '/services') return pathname === '/services' || pathname === '/dashboard/new-order';
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -133,7 +140,7 @@ export default function MobileBottomNav({ isAdmin = false, badgeCount = 0 }: Mob
               aria-current={active ? 'page' : undefined}
             >
               <span className="cv-dock-icon">{item.icon}</span>
-              <span className="cv-dock-label">{item.name}</span>
+              <span className={`cv-dock-label ${item.wrapLabel ? 'is-wrap' : ''}`}>{item.name}</span>
             </Link>
           );
         })}

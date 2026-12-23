@@ -62,7 +62,7 @@ const PlatformIcon = ({ name, selected }: { name: string; selected?: boolean }) 
     Threads: (
       <svg className="w-4 h-4 shrink-0" viewBox="0 0 512 512" fill={selected ? "#ffffff" : "currentColor"}>
         <g transform="translate(51, 51) scale(0.8, 0.8)">
-          <path d="M 377.433594 237.300781 C 375.226562 236.246094 372.988281 235.226562 370.71875 234.253906 C 366.765625 161.433594 326.976562 119.746094 260.164062 119.320312 C 259.863281 119.316406 259.5625 119.316406 259.257812 119.316406 C 219.296875 119.316406 186.0625 136.375 165.605469 167.414062 L 202.347656 192.621094 C 217.632812 169.433594 241.613281 164.492188 259.277344 164.492188 C 259.480469 164.492188 259.683594 164.492188 259.886719 164.496094 C 281.886719 164.636719 298.484375 171.03125 309.230469 183.503906 C 317.046875 192.585938 322.277344 205.132812 324.867188 220.96875 C 305.363281 217.65625 284.269531 216.636719 261.71875 217.929688 C 198.199219 221.585938 157.363281 258.632812 160.105469 310.113281 C 161.496094 336.222656 174.507812 358.6875 196.734375 373.363281 C 215.527344 385.769531 239.730469 391.835938 264.886719 390.460938 C 298.105469 388.640625 324.167969 375.964844 342.347656 352.789062 C 356.15625 335.1875 364.890625 312.382812 368.746094 283.644531 C 384.578125 293.199219 396.3125 305.769531 402.792969 320.886719 C 413.8125 346.578125 414.453125 388.800781 380.003906 423.222656 C 349.820312 453.375 313.535156 466.421875 258.703125 466.824219 C 197.878906 466.375 151.875 446.867188 121.96875 408.84375 C 93.960938 373.242188 79.488281 321.820312 78.945312 256 C 79.488281 190.179688 93.960938 138.757812 121.96875 103.152344 C 151.875 65.132812 197.878906 45.625 258.703125 45.175781 C 319.96875 45.628906 366.769531 65.230469 397.824219 103.433594 C 413.050781 122.167969 424.53125 145.730469 432.097656 173.199219 L 475.15625 161.710938 C 465.984375 127.898438 451.550781 98.761719 431.90625 74.597656 C 392.097656 25.617188 333.871094 0.519531 258.851562 0 L 258.550781 0 C 183.683594 0.519531 126.113281 25.710938 87.433594 74.878906 C 53.019531 118.628906 35.265625 179.507812 34.667969 255.820312 L 34.667969 256.179688 C 35.265625 332.492188 53.019531 393.371094 87.433594 437.121094 C 126.113281 486.289062 183.683594 511.484375 258.550781 512 L 258.851562 512 C 325.414062 511.539062 372.332031 494.113281 410.980469 455.496094 C 461.550781 404.976562 460.027344 341.652344 443.359375 302.777344 C 431.402344 274.898438 408.605469 252.257812 377.433594 237.300781 Z M 262.507812 345.351562 C 234.667969 346.921875 205.746094 334.425781 204.320312 307.660156 C 203.261719 287.8125 218.441406 265.667969 264.214844 263.03125 C 269.457031 262.730469 274.601562 262.582031 279.65625 262.582031 C 296.28125 262.582031 311.835938 264.195312 325.980469 267.289062 C 320.703125 333.160156 289.765625 343.855469 262.507812 345.351562 Z M 262.507812 345.351562" />
+          <path d="M 377.433594 237.300781 C 375.226562 236.246094 372.988281 235.226562 370.71875 234.253906 C 366.765625 161.433594 326.976562 119.746094 260.164062 119.320312 C 259.863281 119.316406 259.5625 119.316406 259.257812 119.316406 C 219.296875 119.316406 186.0625 136.375 165.605469 167.414062 L 202.347656 192.621094 C 217.632812 169.433594 241.613281 164.492188 259.277344 164.492188 C 259.480469 164.492188 259.683594 164.492188 259.886719 164.496094 C 281.886719 164.636719 298.484375 171.03125 309.230469 183.503906 C 317.046875 192.585938 322.277344 205.132812 324.867188 220.96875 C 305.363281 217.65625 284.269531 216.636719 261.71875 217.929688 C 198.199219 221.585938 157.363281 258.632812 160.105469 310.113281 C 161.496094 336.222656 174.507812 358.6875 196.734375 373.363281 C 215.527344 385.769531 239.730469 391.835938 264.886719 390.460938 C 298.105469 388.640625 324.167969 375.964844 342.347656 352.789062 C 356.15625 335.1875 364.890625 312.382812 368.746094 283.644531 C 384.578125 293.199219 396.3125 305.769531 402.792969 320.886719 C 413.8125 346.578125 414.453125 388.800781 380.003906 423.222656 C 349.820312 453.375 313.535156 466.421875 258.703125 466.824219 C 197.878906 466.375 151.875 446.867188 121.96875 408.84375 C 93.960938 373.242188 79.488281 321.820312 78.945312 256 C 79.488281 190.179688 93.960938 138.757812 121.96875 103.152344 C 151.875 65.132812 197.878906 45.625 258.703125 45.175781 C 319.96875 45.628906 366.769531 65.230469 397.824219 103.433594 C 413.050781 122.167969 424.53125 145.730469 432.097656 173.199219 L 475.15625 161.710938 C 465.984375 127.898438 451.550781 98.761719 431.90625 74.597656 C 392.097656 25.617188 333.871094 0.519531 258.851562 0 L 258.550781 0 C 183.683594 0.519531 126.113281 25.710938 87.433594 74.878906 C 53.019531 118.628906 35.265625 179.507812 34.667969 255.820312 L 34.667969 256.179688 C 35.265625 332.492188 53.019531 393.371094 87.433594 437.121094 C 126.113281 486.289062 183.683594 511.484375 258.703125 512 C 334.023438 511.484375 392.121094 486.160156 430.566406 437.148438 C 464.445312 399.011719 482.585938 343.121094 486.824219 284.460938 C 500.539062 293.816406 517.824219 302.5 530.628906 305.730469 L 536.261719 247.902344 C 519.742188 244.964844 500.117188 234.902344 486.96875 222.207031 C 486.398438 222.207031 485.847656 221.882812 485.300781 221.558594 C 483.214844 214.109375 480.53125 207.066406 477.253906 200.46875 C 462.460938 171.300781 439.683594 148.867188 410.566406 134.136719 C 413.371094 128.183594 417.464844 122.738281 422.808594 118.074219 C 447.824219 96.28125 482.167969 95.742188 509.714844 111.566406 L 539.902344 63.441406 C 502.109375 40.964844 449.542969 41.402344 412.574219 65.214844 C 403.863281 70.765625 396.042969 77.621094 389.214844 85.660156 C 379.230469 56.640625 364.632812 31.863281 346.535156 12.9375 L 305.398438 51.859375 C 320.84375 68.335938 333.402344 89.988281 341.753906 115.109375 C 339.636719 114.933594 337.53125 114.785156 335.402344 114.660156 C 333.847656 114.574219 332.308594 114.527344 330.773438 114.460938 L 330.773438 114.460938" />
         </g>
       </svg>
     ),
@@ -98,10 +98,10 @@ const PlatformIcon = ({ name, selected }: { name: string; selected?: boolean }) 
   return <>{icons[name] || (name.includes("Twitter") || name.includes("X") ? icons["Twitter"] : icons["All"])}</>;
 };
 
-// Platform config with clean light-friendly active styles
+// Platform config with clean active styles
 const platformConfig = [
   { name: "All", color: "bg-primary" },
-  { name: "Instagram", color: "bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045]" },
+  { name: "Instagram", color: "bg-linear-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045]" },
   { name: "TikTok", color: "bg-slate-900" },
   { name: "YouTube", color: "bg-red-600" },
   { name: "Facebook", color: "bg-blue-600" },
@@ -113,6 +113,11 @@ const platformConfig = [
   { name: "Spotify", color: "bg-emerald-600" },
   { name: "WhatsApp", color: "bg-green-600" },
 ];
+
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3d6bff]/50 dark:focus-visible:ring-[#6fa8ff]/50";
+const FIELD =
+  "w-full rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff] dark:focus:bg-white/5 dark:focus:ring-[#6fa8ff]/15";
 
 // Custom Searchable Dropdown
 interface DropdownOption {
@@ -128,6 +133,7 @@ function SearchableDropdown({
   placeholder,
   disabled,
   searchPlaceholder,
+  id,
 }: {
   options: DropdownOption[];
   value: string;
@@ -135,10 +141,12 @@ function SearchableDropdown({
   placeholder: string;
   disabled?: boolean;
   searchPlaceholder?: string;
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const selected = options.find((o) => o.value === value);
 
@@ -152,7 +160,7 @@ function SearchableDropdown({
     );
   }, [options, search]);
 
-  // Close on outside click
+  // Close on outside click / Escape
   useEffect(() => {
     function onOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -160,38 +168,55 @@ function SearchableDropdown({
         setSearch("");
       }
     }
-    if (open) document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setSearch("");
+      }
+    }
+    if (open) {
+      document.addEventListener("mousedown", onOutside);
+      document.addEventListener("keydown", onKey);
+    }
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   return (
     <div ref={containerRef} className="relative w-full" style={{ zIndex: open ? 50 : "auto" }}>
       {/* Trigger button */}
       <button
+        id={id}
         type="button"
         disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         onClick={() => {
           if (open) setSearch("");
           setOpen((p) => !p);
+          window.setTimeout(() => searchRef.current?.focus(), 30);
         }}
-        className={`w-full flex items-center justify-between gap-2.5 rounded-2xl border px-4 h-12 text-sm transition-all cursor-pointer ${
+        className={`flex h-12 w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl border px-4 text-left text-sm transition-colors ${FOCUS} ${
           disabled
-            ? "opacity-50 cursor-not-allowed bg-slate-100 border-slate-200 text-slate-400"
+            ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 opacity-60 dark:border-white/[0.07] dark:bg-white/3 dark:text-[#6b7386]"
             : open
-            ? "border-primary bg-white text-slate-900 shadow-[0_0_0_4px_rgba(59,130,246,0.12)]"
-            : "border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300 hover:bg-white shadow-2xs"
+              ? "border-primary bg-white text-slate-900 ring-4 ring-primary/10 dark:border-[#6fa8ff] dark:bg-white/5 dark:text-[#eef1f7] dark:ring-[#6fa8ff]/15"
+              : "border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300 hover:bg-white dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:hover:border-white/20 dark:hover:bg-white/5"
         }`}
       >
-        <span className={`truncate text-left flex-1 font-medium ${!selected ? "text-slate-400" : "text-slate-900 font-semibold"}`}>
+        <span className={`flex-1 truncate text-left ${!selected ? "font-medium text-slate-400 dark:text-[#6b7386]" : "font-semibold"}`}>
           {selected ? selected.label : placeholder}
         </span>
         <svg
-          className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-            open ? "rotate-180 text-primary" : "text-slate-400"
+          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+            open ? "rotate-180 text-primary dark:text-[#8ab4ff]" : "text-slate-400 dark:text-[#6b7386]"
           }`}
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
+          aria-hidden="true"
         >
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
         </svg>
@@ -200,62 +225,71 @@ function SearchableDropdown({
       {/* Dropdown panel */}
       {open && !disabled && (
         <div
-          className="absolute left-0 right-0 top-[calc(100%+8px)] bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+          role="listbox"
+          className="animate-in fade-in zoom-in-95 absolute left-0 right-0 top-[calc(100%+8px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] duration-150 dark:border-white/9 dark:bg-[#0d111c] dark:shadow-[0_28px_70px_-20px_rgba(0,0,0,0.8)]"
           style={{ zIndex: 9999 }}
         >
           {/* Search box */}
-          <div className="p-2.5 border-b border-slate-100 bg-slate-50/80">
+          <div className="border-b border-slate-100 bg-slate-50/80 p-2.5 dark:border-white/[0.07] dark:bg-white/2">
             <div className="relative">
               <svg
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+                className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
               </svg>
               <input
+                ref={searchRef}
                 type="text"
-                autoFocus
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={searchPlaceholder || "Search…"}
-                className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
+                aria-label={searchPlaceholder || "Search options"}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10 dark:border-white/9 dark:bg-white/4 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff]"
               />
             </div>
           </div>
 
           {/* Options list */}
-          <div className="overflow-y-auto max-h-80 divide-y divide-slate-100">
+          <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto dark:divide-white/6">
             {filtered.length === 0 ? (
-              <p className="text-slate-400 text-sm text-center py-8 font-medium">No results found</p>
+              <p className="py-8 text-center text-sm font-medium text-slate-400 dark:text-[#6b7386]">No results found</p>
             ) : (
               filtered.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
+                  role="option"
+                  aria-selected={opt.value === value}
                   onClick={() => {
                     onChange(opt.value);
                     setOpen(false);
                     setSearch("");
                   }}
-                  className={`w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-3 ${
-                    opt.value === value ? "bg-primary/5 text-primary" : "text-slate-800"
+                  className={`flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 dark:hover:bg-white/4 ${
+                    opt.value === value ? "bg-blue-50/70 dark:bg-[#3d6bff]/12" : ""
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <span className={`block text-sm leading-snug truncate ${
-                      opt.value === value ? "font-bold text-primary" : "font-semibold text-slate-900"
-                    }`}>
+                    <span
+                      className={`block truncate text-sm leading-snug ${
+                        opt.value === value
+                          ? "font-bold text-primary dark:text-[#9cc2ff]"
+                          : "font-semibold text-slate-900 dark:text-[#eef1f7]"
+                      }`}
+                    >
                       {opt.label}
                     </span>
                     {opt.sublabel && (
-                      <span className="block text-xs text-slate-500 mt-0.5 font-medium">{opt.sublabel}</span>
+                      <span className="mt-0.5 block text-xs font-medium text-slate-500 dark:text-[#8a94a8]">{opt.sublabel}</span>
                     )}
                   </div>
                   {opt.value === value && (
-                    <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
-                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white dark:bg-[#3d6bff]">
+                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                       </svg>
                     </span>
@@ -494,21 +528,19 @@ export default function NewOrderPage() {
   }));
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <div className="mx-auto max-w-4xl space-y-6 pb-12 text-slate-900 dark:text-[#eef1f7]">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">New Order</h1>
-        <p className="text-slate-500 text-xs sm:text-sm mt-1 font-medium">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">New order</h1>
+        <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-[#8a94a8]">
           Choose a platform, select your service, and launch your campaign instantly.
         </p>
       </div>
 
-      <div>
-        <DashboardPromoBanner />
-      </div>
+      <DashboardPromoBanner />
 
       {/* Platform Filter Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+      <div className="-mx-1 flex scrollbar-none items-center gap-2 overflow-x-auto px-1 pb-2">
         {platformConfig.map((platform) => {
           const isSelected = selectedPlatform === platform.name;
           const isKick = platform.name === "Kick";
@@ -517,38 +549,35 @@ export default function NewOrderPage() {
               key={platform.name}
               type="button"
               onClick={() => setSelectedPlatform(platform.name)}
-              className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+              aria-pressed={isSelected}
+              className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${FOCUS} ${
                 isSelected
-                  ? `${platform.color} ${isKick ? "platform-pill-active-dark" : "platform-pill-active-white"} shadow-md shadow-slate-300/50 scale-102`
-                  : "bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50 shadow-2xs"
+                  ? `${platform.color} ${isKick ? "platform-pill-active-dark" : "platform-pill-active-white"} shadow-sm`
+                  : "border border-slate-200 bg-white text-slate-600 shadow-xs hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-white/8 dark:bg-[#0d111c] dark:text-[#a6b0c3] dark:hover:border-white/20 dark:hover:bg-white/5 dark:hover:text-white"
               }`}
             >
-              <span className="w-4 h-4 flex items-center justify-center">
+              <span className="flex h-4 w-4 items-center justify-center">
                 <PlatformIcon name={platform.name} selected={isSelected} />
               </span>
-              <span>
-                {platform.name}
-              </span>
+              <span>{platform.name}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Main Order Card (100% Light Theme Only) */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7">
+      {/* Main Order Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-7 dark:border-white/[0.07] dark:bg-[#0d111c]">
         {/* Important Guidelines Notice */}
-        <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200/90 flex items-start gap-3.5">
-          <span className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="mb-6 flex items-start gap-3.5 rounded-2xl border border-amber-200/90 bg-amber-50/80 p-4 sm:p-5 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/8">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800 dark:bg-[#ffcf6b]/15 dark:text-[#ffcf6b]">
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
           </span>
-          <div className="flex-1 text-xs text-amber-950">
-            <h4 className="font-black text-amber-950 text-xs sm:text-sm uppercase tracking-wide mb-1.5">
-              Important Order Guidelines
-            </h4>
-            <ul className="space-y-1 list-disc pl-4 font-semibold text-amber-900/90 leading-relaxed">
-              <li>Keep your profile/target account <strong>PUBLIC</strong> until the order completes.</li>
+          <div className="flex-1 text-xs text-amber-950 dark:text-[#ffd98a]">
+            <h4 className="mb-1.5 text-xs font-bold uppercase tracking-wide sm:text-sm">Order guidelines</h4>
+            <ul className="list-disc space-y-1 pl-4 font-medium leading-relaxed text-amber-900/90 dark:text-[#ffe6b3]">
+              <li>Keep your profile/target account <strong>public</strong> until the order completes.</li>
               <li>Always double-check your link format before submitting.</li>
               <li>Please allow up to 48 hours for large follower or engagement deliveries.</li>
             </ul>
@@ -556,82 +585,92 @@ export default function NewOrderPage() {
         </div>
 
         {loading ? (
-          <div className="py-14 text-center">
-            <div className="w-9 h-9 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-            <p className="text-slate-500 text-sm font-semibold">Loading available services...</p>
+          <div className="space-y-4 py-6">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="space-y-2">
+                <div className="h-3 w-32 skeleton rounded" />
+                <div className="h-12 w-full skeleton rounded-xl" />
+              </div>
+            ))}
           </div>
         ) : (
           <form onSubmit={handleOrderSubmit} className="space-y-6">
-            {/* Category Dropdown */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  1. Select Category
-                </label>
-                {categories.length > 0 && (
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    {categories.length} available
-                  </span>
-                )}
+            <div className="grid gap-5 sm:grid-cols-2">
+              {/* Category Dropdown */}
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label htmlFor="new-order-category" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                    1. Select category
+                  </label>
+                  {categories.length > 0 && (
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">
+                      {categories.length} available
+                    </span>
+                  )}
+                </div>
+                <SearchableDropdown
+                  id="new-order-category"
+                  options={categoryOptions}
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  placeholder="Choose a category"
+                  searchPlaceholder="Search categories…"
+                />
               </div>
-              <SearchableDropdown
-                options={categoryOptions}
-                value={selectedCategory}
-                onChange={setSelectedCategory}
-                placeholder="Choose a category"
-                searchPlaceholder="Search categories…"
-              />
-            </div>
 
-            {/* Service Dropdown */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  2. Select Service
-                </label>
-                {selectedCategory && servicesInCategory.length > 0 && (
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    {servicesInCategory.length} services in category
-                  </span>
-                )}
+              {/* Service Dropdown */}
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label htmlFor="new-order-service" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                    2. Select service
+                  </label>
+                  {selectedCategory && servicesInCategory.length > 0 && (
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">
+                      {servicesInCategory.length} in category
+                    </span>
+                  )}
+                </div>
+                <SearchableDropdown
+                  id="new-order-service"
+                  options={serviceOptions}
+                  value={selectedServiceId}
+                  onChange={setSelectedServiceId}
+                  placeholder={selectedCategory ? "Choose a service" : "Select a category first"}
+                  disabled={!selectedCategory}
+                  searchPlaceholder="Search services by name or ID…"
+                />
               </div>
-              <SearchableDropdown
-                options={serviceOptions}
-                value={selectedServiceId}
-                onChange={setSelectedServiceId}
-                placeholder={selectedCategory ? "Choose a service" : "Select a category first"}
-                disabled={!selectedCategory}
-                searchPlaceholder="Search services by name or ID…"
-              />
             </div>
 
             {/* Selected Service Details Plaque */}
             {selectedService && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 dark:border-white/[0.07] dark:bg-[#121828]/70">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-primary text-xs font-black shadow-2xs">
+                    <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-primary shadow-xs dark:border-white/8 dark:bg-white/4 dark:text-[#8ab4ff]">
                       ID: {selectedService.id}
                     </span>
                     {selectedService.has_refill && (
-                      <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                        ♻️ Guaranteed Refill
+                      <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]">
+                        Guaranteed refill
                       </span>
                     )}
                     {selectedService.has_cancel && (
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">
-                        ❌ Cancel Allowed
+                      <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]">
+                        Cancel allowed
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
-                    <svg className="w-3.5 h-3.5 text-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-white/8 dark:bg-white/4 dark:text-[#a6b0c3]">
+                    <svg className="h-3.5 w-3.5 shrink-0 text-primary dark:text-[#8ab4ff]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    <span>Avg Time: <strong className="text-slate-900">{selectedService.avg_completion_time || "Instant"}</strong></span>
+                    <span>
+                      Avg time: <strong className="text-slate-900 dark:text-[#eef1f7]">{selectedService.avg_completion_time || "Instant"}</strong>
+                    </span>
                   </div>
                 </div>
-                <h4 className="text-sm font-bold text-slate-900 leading-snug">
+                <h4 className="text-sm font-semibold leading-snug text-slate-900 dark:text-[#eef1f7]">
                   {selectedService.name}
                 </h4>
               </div>
@@ -639,45 +678,49 @@ export default function NewOrderPage() {
 
             {/* Link Input */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-                3. Target Link / URL
+              <label htmlFor="new-order-link" className="mb-2 block font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                3. Target link / URL
               </label>
               <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                   </svg>
                 </div>
                 <input
+                  id="new-order-link"
                   type="url"
                   value={orderLink}
                   onChange={(e) => setOrderLink(e.target.value)}
                   placeholder={selectedService ? "https://..." : "Select a service first"}
                   disabled={!selectedService}
-                  className="w-full h-12 pl-11 pr-4 rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                  className={`${FIELD} h-12 pl-11 pr-4 text-sm font-medium`}
                 />
               </div>
             </div>
 
             {/* Quantity Input */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label htmlFor="new-order-quantity" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
                   4. Quantity
                 </label>
                 {selectedService && (
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    Min: <strong className="text-slate-800">{selectedService.min_quantity.toLocaleString()}</strong> · Max: <strong className="text-slate-800">{selectedService.max_quantity.toLocaleString()}</strong>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-[#8a94a8]">
+                    Min: <strong className="text-slate-800 tabular-nums dark:text-[#dde3ee]">{selectedService.min_quantity.toLocaleString()}</strong>
+                    <span className="mx-1 opacity-50">·</span>
+                    Max: <strong className="text-slate-800 tabular-nums dark:text-[#dde3ee]">{selectedService.max_quantity.toLocaleString()}</strong>
                   </span>
                 )}
               </div>
               <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]">
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
                   </svg>
                 </div>
                 <input
+                  id="new-order-quantity"
                   type="number"
                   value={orderQuantity}
                   onChange={(e) => setOrderQuantity(e.target.value)}
@@ -685,7 +728,7 @@ export default function NewOrderPage() {
                   max={selectedService?.max_quantity || 0}
                   placeholder={selectedService ? `${selectedService.min_quantity}` : "0"}
                   disabled={!selectedService}
-                  className="w-full h-12 pl-11 pr-4 rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-sm font-bold focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed"
+                  className={`${FIELD} h-12 pl-11 pr-4 text-sm font-semibold tabular-nums`}
                 />
               </div>
             </div>
@@ -693,22 +736,23 @@ export default function NewOrderPage() {
             {/* Custom Comments Textarea - Shows only for custom comment services */}
             {requiresComments && (
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Custom Comments <span className="text-primary font-black">*</span>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <label htmlFor="new-order-comments" className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                    Custom comments <span className="text-rose-500 dark:text-[#ff7f76]">*</span>
                   </label>
-                  <span className="text-[11px] font-semibold text-slate-500">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-[#8a94a8]">
                     {orderComments ? orderComments.split("\n").filter((l) => l.trim()).length : 0} of {orderQuantity || 0} lines
                   </span>
                 </div>
                 <textarea
+                  id="new-order-comments"
                   value={orderComments}
                   onChange={(e) => setOrderComments(e.target.value)}
-                  className="w-full min-h-30 p-4 rounded-2xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all resize-y disabled:opacity-50"
+                  className={`${FIELD} min-h-30 resize-y p-4 text-sm font-medium`}
                   placeholder={"Enter each comment on a new line\nExample:\nGreat post!\nLove this content!\nAmazing work!"}
                   disabled={!selectedService}
                 />
-                <p className="text-slate-400 text-xs mt-1.5 font-medium">
+                <p className="mt-1.5 text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">
                   Enter exactly one comment per line. The number of lines must match your quantity.
                 </p>
               </div>
@@ -716,33 +760,33 @@ export default function NewOrderPage() {
 
             {/* Price Summary & Balance Status */}
             {selectedService && (
-              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/[0.07] dark:bg-[#121828]/70">
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-[#8a94a8]">
                   <span>Rate per 1,000</span>
-                  <span className="text-slate-800 font-bold">{formatCurrency(selectedService.user_rate)}</span>
+                  <span className="font-mono font-semibold tabular-nums text-slate-800 dark:text-[#dde3ee]">{formatCurrency(selectedService.user_rate)}</span>
                 </div>
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-500 mb-2">
-                  <span>Selected Quantity</span>
-                  <span className="text-slate-800 font-bold">{parseInt(orderQuantity).toLocaleString() || 0}</span>
+                <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-[#8a94a8]">
+                  <span>Selected quantity</span>
+                  <span className="font-mono font-semibold tabular-nums text-slate-800 dark:text-[#dde3ee]">{parseInt(orderQuantity).toLocaleString() || 0}</span>
                 </div>
-                <div className="pt-3 mt-2 border-t border-slate-200 flex items-center justify-between">
+                <div className="my-2 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-white/8">
                   <div>
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 block">
-                      Total Charge
+                    <span className="block font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+                      Total charge
                     </span>
                     {user && (
-                      <div className="text-[11px] font-medium text-slate-500 mt-0.5">
-                        Your Balance:{" "}
-                        <strong className="text-slate-800">{formatCurrency(user.balance || 0)}</strong>
+                      <div className="mt-1 text-[11px] font-medium text-slate-500 dark:text-[#8a94a8]">
+                        Your balance:{" "}
+                        <strong className="font-mono tabular-nums text-slate-800 dark:text-[#dde3ee]">{formatCurrency(user.balance || 0)}</strong>
                         {parseFloat(user.balance || "0") < orderPrice && (
-                          <Link href="/dashboard/wallet" className="text-rose-600 font-bold ml-1.5 hover:underline">
+                          <Link href="/dashboard/wallet" className="ml-1.5 font-semibold text-rose-600 hover:underline dark:text-[#ff8c84]">
                             (Top up required)
                           </Link>
                         )}
                       </div>
                     )}
                   </div>
-                  <span className="text-2xl font-black text-primary tracking-tight">
+                  <span className="font-mono text-2xl font-bold tracking-tight text-primary tabular-nums dark:text-[#8ab4ff]">
                     {formatCurrency(orderPrice)}
                   </span>
                 </div>
@@ -750,14 +794,14 @@ export default function NewOrderPage() {
             )}
 
             {/* Duplicate Order Warning Card */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
-              <span className="w-8 h-8 rounded-xl bg-slate-200/70 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5 dark:border-white/[0.07] dark:bg-[#121828]/70">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200/70 text-slate-600 dark:bg-white/6 dark:text-[#a6b0c3]">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </span>
-              <div className="text-xs text-slate-600 leading-relaxed font-medium">
-                <p className="font-bold text-slate-800 mb-1">Preventing Order Clashes</p>
+              <div className="text-xs font-medium leading-relaxed text-slate-600 dark:text-[#a6b0c3]">
+                <p className="mb-1 font-semibold text-slate-800 dark:text-[#dde3ee]">Preventing order clashes</p>
                 <p>
                   Do not place multiple orders on the same link simultaneously. Wait until the first order status changes to <strong>COMPLETED</strong> before submitting another order on that target URL.
                 </p>
@@ -766,8 +810,8 @@ export default function NewOrderPage() {
 
             {/* Error Message */}
             {orderError && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2.5">
-                <svg className="w-4 h-4 shrink-0 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div role="alert" className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
+                <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>{orderError}</span>
@@ -776,8 +820,8 @@ export default function NewOrderPage() {
 
             {/* Success Message */}
             {orderSuccess && (
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2.5">
-                <svg className="w-4 h-4 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div role="status" className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]">
+                <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                 </svg>
                 <span>{orderSuccess}</span>
@@ -786,19 +830,19 @@ export default function NewOrderPage() {
 
             {/* Provider Balance Error Message */}
             {!providerCanFulfill && (
-              <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-3">
-                <svg className="w-5 h-5 shrink-0 text-rose-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div role="alert" className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
+                <svg className="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <div>
-                  <p className="font-bold">{providerCheckError}</p>
+                  <p className="font-semibold">{providerCheckError}</p>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.preventDefault();
                       window.location.reload();
                     }}
-                    className="underline font-extrabold mt-1 text-rose-800 hover:text-rose-900 cursor-pointer block"
+                    className="mt-1 block cursor-pointer font-semibold underline hover:opacity-80"
                   >
                     Refresh the page
                   </button>
@@ -810,22 +854,22 @@ export default function NewOrderPage() {
             <button
               type="submit"
               disabled={!selectedService || orderLoading || providerCheckLoading || !providerCanFulfill}
-              className="w-full py-3.5 px-6 rounded-2xl bg-primary hover:bg-primary-hover text-white text-sm font-black shadow-md shadow-primary/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`}
             >
               {orderLoading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Submitting Order...</span>
+                  <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true" />
+                  <span>Submitting order…</span>
                 </>
               ) : providerCheckLoading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  <span>Verifying availability...</span>
+                  <span className="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin" aria-hidden="true" />
+                  <span>Verifying availability…</span>
                 </>
               ) : (
                 <>
-                  <span>Submit Order</span>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <span>Submit order</span>
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                   </svg>
                 </>

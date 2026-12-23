@@ -6,6 +6,8 @@ import { walletApi, adminApi } from '@/lib/api';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import PaymentSuccessCelebration from '@/components/PaymentSuccessCelebration';
 import CountUpBalance from '@/components/CountUpBalance';
+import Modal from '@/components/ui/Modal';
+import { Check, ChevronLeft, ChevronRight, Copy, Plus, RefreshCw, X } from 'lucide-react';
 
 interface Transaction {
   id: string;
@@ -72,24 +74,21 @@ function CopyButton({ value }: { value: string }) {
     <button
       type="button"
       onClick={copy}
-      className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border font-bold transition-all duration-150 transform active:scale-95 cursor-pointer ${
+      aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition-colors ${
         copied
-          ? 'border-emerald-300 bg-emerald-50 text-emerald-700 shadow-xs'
-          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
+          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8'
       }`}
     >
       {copied ? (
         <>
-          <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-          </svg>
+          <Check size={13} strokeWidth={2.4} aria-hidden="true" />
           <span>Copied</span>
         </>
       ) : (
         <>
-          <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-          </svg>
+          <Copy size={13} strokeWidth={2} aria-hidden="true" />
           <span>Copy</span>
         </>
       )}
@@ -404,20 +403,15 @@ export default function WalletPage() {
   };
 
   const getStatusBadge = (status?: string) => {
-    const statusConfig: Record<string, { dot: string; text: string; bg: string; label: string }> = {
-      success:    { dot: 'bg-emerald-500', text: 'text-emerald-700', bg: 'bg-emerald-50 border border-emerald-200/60', label: 'Completed' },
-      pending:    { dot: 'bg-amber-500',   text: 'text-amber-700',   bg: 'bg-amber-50 border border-amber-200/60',     label: 'Pending' },
-      processing: { dot: 'bg-blue-500',    text: 'text-blue-700',    bg: 'bg-blue-50 border border-blue-200/60',       label: 'Processing' },
-      failed:     { dot: 'bg-rose-500',    text: 'text-rose-700',    bg: 'bg-rose-50 border border-rose-200/60',       label: 'Failed' },
-      canceled:   { dot: 'bg-slate-400',   text: 'text-slate-600',   bg: 'bg-slate-100 border border-slate-200',      label: 'Canceled' },
+    const statusConfig: Record<string, { pill: string; label: string }> = {
+      success:    { pill: 'status-completed', label: 'Completed' },
+      pending:    { pill: 'status-pending',   label: 'Pending' },
+      processing: { pill: 'status-processing', label: 'Processing' },
+      failed:     { pill: 'status-canceled',  label: 'Failed' },
+      canceled:   { pill: 'status-canceled',  label: 'Canceled' },
     };
     const config = statusConfig[status || 'success'] || statusConfig.success;
-    return (
-      <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${config.bg} ${config.text}`}>
-        <span className={`w-1.5 h-1.5 rounded-full ${config.dot}`} />
-        {config.label}
-      </span>
-    );
+    return <span className={`status-pill ${config.pill}`}>{config.label}</span>;
   };
 
   const formatTimer = (seconds: number) => {
@@ -426,113 +420,259 @@ export default function WalletPage() {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const activeBalance = user?.balance || '0';
+  const modalPanel =
+    'w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)] flex flex-col';
+  const amountInput =
+    'h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-9 text-sm font-semibold text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff] dark:focus:bg-white/5 dark:focus:ring-[#6fa8ff]/15';
+  const labelCls =
+    'mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]';
+
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-12">
-      {/* ── Page Title Header ────────────────────────────────────────────── */}
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Wallet & Balance</h1>
-        <p className="text-slate-500 text-sm mt-1">Fund your account and view complete financial transaction history</p>
+    <div className="mx-auto max-w-6xl space-y-6 pb-12 text-slate-900 dark:text-[#eef1f7]">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">Wallet &amp; balance</h1>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-[#8a94a8]">
+            Fund your account and review your complete transaction history.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleRefreshBalance}
+          disabled={isRefreshing}
+          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 sm:self-auto dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
+        >
+          <RefreshCw size={13} strokeWidth={2} className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
+          Refresh
+        </button>
       </div>
 
-      {/* ── Available Funds Card (Consistent with Dashboard Balance Card) ── */}
-      <div className="rounded-2xl p-6 bg-white border border-primary/20 shadow-md">
-        <div className="flex items-center justify-between mb-3">
+      {/* Balance hero */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-white/8 dark:bg-[#0d111c]">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.07] dark:opacity-[0.14]"
+          style={{ background: 'radial-gradient(420px 220px at 100% 0%, #3d6bff, transparent 70%)' }}
+          aria-hidden="true"
+        />
+        <div className="relative flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-bold uppercase tracking-widest text-slate-500">
-              Available Funds
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse dark:bg-[#3ee6b4]" />
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+              Available funds
             </span>
           </div>
-
           <button
             type="button"
             onClick={handleRefreshBalance}
             disabled={isRefreshing}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-blue-50 transition-colors"
-            title="Refresh Balance"
+            title="Refresh balance"
+            aria-label="Refresh balance"
+            className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-blue-50 hover:text-primary dark:text-[#6b7386] dark:hover:bg-white/6 dark:hover:text-[#8ab4ff]"
           >
-            <svg
-              className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`}
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
+            <RefreshCw size={15} strokeWidth={2} className={isRefreshing ? 'animate-spin text-primary' : ''} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mb-6">
-          <div className="text-4xl sm:text-5xl font-black text-primary tracking-tight">
-            <CountUpBalance value={user?.balance || '0'} />
+        <div className="relative my-5">
+          <div className="font-mono text-4xl font-bold leading-none tracking-tight tabular-nums sm:text-5xl">
+            <CountUpBalance value={activeBalance} />
           </div>
+          <p className="mt-2 text-xs text-slate-500 dark:text-[#8a94a8]">
+            Available for social orders and virtual numbers
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setTopupMethod(firstEnabledMethod(siteSettings));
-            setShowTopup(true);
-            setTopupError('');
-            setTopupAmount('');
-            setNexaSession(null);
-          }}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-xs font-black hover:bg-primary-hover transition-all shadow-md shadow-primary/20"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          <span>Top Up Balance</span>
-        </button>
+        <div className="relative flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setTopupMethod(firstEnabledMethod(siteSettings));
+              setShowTopup(true);
+              setTopupError('');
+              setTopupAmount('');
+              setNexaSession(null);
+            }}
+            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
+          >
+            <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+            <span>Add funds</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleRefreshBalance}
+            disabled={isRefreshing}
+            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:text-[#a6b0c3] dark:hover:bg-white/5 dark:hover:text-white"
+          >
+            Refresh transactions
+          </button>
+        </div>
       </div>
 
-      {/* ── Top-Up Modal ─────────────────────────────────────────────────── */}
-      {showTopup && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden relative max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200">
-            {/* Modal Header */}
-            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Top Up Wallet</h2>
-                <p className="text-xs text-slate-500 mt-0.5">Select your preferred payment method</p>
-              </div>
+      {/* Transaction history */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-white/[0.07] dark:bg-[#0d111c]">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/6">
+          <div>
+            <h2 className="text-sm font-semibold">Transaction history</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">Deposits, orders, refunds and adjustments</p>
+          </div>
+          <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-600 dark:border-white/8 dark:bg-white/5 dark:text-[#a6b0c3]">
+            {txTotal} total
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="space-y-2.5 p-4 sm:p-5">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-15.5 rounded-xl skeleton" />
+            ))}
+          </div>
+        ) : transactions.length > 0 ? (
+          <div className="divide-y divide-slate-100 dark:divide-white/6">
+            {transactions.map((tx) => {
+              const isPositive = tx.type === 'deposit' || tx.type === 'refund' || parseFloat(tx.amount) > 0;
+              return (
+                <button
+                  key={tx.id}
+                  type="button"
+                  onClick={() => setSelectedTx(tx)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-slate-50/70 sm:px-5 dark:hover:bg-white/2.5"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                        isPositive
+                          ? 'border-emerald-100 bg-emerald-50 text-emerald-600 dark:border-[#3ee6b4]/20 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]'
+                          : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/[0.07] dark:bg-white/5 dark:text-[#a6b0c3]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d={isPositive ? 'M12 4v16m0-16l-4 4m4-4l4 4' : 'M12 20V4m0 16l4-4m-4 4l-4-4'}
+                        />
+                      </svg>
+                    </span>
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 text-[13px] font-semibold capitalize">
+                        {tx.type}
+                        {tx.payment_gateway && (
+                          <span className="rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:border-white/[0.07] dark:bg-white/5 dark:text-[#8a94a8]">
+                            {tx.payment_gateway}
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 max-w-xs truncate text-xs text-slate-500 sm:max-w-md dark:text-[#8a94a8]">{tx.description}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="text-right">
+                      <p
+                        className={`font-mono text-sm font-semibold tabular-nums ${
+                          isPositive
+                            ? 'text-emerald-600 dark:text-[#3ee6b4]'
+                            : 'text-slate-900 dark:text-[#eef1f7]'
+                        }`}
+                      >
+                        {isPositive ? '+' : ''}{formatCurrency(tx.amount)}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-400 tabular-nums dark:text-[#6b7386]">{formatDate(tx.created_at)}</p>
+                    </div>
+                    <div className="hidden sm:block">{getStatusBadge(tx.status)}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-12 text-center">
+            <p className="text-sm font-semibold">No transactions recorded yet</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-[#8a94a8]">Fund your wallet to get started placing orders.</p>
+          </div>
+        )}
+
+        {txTotal > TX_PAGE_SIZE && (
+          <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 px-5 py-3 text-xs text-slate-500 dark:border-white/6 dark:bg-white/2 dark:text-[#8a94a8]">
+            <span className="tabular-nums">
+              Page {Math.floor(txOffset / TX_PAGE_SIZE) + 1} of {Math.ceil(txTotal / TX_PAGE_SIZE)}
+            </span>
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={resetTopup}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                onClick={() => loadTransactions(Math.max(0, txOffset - TX_PAGE_SIZE))}
+                disabled={txOffset === 0}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <ChevronLeft size={13} strokeWidth={2} aria-hidden="true" />
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => loadTransactions(txOffset + TX_PAGE_SIZE)}
+                disabled={txOffset + TX_PAGE_SIZE >= txTotal}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
+              >
+                Next
+                <ChevronRight size={13} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
+          </div>
+        )}
+      </div>
 
-            <div className="p-6 overflow-y-auto space-y-5">
-              {confirmedPayment ? (
-                <PaymentSuccessCelebration
-                  amount={confirmedPayment.amount}
-                  reference={confirmedPayment.reference}
-                  newBalance={confirmedPayment.newBalance}
-                  onClose={resetTopup}
-                />
-              ) : (
-                <>
-                  {/* Primary Method Tabs (Exact previous wordings: Automatic, Manual, Crypto - No emojis) */}
-                  {!nexaSession && !topupSuccess && (
-                <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-xl bg-slate-100 border border-slate-200/60">
+      {/* Top-up modal */}
+      <Modal
+        open={showTopup}
+        onClose={resetTopup}
+        labelledBy="topup-modal-title"
+        showClose={false}
+        panelClassName={modalPanel}
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-white/[0.07] dark:bg-white/2">
+          <div className="min-w-0">
+            <h2 id="topup-modal-title" className="text-base font-semibold text-slate-900 dark:text-[#eef1f7]">
+              Add funds
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">Select your preferred payment method</p>
+          </div>
+          <button
+            type="button"
+            onClick={resetTopup}
+            aria-label="Close top-up dialog"
+            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-[#8a94a8] dark:hover:bg-white/6 dark:hover:text-white"
+          >
+            <X size={17} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="space-y-5 overflow-y-auto p-5 sm:p-6">
+          {confirmedPayment ? (
+            <PaymentSuccessCelebration
+              amount={confirmedPayment.amount}
+              reference={confirmedPayment.reference}
+              newBalance={confirmedPayment.newBalance}
+              onClose={resetTopup}
+            />
+          ) : (
+            <>
+              {/* Method tabs */}
+              {!nexaSession && !topupSuccess && (
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.07] dark:bg-white/4" role="tablist" aria-label="Payment method">
                   {isAutomaticAvailable() && (
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={topupMethod === 'automatic'}
                       onClick={() => { setTopupMethod('automatic'); setTopupError(''); }}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                      className={`h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                         topupMethod === 'automatic'
-                          ? 'bg-white text-primary shadow-xs border border-slate-200/70'
-                          : 'text-slate-500 hover:text-slate-800'
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-[#8a94a8] dark:hover:text-white'
                       }`}
                     >
                       Automatic
@@ -541,24 +681,28 @@ export default function WalletPage() {
                   {siteSettings?.manual_bank_enabled !== false && (
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={topupMethod === 'manual'}
                       onClick={() => { setTopupMethod('manual'); setTopupError(''); }}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                      className={`h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                         topupMethod === 'manual'
-                          ? 'bg-white text-primary shadow-xs border border-slate-200/70'
-                          : 'text-slate-500 hover:text-slate-800'
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-[#8a94a8] dark:hover:text-white'
                       }`}
                     >
-                      Manual
+                      Bank transfer
                     </button>
                   )}
                   {siteSettings?.crypto_enabled !== false && (
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={topupMethod === 'crypto'}
                       onClick={() => { setTopupMethod('crypto'); setTopupError(''); }}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all ${
+                      className={`h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                         topupMethod === 'crypto'
-                          ? 'bg-white text-primary shadow-xs border border-slate-200/70'
-                          : 'text-slate-500 hover:text-slate-800'
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-[#8a94a8] dark:hover:text-white'
                       }`}
                     >
                       Crypto
@@ -567,86 +711,71 @@ export default function WalletPage() {
                 </div>
               )}
 
-              {/* ── Success Celebration Banner ─────────────────────────────── */}
+              {/* Success state */}
               {topupSuccess && (
-                <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-600 mx-auto flex items-center justify-center">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                    </svg>
+                <div className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-emerald-200 bg-emerald-100 text-emerald-600 dark:border-[#3ee6b4]/30 dark:bg-[#3ee6b4]/15 dark:text-[#3ee6b4]">
+                    <Check size={22} strokeWidth={2.5} aria-hidden="true" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-emerald-950">Deposit Complete</h3>
-                    <p className="text-xs text-emerald-700 mt-1 max-w-sm mx-auto">{topupSuccess}</p>
+                    <h3 className="text-base font-semibold text-emerald-950 dark:text-[#7ff0cd]">Deposit submitted</h3>
+                    <p className="mx-auto mt-1 max-w-sm text-xs text-emerald-700 dark:text-[#a5f3d8]">{topupSuccess}</p>
                   </div>
                   <button
                     type="button"
                     onClick={resetTopup}
-                    className="mt-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs transition-colors"
+                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
                   >
-                    Done & View Balance
+                    Done &amp; view balance
                   </button>
                 </div>
               )}
 
-              {/* ── AUTOMATIC TAB ────────────────────────────────────────── */}
+              {/* AUTOMATIC */}
               {topupMethod === 'automatic' && isAutomaticAvailable() && !topupSuccess && (
                 <>
-                  {/* NexaPay Active Session Card (If generated) */}
                   {nexaSession ? (
-                    <div className="space-y-5 animate-in fade-in duration-200">
-                      {/* Live listening status */}
-                      <div className="p-4 rounded-xl bg-blue-50 border border-blue-200/70 flex items-center justify-between">
+                    <div className="animate-in fade-in space-y-4 duration-200">
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200/70 bg-blue-50 p-3.5 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/10">
                         <div className="flex items-center gap-2.5">
-                          <span className="relative flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-3 w-3 bg-primary" />
+                          <span className="relative flex h-2.5 w-2.5">
+                            <span className="absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75 animate-ping" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary dark:bg-[#6fa8ff]" />
                           </span>
                           <div>
-                            <p className="text-xs font-bold text-slate-900">Awaiting Bank Transfer</p>
-                            <p className="text-[11px] text-slate-600">Transfer exact amount via any Nigerian banking app</p>
+                            <p className="text-xs font-semibold">Awaiting bank transfer</p>
+                            <p className="text-[11px] text-slate-600 dark:text-[#a6b0c3]">Transfer the exact amount from any banking app</p>
                           </div>
                         </div>
-                        <div className="text-right flex items-center gap-1.5">
-                          <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                          <span className={`font-mono text-sm font-bold ${nexaTimeLeft < 300 ? 'text-rose-600' : 'text-slate-800'}`}>
-                            {formatTimer(nexaTimeLeft)}
-                          </span>
-                        </div>
+                        <span className={`font-mono text-sm font-semibold tabular-nums ${nexaTimeLeft < 300 ? 'text-rose-600 dark:text-[#ff8c84]' : 'text-slate-800 dark:text-[#eef1f7]'}`}>
+                          {formatTimer(nexaTimeLeft)}
+                        </span>
                       </div>
 
-                      {/* Bank Details Display Card */}
-                      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <span className="text-xs text-slate-500 font-medium">Bank Name</span>
-                          <span className="text-sm font-bold text-slate-900 bg-slate-100 px-3 py-1 rounded-lg">
+                      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/70">
+                        <div className="flex items-center justify-between gap-3 border-b border-slate-200/70 pb-3 dark:border-white/[0.07]">
+                          <span className="text-xs text-slate-500 dark:text-[#8a94a8]">Bank</span>
+                          <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold dark:border-white/8 dark:bg-white/4">
                             {nexaSession.bank_name || 'VFD Microfinance Bank'}
                           </span>
                         </div>
-
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <div>
-                            <span className="text-xs text-slate-500 font-medium block">Account Number</span>
-                            <span className="text-xl font-extrabold font-mono text-primary tracking-wider">
+                        <div className="flex items-center justify-between gap-3 border-b border-slate-200/70 pb-3 dark:border-white/[0.07]">
+                          <div className="min-w-0">
+                            <span className="block text-[11px] text-slate-500 dark:text-[#8a94a8]">Account number</span>
+                            <span className="font-mono text-xl font-semibold tracking-wider text-primary tabular-nums dark:text-[#8ab4ff]">
                               {nexaSession.account_number}
                             </span>
                           </div>
                           <CopyButton value={nexaSession.account_number} />
                         </div>
-
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                          <span className="text-xs text-slate-500 font-medium">Account Name</span>
-                          <span className="text-xs font-bold text-slate-800 text-right">
-                            {nexaSession.account_name || 'Caryvn Services'}
-                          </span>
+                        <div className="flex items-center justify-between gap-3 border-b border-slate-200/70 pb-3 dark:border-white/[0.07]">
+                          <span className="text-xs text-slate-500 dark:text-[#8a94a8]">Account name</span>
+                          <span className="text-right text-xs font-semibold">{nexaSession.account_name || 'Caryvn Services'}</span>
                         </div>
-
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-xs text-slate-500 font-medium">Exact Amount</span>
+                        <div className="flex items-center justify-between gap-3 pt-0.5">
+                          <span className="text-xs text-slate-500 dark:text-[#8a94a8]">Exact amount</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-base font-extrabold text-slate-900 font-mono">
+                            <span className="font-mono text-base font-semibold tabular-nums">
                               ₦{parseFloat(nexaSession.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
                             </span>
                             <CopyButton value={nexaSession.amount} />
@@ -654,22 +783,15 @@ export default function WalletPage() {
                         </div>
                       </div>
 
-                      {/* Alert banner with SVG icon */}
-                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex gap-2">
-                        <svg className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
+                      <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]">
                         <span>
-                          Transfer <strong>exactly ₦{parseFloat(nexaSession.amount).toLocaleString()}</strong> to this account. Your balance will credit automatically within seconds.
+                          Transfer <strong>exactly ₦{parseFloat(nexaSession.amount).toLocaleString()}</strong> to this account. Your balance credits automatically within seconds.
                         </span>
                       </div>
 
                       {topupError && (
-                        <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium flex items-center gap-2">
-                          <svg className="w-4 h-4 text-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                          <span>{topupError}</span>
+                        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
+                          {topupError}
                         </div>
                       )}
 
@@ -677,9 +799,9 @@ export default function WalletPage() {
                         <button
                           type="button"
                           onClick={() => setNexaSession(null)}
-                          className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-bold transition-colors"
+                          className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
                         >
-                          Cancel / Back
+                          Cancel / back
                         </button>
                         <button
                           type="button"
@@ -709,29 +831,27 @@ export default function WalletPage() {
                             setTopupLoading(false);
                           }}
                           disabled={topupLoading}
-                          className="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5"
+                          className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-primary py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover disabled:opacity-50"
                         >
                           {topupLoading ? (
-                            <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                            <span className="h-3.5 w-3.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
                           ) : (
-                            'Check Status Now'
+                            'Check status now'
                           )}
                         </button>
                       </div>
                     </div>
                   ) : (
-                    /* Topup Form: Sub-method choice (identical to Crypto sub-selection) & amount inputs */
                     <div className="space-y-5">
-                      {/* Sub-method Choice (NexaPay vs Squad - clean 2-button grid repeating Crypto style) */}
                       {siteSettings?.squad_enabled !== false && siteSettings?.nexapay_enabled !== false && (
-                        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/60">
+                        <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.07] dark:bg-white/4">
                           <button
                             type="button"
                             onClick={() => { setAutoSubMethod('nexapay'); setTopupError(''); }}
-                            className={`py-2 text-xs font-bold rounded-lg transition-all ${
+                            className={`h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                               autoSubMethod === 'nexapay'
-                                ? 'bg-white text-primary shadow-xs border border-slate-200/70'
-                                : 'text-slate-500 hover:text-slate-800'
+                                ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                                : 'text-slate-500 hover:text-slate-800 dark:text-[#8a94a8] dark:hover:text-white'
                             }`}
                           >
                             NexaPay
@@ -739,10 +859,10 @@ export default function WalletPage() {
                           <button
                             type="button"
                             onClick={() => { setAutoSubMethod('squad'); setTopupError(''); }}
-                            className={`py-2 text-xs font-bold rounded-lg transition-all ${
+                            className={`h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                               autoSubMethod === 'squad'
-                                ? 'bg-white text-primary shadow-xs border border-slate-200/70'
-                                : 'text-slate-500 hover:text-slate-800'
+                                ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                                : 'text-slate-500 hover:text-slate-800 dark:text-[#8a94a8] dark:hover:text-white'
                             }`}
                           >
                             Squad
@@ -750,19 +870,18 @@ export default function WalletPage() {
                         </div>
                       )}
 
-                      {/* Presets */}
                       <div>
-                        <label className="text-xs font-bold text-slate-700 mb-2 block">Quick Amount</label>
+                        <label className={labelCls}>Quick amount</label>
                         <div className="grid grid-cols-3 gap-2">
-                          {PRESET_AMOUNTS.map(a => (
+                          {PRESET_AMOUNTS.map((a) => (
                             <button
                               key={a}
                               type="button"
                               onClick={() => { setTopupAmount(a.toString()); setTopupError(''); }}
-                              className={`py-2.5 px-2 rounded-xl border text-xs font-bold transition-all ${
+                              className={`cursor-pointer rounded-xl border py-2.5 px-2 font-mono text-xs font-semibold tabular-nums transition-colors ${
                                 topupAmount === a.toString()
-                                  ? 'border-primary bg-blue-50 text-primary shadow-xs'
-                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300'
+                                  ? 'border-primary bg-blue-50 text-primary dark:border-[#6fa8ff] dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-white/9 dark:bg-white/3 dark:text-[#c3cbdb] dark:hover:border-white/20 dark:hover:bg-white/6'
                               }`}
                             >
                               ₦{a.toLocaleString()}
@@ -771,26 +890,26 @@ export default function WalletPage() {
                         </div>
                       </div>
 
-                      {/* Custom Amount input */}
                       <div>
-                        <label className="text-xs font-bold text-slate-700 mb-1.5 block">Amount (₦)</label>
+                        <label htmlFor="topup-amount-auto" className={labelCls}>Custom amount (₦)</label>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₦</span>
+                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 dark:text-[#6b7386]">₦</span>
                           <input
+                            id="topup-amount-auto"
                             type="number"
                             min="500"
                             max="500000"
                             placeholder="5000"
                             value={topupAmount}
                             onChange={(e) => { setTopupAmount(e.target.value); setTopupError(''); }}
-                            className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 font-semibold text-slate-900 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all bg-white"
+                            className={`${amountInput} tabular-nums`}
                           />
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-1">Min: ₦500 · Max: ₦500,000</p>
+                        <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">Min ₦500 · Max ₦500,000</p>
                       </div>
 
                       {topupError && (
-                        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
                           {topupError}
                         </div>
                       )}
@@ -799,12 +918,12 @@ export default function WalletPage() {
                         type="button"
                         onClick={handleAutomaticTopup}
                         disabled={topupLoading || !topupAmount}
-                        className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm shadow-xs transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {topupLoading ? (
                           <>
-                            <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                            <span>Processing...</span>
+                            <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                            <span>Processing…</span>
                           </>
                         ) : autoSubMethod === 'nexapay' ? (
                           `Deposit${topupAmount ? ` ₦${parseFloat(topupAmount).toLocaleString()}` : ''} with NexaPay`
@@ -813,34 +932,30 @@ export default function WalletPage() {
                         )}
                       </button>
 
-                      <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-                        <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                        </svg>
-                        <span>Secured by Automated Payment Gateway</span>
-                      </div>
+                      <p className="text-center text-[11px] text-slate-400 dark:text-[#6b7386]">
+                        Secured by automated payment gateway
+                      </p>
                     </div>
                   )}
                 </>
               )}
 
-              {/* ── MANUAL BANK TAB ──────────────────────────────────────── */}
+              {/* MANUAL */}
               {topupMethod === 'manual' && siteSettings?.manual_bank_enabled !== false && !topupSuccess && (
                 <div className="space-y-4">
-                  {/* Account display */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Bank:</span>
-                      <span className="font-bold text-slate-800">{siteSettings?.manual_bank_name || 'N/A'}</span>
+                  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/70">
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-slate-500 dark:text-[#8a94a8]">Bank</span>
+                      <span className="font-semibold">{siteSettings?.manual_bank_name || 'N/A'}</span>
                     </div>
-                    <div className="flex justify-between text-xs">
-                      <span className="text-slate-500 font-medium">Account Name:</span>
-                      <span className="font-bold text-slate-800">{siteSettings?.manual_account_name || 'N/A'}</span>
+                    <div className="flex justify-between gap-3 text-xs">
+                      <span className="text-slate-500 dark:text-[#8a94a8]">Account name</span>
+                      <span className="font-semibold">{siteSettings?.manual_account_name || 'N/A'}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60">
-                      <span className="text-slate-500 font-medium">Account Number:</span>
+                    <div className="flex items-center justify-between gap-3 border-t border-slate-200/70 pt-2.5 text-xs dark:border-white/[0.07]">
+                      <span className="text-slate-500 dark:text-[#8a94a8]">Account number</span>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-extrabold text-sm text-primary">
+                        <span className="font-mono text-sm font-semibold text-primary tabular-nums dark:text-[#8ab4ff]">
                           {siteSettings?.manual_account_number || 'N/A'}
                         </span>
                         {siteSettings?.manual_account_number && <CopyButton value={siteSettings.manual_account_number} />}
@@ -848,19 +963,18 @@ export default function WalletPage() {
                     </div>
                   </div>
 
-                  {/* Presets */}
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-2 block">Quick Amount</label>
+                    <label className={labelCls}>Quick amount</label>
                     <div className="grid grid-cols-3 gap-2">
-                      {PRESET_AMOUNTS.map(a => (
+                      {PRESET_AMOUNTS.map((a) => (
                         <button
                           key={a}
                           type="button"
                           onClick={() => { setTopupAmount(a.toString()); setTopupError(''); }}
-                          className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all ${
+                          className={`cursor-pointer rounded-xl border py-2.5 px-2 font-mono text-xs font-semibold tabular-nums transition-colors ${
                             topupAmount === a.toString()
-                              ? 'border-primary bg-blue-50 text-primary shadow-xs'
-                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              ? 'border-primary bg-blue-50 text-primary dark:border-[#6fa8ff] dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]'
+                              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-white/9 dark:bg-white/3 dark:text-[#c3cbdb] dark:hover:border-white/20 dark:hover:bg-white/6'
                           }`}
                         >
                           ₦{a.toLocaleString()}
@@ -870,23 +984,23 @@ export default function WalletPage() {
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1.5 block">Transfer Amount (₦)</label>
+                    <label htmlFor="topup-amount-manual" className={labelCls}>Transfer amount (₦)</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">₦</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 dark:text-[#6b7386]">₦</span>
                       <input
+                        id="topup-amount-manual"
                         type="number"
                         min="500"
                         placeholder="5000"
                         value={topupAmount}
                         onChange={(e) => { setTopupAmount(e.target.value); setTopupError(''); }}
-                        className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 font-semibold text-slate-900 text-sm focus:outline-none focus:border-primary bg-white"
+                        className={`${amountInput} tabular-nums`}
                       />
                     </div>
                   </div>
 
-                  {/* File Upload with strict SVG icon */}
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1.5 block">Payment Screenshot / Receipt</label>
+                    <label className={labelCls}>Payment screenshot / receipt</label>
                     <input
                       type="file"
                       ref={fileInputRef}
@@ -896,30 +1010,28 @@ export default function WalletPage() {
                     />
                     <div
                       onClick={() => fileInputRef.current?.click()}
-                      className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl p-4 text-center cursor-pointer bg-slate-50/60 transition-colors"
+                      className="cursor-pointer rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 p-4 text-center transition-colors hover:border-[#3d6bff] dark:border-white/9 dark:bg-white/2 dark:hover:border-[#6fa8ff]"
                     >
                       {proofFile ? (
                         <div className="flex flex-col items-center py-1">
-                          <svg className="w-6 h-6 text-emerald-600 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                          <span className="text-xs font-bold text-slate-800 truncate max-w-full px-2">{proofFile.name}</span>
-                          <span className="text-[11px] text-primary mt-1 font-medium">Click to change</span>
+                          <Check size={22} strokeWidth={2.2} className="mb-1 text-emerald-600 dark:text-[#3ee6b4]" aria-hidden="true" />
+                          <span className="max-w-full truncate px-2 text-xs font-semibold">{proofFile.name}</span>
+                          <span className="mt-1 text-[11px] font-medium text-primary dark:text-[#8ab4ff]">Click to change</span>
                         </div>
                       ) : (
                         <div className="flex flex-col items-center py-2">
-                          <svg className="w-7 h-7 text-slate-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                          <svg className="mb-1.5 h-7 w-7 text-slate-400 dark:text-[#6b7386]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                           </svg>
-                          <span className="text-xs font-bold text-slate-700">Click to upload transfer receipt</span>
-                          <span className="text-[11px] text-slate-400 mt-0.5">JPG, PNG, PDF up to 5MB</span>
+                          <span className="text-xs font-semibold">Click to upload transfer receipt</span>
+                          <span className="mt-0.5 text-[11px] text-slate-400 dark:text-[#6b7386]">JPG, PNG, PDF up to 5MB</span>
                         </div>
                       )}
                     </div>
                   </div>
 
                   {topupError && (
-                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
                       {topupError}
                     </div>
                   )}
@@ -928,26 +1040,25 @@ export default function WalletPage() {
                     type="button"
                     onClick={handleManualTopup}
                     disabled={topupLoading || !topupAmount || !proofFile}
-                    className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm shadow-xs transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-primary-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {topupLoading ? (
                       <>
-                        <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                        <span>Submitting...</span>
+                        <span className="h-4 w-4 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+                        <span>Submitting…</span>
                       </>
                     ) : (
-                      'Submit Proof for Approval'
+                      'Submit proof for approval'
                     )}
                   </button>
                 </div>
               )}
 
-              {/* ── CRYPTO TAB ───────────────────────────────────────────── */}
+              {/* CRYPTO */}
               {topupMethod === 'crypto' && siteSettings?.crypto_enabled !== false && !topupSuccess && (
                 <div className="space-y-4">
-                  {/* Sub method tabs without emojis */}
-                  <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200/60">
-                    {(['binance_pay', 'on_chain'] as CryptoMethod[]).map(m => (
+                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-white/[0.07] dark:bg-white/4">
+                    {(['binance_pay', 'on_chain'] as CryptoMethod[]).map((m) => (
                       <button
                         key={m}
                         type="button"
@@ -958,57 +1069,56 @@ export default function WalletPage() {
                           setCryptoReferenceId('');
                           setCryptoProofFile(null);
                         }}
-                        className={`py-2 text-xs font-bold rounded-lg transition-all ${
+                        className={`h-8 cursor-pointer rounded-lg text-xs font-semibold transition-colors ${
                           cryptoMethod === m
-                            ? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
-                            : 'text-slate-500 hover:text-slate-800'
+                            ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                            : 'text-slate-500 hover:text-slate-800 dark:text-[#8a94a8] dark:hover:text-white'
                         }`}
                       >
-                        {m === 'binance_pay' ? 'Binance Pay' : 'On-Chain'}
+                        {m === 'binance_pay' ? 'Binance Pay' : 'On-chain'}
                       </button>
                     ))}
                   </div>
 
-                  {/* Amount field */}
                   <div>
-                    <label className="text-xs font-bold text-slate-700 mb-1.5 block">Amount (USDT)</label>
+                    <label htmlFor="topup-amount-crypto" className={labelCls}>Amount (USDT)</label>
                     <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">$</span>
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 dark:text-[#6b7386]">$</span>
                       <input
+                        id="topup-amount-crypto"
                         type="number"
                         min="2"
                         step="0.01"
                         placeholder="10"
                         value={topupAmount}
                         onChange={(e) => { setTopupAmount(e.target.value); setTopupError(''); }}
-                        className="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-200 font-semibold text-slate-900 text-sm focus:outline-none focus:border-primary bg-white"
+                        className={`${amountInput} tabular-nums`}
                       />
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-1">Min: $2 USDT</p>
+                    <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">Min $2 USDT</p>
                   </div>
 
-                  {/* Binance Pay Flow */}
                   {cryptoMethod === 'binance_pay' && (
                     <div className="space-y-3.5">
                       {cryptoStep === 1 ? (
                         <>
-                          <div className="rounded-xl border border-amber-200/70 bg-amber-50/50 p-4 space-y-3">
+                          <div className="space-y-3 rounded-xl border border-amber-200/70 bg-amber-50/50 p-4 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/8">
                             <div>
-                              <p className="text-xs text-amber-800 font-semibold">Binance Pay ID</p>
-                              <div className="flex items-center justify-between gap-2 mt-1">
-                                <span className="font-mono font-bold text-sm text-slate-900 bg-white px-3 py-1.5 rounded-lg border border-amber-200">
+                              <p className="text-xs font-semibold text-amber-800 dark:text-[#ffd98a]">Binance Pay ID</p>
+                              <div className="mt-1 flex items-center justify-between gap-2">
+                                <span className="rounded-lg border border-amber-200 bg-white px-3 py-1.5 font-mono text-sm font-semibold text-slate-900 dark:border-[#ffcf6b]/25 dark:bg-white/4 dark:text-[#eef1f7]">
                                   {siteSettings?.binance_pay_id || 'Not configured'}
                                 </span>
                                 {siteSettings?.binance_pay_id && <CopyButton value={siteSettings.binance_pay_id} />}
                               </div>
                             </div>
                             {siteSettings?.binance_pay_qr && (
-                              <div className="text-center pt-2">
+                              <div className="pt-2 text-center">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={siteSettings.binance_pay_qr}
                                   alt="Binance Pay QR"
-                                  className="mx-auto h-32 w-32 rounded-xl object-contain border border-slate-200 bg-white p-1"
+                                  className="mx-auto h-32 w-32 rounded-xl border border-slate-200 bg-white object-contain p-1 dark:border-white/9"
                                 />
                               </div>
                             )}
@@ -1017,29 +1127,30 @@ export default function WalletPage() {
                             type="button"
                             onClick={() => setShowConfirmModal(true)}
                             disabled={!topupAmount || parseFloat(topupAmount) < 2}
-                            className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition-all shadow-xs disabled:opacity-50"
+                            className="w-full cursor-pointer rounded-xl bg-amber-500 py-3 text-xs font-semibold text-slate-950 shadow-sm transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            I&apos;ve Completed the Payment
+                            I&apos;ve completed the payment
                           </button>
                         </>
                       ) : (
                         <>
                           <div>
-                            <label className="text-xs font-bold text-slate-700 mb-1.5 block">Binance Order ID</label>
+                            <label htmlFor="crypto-binance-order" className={labelCls}>Binance order ID</label>
                             <input
+                              id="crypto-binance-order"
                               type="text"
                               placeholder="e.g. 123456789012"
                               value={cryptoReferenceId}
                               onChange={(e) => { setCryptoReferenceId(e.target.value); setTopupError(''); }}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-primary bg-white"
+                              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff]"
                             />
-                            <p className="text-[11px] text-slate-400 mt-1">Found in Binance App → Pay → Order History</p>
+                            <p className="mt-1.5 text-[11px] text-slate-400 dark:text-[#6b7386]">Found in Binance app → Pay → Order history</p>
                           </div>
                           <div className="flex gap-2">
                             <button
                               type="button"
                               onClick={() => setCryptoStep(1)}
-                              className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                              className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
                             >
                               Back
                             </button>
@@ -1047,9 +1158,9 @@ export default function WalletPage() {
                               type="button"
                               onClick={handleCryptoSubmit}
                               disabled={topupLoading || !cryptoReferenceId.trim()}
-                              className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs transition-all disabled:opacity-50"
+                              className="flex-1 cursor-pointer rounded-xl bg-amber-500 py-2.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 disabled:opacity-50"
                             >
-                              {topupLoading ? 'Submitting...' : 'Verify Payment'}
+                              {topupLoading ? 'Submitting…' : 'Verify payment'}
                             </button>
                           </div>
                         </>
@@ -1057,20 +1168,18 @@ export default function WalletPage() {
                     </div>
                   )}
 
-                  {/* On-Chain Flow */}
                   {cryptoMethod === 'on_chain' && (
                     <div className="space-y-3.5">
-                      {/* Token Picker */}
                       <div className="grid grid-cols-3 gap-1.5">
                         {(Object.entries(TOKEN_LABELS) as [CryptoToken, typeof TOKEN_LABELS[CryptoToken]][]).map(([key, meta]) => (
                           <button
                             key={key}
                             type="button"
                             onClick={() => setCryptoToken(key)}
-                            className={`py-2 px-1 rounded-xl text-xs font-bold border transition-all ${
+                            className={`rounded-xl border px-1 py-2 text-[11px] font-semibold transition-colors ${
                               cryptoToken === key
-                                ? `${meta.bg} ${meta.color} shadow-xs`
-                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                                ? `${meta.bg} ${meta.color} dark:border-white/20 dark:bg-white/8 dark:text-white`
+                                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/9 dark:bg-white/3 dark:text-[#a6b0c3] dark:hover:bg-white/6'
                             }`}
                           >
                             {meta.label}
@@ -1078,15 +1187,15 @@ export default function WalletPage() {
                         ))}
                       </div>
 
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-slate-500">Network:</span>
-                          <span className="font-bold text-slate-800">{TOKEN_LABELS[cryptoToken].network}</span>
+                      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/70">
+                        <div className="flex justify-between gap-3 text-xs">
+                          <span className="text-slate-500 dark:text-[#8a94a8]">Network</span>
+                          <span className="font-semibold">{TOKEN_LABELS[cryptoToken].network}</span>
                         </div>
                         <div>
-                          <span className="text-slate-500 text-xs block mb-1">Wallet Address:</span>
+                          <span className="mb-1 block text-xs text-slate-500 dark:text-[#8a94a8]">Wallet address</span>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] text-slate-900 bg-white border border-slate-200 px-2 py-1 rounded truncate flex-1">
+                            <span className="flex-1 truncate rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-[11px] text-slate-900 dark:border-white/8 dark:bg-white/4 dark:text-[#dde3ee]">
                               {activeWalletAddress() || 'Not configured'}
                             </span>
                             {activeWalletAddress() && <CopyButton value={activeWalletAddress()} />}
@@ -1095,18 +1204,19 @@ export default function WalletPage() {
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 mb-1.5 block">Transaction ID (TXID)</label>
+                        <label htmlFor="crypto-txid" className={labelCls}>Transaction ID (TXID)</label>
                         <input
+                          id="crypto-txid"
                           type="text"
-                          placeholder="Paste TXID from wallet..."
+                          placeholder="Paste TXID from wallet…"
                           value={cryptoReferenceId}
                           onChange={(e) => { setCryptoReferenceId(e.target.value); setTopupError(''); }}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono text-xs focus:outline-none focus:border-primary bg-white"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff]"
                         />
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 mb-1.5 block">Transaction Screenshot</label>
+                        <label className={labelCls}>Transaction screenshot</label>
                         <input
                           type="file"
                           ref={cryptoFileInputRef}
@@ -1116,12 +1226,12 @@ export default function WalletPage() {
                         />
                         <div
                           onClick={() => cryptoFileInputRef.current?.click()}
-                          className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl p-3 text-center cursor-pointer bg-white transition-colors"
+                          className="cursor-pointer rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 p-3 text-center transition-colors hover:border-[#3d6bff] dark:border-white/9 dark:bg-white/2 dark:hover:border-[#6fa8ff]"
                         >
                           {cryptoProofFile ? (
-                            <span className="text-xs font-bold text-slate-800 truncate block">{cryptoProofFile.name}</span>
+                            <span className="block truncate text-xs font-semibold">{cryptoProofFile.name}</span>
                           ) : (
-                            <span className="text-xs text-slate-500 font-medium">Click to upload screenshot</span>
+                            <span className="text-xs font-medium text-slate-500 dark:text-[#8a94a8]">Click to upload screenshot</span>
                           )}
                         </div>
                       </div>
@@ -1130,202 +1240,101 @@ export default function WalletPage() {
                         type="button"
                         onClick={handleCryptoSubmit}
                         disabled={topupLoading || !cryptoReferenceId.trim() || !cryptoProofFile}
-                        className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-all disabled:opacity-50"
+                        className="w-full cursor-pointer rounded-xl bg-primary py-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {topupLoading ? 'Submitting...' : 'Submit for Admin Review'}
+                        {topupLoading ? 'Submitting…' : 'Submit for admin review'}
                       </button>
                     </div>
                   )}
 
                   {topupError && (
-                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
                       {topupError}
                     </div>
                   )}
                 </div>
               )}
-                </>
-              )}
-            </div>
-          </div>
+            </>
+          )}
         </div>
-      )}
+      </Modal>
 
-      {/* ── Binance Pay Confirmation Modal ───────────────────────────────── */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 max-w-sm w-full shadow-xl">
-            <h3 className="text-base font-bold text-slate-900 mb-1">Confirm Binance Transfer</h3>
-            <p className="text-xs text-slate-500 mb-5">
-              Make sure you have sent <span className="font-bold text-amber-600">${topupAmount} USDT</span> to the Binance Pay ID before proceeding.
-            </p>
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowConfirmModal(false)}
-                className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50"
-              >
-                Go Back
-              </button>
-              <button
-                type="button"
-                onClick={() => { setShowConfirmModal(false); setCryptoStep(2); }}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold"
-              >
-                Yes, I&apos;ve Paid
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Transaction History Section (Restored titles & badge) ─────────── */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/40">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Transaction History</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Your history of transactions</p>
-          </div>
-          <span className="text-xs font-semibold text-indigo-500 bg-indigo-50 px-3 py-1 rounded-full">
-            {txTotal} total
-          </span>
-        </div>
-
-        {loading ? (
-          <div className="p-12 text-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-slate-400 mt-2">Loading transactions...</p>
-          </div>
-        ) : transactions.length > 0 ? (
-          <div className="divide-y divide-slate-100">
-            {transactions.map((tx) => {
-              const isPositive = tx.type === 'deposit' || tx.type === 'refund' || parseFloat(tx.amount) > 0;
-              return (
-                <div
-                  key={tx.id}
-                  onClick={() => setSelectedTx(tx)}
-                  className="p-4 sm:px-6 flex items-center justify-between gap-4 hover:bg-slate-50/80 transition-colors cursor-pointer group"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      isPositive ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-100 text-slate-600 border border-slate-200/60'
-                    }`}>
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d={isPositive ? 'M12 4v16m0-16l-4 4m4-4l4 4' : 'M12 20V4m0 16l4-4m-4 4l-4-4'}
-                        />
-                      </svg>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 capitalize flex items-center gap-2">
-                        {tx.type}
-                        {tx.payment_gateway && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 uppercase">
-                            {tx.payment_gateway}
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-slate-500 truncate max-w-xs sm:max-w-md mt-0.5">{tx.description}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 shrink-0">
-                    <div className="text-right">
-                      <p className={`font-mono text-sm font-extrabold ${isPositive ? 'text-emerald-600' : 'text-slate-800'}`}>
-                        {isPositive ? '+' : ''}{formatCurrency(tx.amount)}
-                      </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{formatDate(tx.created_at)}</p>
-                    </div>
-
-                    <div className="hidden sm:block">
-                      {getStatusBadge(tx.status)}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="p-12 text-center">
-            <p className="text-sm font-semibold text-slate-700">No transactions recorded yet</p>
-            <p className="text-xs text-slate-400 mt-1">Fund your wallet to get started placing orders</p>
-          </div>
-        )}
-
-        {/* Pagination */}
-        {txTotal > TX_PAGE_SIZE && (
-          <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 bg-slate-50/50">
-            <span>
-              Page {Math.floor(txOffset / TX_PAGE_SIZE) + 1} of {Math.ceil(txTotal / TX_PAGE_SIZE)}
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => loadTransactions(Math.max(0, txOffset - TX_PAGE_SIZE))}
-                disabled={txOffset === 0}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-white disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                onClick={() => loadTransactions(txOffset + TX_PAGE_SIZE)}
-                disabled={txOffset + TX_PAGE_SIZE >= txTotal}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold hover:bg-white disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Transaction Details Modal ────────────────────────────────────── */}
-      {selectedTx && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
-          onClick={() => setSelectedTx(null)}
-        >
-          <div
-            className="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-6 shadow-2xl space-y-4 animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
+      {/* Binance confirmation modal */}
+      <Modal
+        open={showConfirmModal}
+        onClose={() => setShowConfirmModal(false)}
+        labelledBy="binance-confirm-title"
+        showClose={false}
+        panelClassName="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7]"
+      >
+        <h3 id="binance-confirm-title" className="text-base font-semibold">Confirm Binance transfer</h3>
+        <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+          Make sure you have sent <span className="font-semibold text-amber-600 dark:text-[#ffcf6b]">${topupAmount} USDT</span> to the Binance Pay ID before proceeding.
+        </p>
+        <div className="mt-5 flex gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowConfirmModal(false)}
+            className="flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Receipt</span>
+            Go back
+          </button>
+          <button
+            type="button"
+            onClick={() => { setShowConfirmModal(false); setCryptoStep(2); }}
+            className="flex-1 cursor-pointer rounded-xl bg-amber-500 py-2.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400"
+          >
+            Yes, I&apos;ve paid
+          </button>
+        </div>
+      </Modal>
+
+      {/* Transaction detail modal */}
+      <Modal
+        open={!!selectedTx}
+        onClose={() => setSelectedTx(null)}
+        labelledBy="tx-receipt-title"
+        panelClassName="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7]"
+      >
+        {selectedTx && (
+          <>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-white/[0.07]">
+              <span id="tx-receipt-title" className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+                Receipt
+              </span>
               {getStatusBadge(selectedTx.status)}
             </div>
 
-            <div className="space-y-1 text-center py-2">
-              <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Transaction Amount</p>
-              <p className="text-3xl font-black font-mono text-slate-900">
+            <div className="space-y-1 py-4 text-center">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+                Transaction amount
+              </p>
+              <p className="font-mono text-3xl font-bold tabular-nums text-slate-900 dark:text-[#eef1f7]">
                 {parseFloat(selectedTx.amount) >= 0 ? '+' : ''}{formatCurrency(selectedTx.amount)}
               </p>
-              <p className="text-xs text-slate-400 capitalize">{selectedTx.type}</p>
+              <p className="text-xs capitalize text-slate-400 dark:text-[#6b7386]">{selectedTx.type}</p>
             </div>
 
-            <div className="rounded-xl bg-slate-50 p-4 space-y-2.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-slate-500">Date</span>
-                <span className="font-semibold text-slate-800">{formatDate(selectedTx.created_at)}</span>
+            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-white/[0.07] dark:bg-[#121828]/70">
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500 dark:text-[#8a94a8]">Date</span>
+                <span className="font-semibold tabular-nums">{formatDate(selectedTx.created_at)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Balance After</span>
-                <span className="font-semibold font-mono text-slate-800">{formatCurrency(selectedTx.balance_after)}</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-slate-500 dark:text-[#8a94a8]">Balance after</span>
+                <span className="font-mono font-semibold tabular-nums">{formatCurrency(selectedTx.balance_after)}</span>
               </div>
               {selectedTx.payment_gateway && (
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Gateway</span>
-                  <span className="font-semibold text-slate-800 capitalize">{selectedTx.payment_gateway}</span>
+                <div className="flex justify-between gap-3">
+                  <span className="text-slate-500 dark:text-[#8a94a8]">Gateway</span>
+                  <span className="font-semibold capitalize">{selectedTx.payment_gateway}</span>
                 </div>
               )}
               {selectedTx.payment_reference && (
-                <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60">
-                  <span className="text-slate-500">Reference</span>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 dark:border-white/[0.07]">
+                  <span className="text-slate-500 dark:text-[#8a94a8]">Reference</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[11px] text-slate-700 truncate max-w-32.5">
+                    <span className="max-w-32.5 truncate font-mono text-[11px] text-slate-700 dark:text-[#c3cbdb]">
                       {selectedTx.payment_reference}
                     </span>
                     <CopyButton value={selectedTx.payment_reference} />
@@ -1334,21 +1343,21 @@ export default function WalletPage() {
               )}
             </div>
 
-            <div className="text-xs text-slate-500 bg-white border border-slate-200 rounded-xl p-3">
-              <span className="font-bold text-slate-700 block mb-0.5">Description:</span>
-              <p className="text-slate-600 leading-relaxed">{selectedTx.description}</p>
+            <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3 text-xs dark:border-white/[0.07] dark:bg-white/3">
+              <span className="mb-0.5 block font-semibold text-slate-700 dark:text-[#c3cbdb]">Description</span>
+              <p className="leading-relaxed text-slate-600 dark:text-[#a6b0c3]">{selectedTx.description}</p>
             </div>
 
             <button
               type="button"
               onClick={() => setSelectedTx(null)}
-              className="w-full py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 transition-colors"
+              className="mt-4 w-full cursor-pointer rounded-xl border border-slate-200 bg-white py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
             >
               Close
             </button>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

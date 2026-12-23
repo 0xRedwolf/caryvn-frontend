@@ -100,7 +100,7 @@ export default function Footer() {
                   <a 
                     key={social.name}
                     href={social.href} 
-                    className={`p-2.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-[#8b93a7] transition-colors hover:border-white/20 hover:text-white ${social.color}`}
+                    className={`p-2.5 rounded-full bg-white/4 border border-white/8 text-[#8b93a7] transition-colors hover:border-white/20 hover:text-white ${social.color}`}
                     title={social.name}
                     aria-label={social.name}
                   >

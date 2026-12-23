@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useEffect, Suspense, useMemo } from 'react';
+import Image from 'next/image';
+
+import { useState, useEffect, Suspense, useMemo, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { ordersApi, otpApi, OTPOrder } from '@/lib/api';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, getStatusColor } from '@/lib/utils';
 import TrustpilotPopup, { shouldShowReviewPopup } from '@/components/TrustpilotPopup';
 import OtpVerificationModal from '@/components/OtpVerificationModal';
 
@@ -202,12 +204,15 @@ function CountryFlag({
   }
 
   return (
-    <img
+    <Image
       src={`/flags/${lc}.svg`}
       alt={name || code}
+      width={20}
+      height={14}
       onError={() => setImgError(true)}
       className={`${className} object-cover rounded-xs border border-slate-200/80 shrink-0 shadow-2xs`}
       loading="lazy"
+      unoptimized
     />
   );
 }
@@ -235,14 +240,7 @@ function OrdersContent() {
   const [refillLoading, setRefillLoading] = useState<string | null>(null);
   const [refillMessage, setRefillMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  useEffect(() => {
-    if (token) {
-      loadOrders();
-      loadOtpOrders();
-    }
-  }, [token, statusFilter, sourceFilter]);
-
-  async function loadOtpOrders() {
+  const loadOtpOrders = useCallback(async () => {
     if (!token) return;
     try {
       const res = await otpApi.getOrders(undefined, token);
@@ -252,7 +250,7 @@ function OrdersContent() {
     } catch (e) {
       console.error('Error loading OTP orders:', e);
     }
-  }
+  }, [token]);
 
   // Trustpilot review popup: trigger 3s after landing from a fresh purchase
   useEffect(() => {
@@ -268,7 +266,7 @@ function OrdersContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function loadOrders() {
+  const loadOrders = useCallback(async () => {
     if (!token) return;
     setLoading(true);
 
@@ -284,7 +282,14 @@ function OrdersContent() {
     }
 
     setLoading(false);
-  }
+  }, [token, statusFilter, sourceFilter]);
+
+  useEffect(() => {
+    if (token) {
+      loadOrders();
+      loadOtpOrders();
+    }
+  }, [token, statusFilter, sourceFilter, loadOrders, loadOtpOrders]);
 
   const handleCopyOrderId = (id: string) => {
     const cleanId = String(id).slice(0, 8).toUpperCase();
@@ -381,15 +386,13 @@ function OrdersContent() {
   const activeStatusFilters = verticalTab === 'smm' ? smmStatusFilters : otpStatusFilters;
 
   return (
-    <div className="space-y-6 text-slate-900 animate-in fade-in duration-200">
+    <div className="animate-in fade-in space-y-6 pb-8 text-slate-900 duration-200 dark:text-[#eef1f7]">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            My Orders
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1 font-medium">
-            Track live delivery progress, monitor order completion, and request instant refills.
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">My orders</h1>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-[#8a94a8]">
+            Track live delivery progress, monitor completion, and request instant refills.
           </p>
         </div>
 
@@ -401,176 +404,185 @@ function OrdersContent() {
               loadOtpOrders();
             }}
             disabled={loading}
-            className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer disabled:opacity-50"
-            title="Refresh Orders"
+            aria-label="Refresh orders"
+            title="Refresh orders"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-white/9 dark:bg-white/4 dark:text-[#a6b0c3] dark:hover:bg-white/8 dark:hover:text-white"
           >
-            <svg className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
           </button>
 
           <Link
             href={verticalTab === 'smm' ? '/dashboard/new-order' : '/dashboard/virtual-numbers'}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black shadow-md shadow-primary/20 transition-all cursor-pointer"
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
-            <span>{verticalTab === 'smm' ? 'New SMM Order' : 'Buy Virtual Number'}</span>
+            <span>{verticalTab === 'smm' ? 'New order' : 'Buy number'}</span>
           </Link>
         </div>
       </div>
 
-      {/* Top Vertical Switcher Tabs */}
-      <div className="flex items-center gap-2 p-1 bg-slate-200/60 rounded-xl w-fit">
+      {/* Vertical Switcher */}
+      <div className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 scrollbar-none sm:w-fit dark:border-white/[0.07] dark:bg-[#0d111c]" role="tablist" aria-label="Order type">
         <button
           type="button"
+          role="tab"
+          aria-selected={verticalTab === 'smm'}
           onClick={() => {
             setVerticalTab('smm');
             setStatusFilter('All');
           }}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors ${
             verticalTab === 'smm'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-slate-900 text-white dark:bg-white dark:text-[#0a0e19]'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#9aa3b5] dark:hover:bg-white/5 dark:hover:text-white'
           }`}
         >
-          <span>Social Media Boosts ({orders.length})</span>
+          <span>Social boosts</span>
+          <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${verticalTab === 'smm' ? 'bg-white/15 dark:bg-black/10' : 'bg-slate-100 dark:bg-white/6'}`}>
+            {orders.length}
+          </span>
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={verticalTab === 'otp'}
           onClick={() => {
             setVerticalTab('otp');
             setStatusFilter('All');
           }}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+          className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition-colors ${
             verticalTab === 'otp'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-slate-900 text-white dark:bg-white dark:text-[#0a0e19]'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#9aa3b5] dark:hover:bg-white/5 dark:hover:text-white'
           }`}
         >
-          <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          <span>Virtual Numbers OTP ({otpOrders.length})</span>
+          <span>Virtual numbers</span>
+          <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${verticalTab === 'otp' ? 'bg-white/15 dark:bg-black/10' : 'bg-slate-100 dark:bg-white/6'}`}>
+            {otpOrders.length}
+          </span>
         </button>
       </div>
 
-      {/* Bento Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* Total Orders / Numbers */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {verticalTab === 'smm' ? 'Total Orders' : 'Total Numbers'}
+      {/* Metric tiles */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-white/[0.07] dark:bg-[#0d111c]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+              {verticalTab === 'smm' ? 'Total orders' : 'Total numbers'}
             </span>
-            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-white/6 dark:text-[#a6b0c3]">
               {verticalTab === 'smm' ? (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
               ) : (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
               )}
             </span>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-slate-900">{activeMetrics.total.toLocaleString()}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{activeMetrics.total.toLocaleString()}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#8a94a8]">
             {verticalTab === 'smm' ? 'Lifetime placements' : 'Allocated virtual lines'}
           </p>
         </div>
 
-        {/* Delivering / In Progress / Listening */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-white/[0.07] dark:bg-[#0d111c]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
               {verticalTab === 'smm' ? 'Active' : 'Listening'}
             </span>
-            <span className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200/80 text-blue-600 flex items-center justify-center relative">
+            <span className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-[#3d6bff]/15 dark:text-[#8ab4ff]">
               {activeMetrics.active > 0 && (
-                <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-blue-400 opacity-75 top-1 right-1" />
+                <span className="absolute right-1 top-1 inline-flex h-1.5 w-1.5 rounded-full bg-blue-400 opacity-75 animate-ping" />
               )}
               {verticalTab === 'smm' ? (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               ) : (
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
                 </svg>
               )}
             </span>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-blue-600">{activeMetrics.active.toLocaleString()}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-xl font-bold tabular-nums tracking-tight text-primary sm:text-2xl dark:text-[#8ab4ff]">{activeMetrics.active.toLocaleString()}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#8a94a8]">
             {verticalTab === 'smm' ? 'Delivering right now' : 'Awaiting SMS delivery'}
           </p>
         </div>
 
-        {/* Completed / SMS Received */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {verticalTab === 'smm' ? 'Completed' : 'SMS Received'}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-white/[0.07] dark:bg-[#0d111c]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">
+              {verticalTab === 'smm' ? 'Completed' : 'SMS received'}
             </span>
-            <span className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
             </span>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-emerald-600">{activeMetrics.completed.toLocaleString()}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-xl font-bold tabular-nums tracking-tight text-emerald-600 sm:text-2xl dark:text-[#3ee6b4]">{activeMetrics.completed.toLocaleString()}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#8a94a8]">
             {verticalTab === 'smm' ? 'Successfully fulfilled' : 'Verification codes delivered'}
           </p>
         </div>
 
-        {/* Total Spent */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Spent</span>
-            <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-white/[0.07] dark:bg-[#0d111c]">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-[#8a94a8]">Total spent</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-white/6 dark:text-[#a6b0c3]">
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </span>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-slate-900">{formatCurrency(activeMetrics.totalSpent)}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-xl font-bold tabular-nums tracking-tight sm:text-2xl">{formatCurrency(activeMetrics.totalSpent)}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#8a94a8]">
             {verticalTab === 'smm' ? 'Investment value' : 'Virtual numbers cost'}
           </p>
         </div>
       </div>
 
-      {/* Refill Feedback Message */}
+      {/* Refill Feedback */}
       {refillMessage && (
         <div
-          className={`p-4 rounded-2xl flex items-start gap-3 border animate-in fade-in duration-150 ${
+          role="status"
+          className={`animate-in fade-in flex items-start gap-3 rounded-2xl border p-4 duration-150 ${
             refillMessage.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]'
+              : 'border-rose-200 bg-rose-50 text-rose-800 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]'
           }`}
         >
           <div className="mt-0.5 shrink-0">
             {refillMessage.type === 'success' ? (
-              <svg className="w-5 h-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
               </svg>
             ) : (
-              <svg className="w-5 h-5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             )}
           </div>
-          <p className="text-xs sm:text-sm font-semibold flex-1 leading-relaxed">{refillMessage.text}</p>
+          <p className="flex-1 text-xs font-medium leading-relaxed sm:text-sm">{refillMessage.text}</p>
           <button
             type="button"
             onClick={() => setRefillMessage(null)}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            aria-label="Dismiss message"
+            className="cursor-pointer rounded-md p-1 text-current opacity-60 transition-opacity hover:opacity-100"
           >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -578,15 +590,16 @@ function OrdersContent() {
       )}
 
       {/* Search & Filter Bar */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
-        {/* Search Input */}
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 dark:border-white/[0.07] dark:bg-[#0d111c]">
         <div className="relative">
-          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#6b7386]">
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
             </svg>
           </span>
+          <label htmlFor="orders-search" className="sr-only">Search orders</label>
           <input
+            id="orders-search"
             type="text"
             placeholder={
               verticalTab === 'smm'
@@ -595,15 +608,16 @@ function OrdersContent() {
             }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition shadow-xs"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-10 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-colors focus:border-primary focus:bg-white focus:outline-none focus:ring-4 focus:ring-primary/10 dark:border-white/9 dark:bg-white/3 dark:text-[#eef1f7] dark:placeholder:text-[#5f687c] dark:focus:border-[#6fa8ff] dark:focus:bg-white/5 dark:focus:ring-[#6fa8ff]/15"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 dark:text-[#6b7386] dark:hover:text-white"
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
@@ -612,293 +626,208 @@ function OrdersContent() {
 
         {/* Channel Switcher (All / Web / API) for SMM */}
         {verticalTab === 'smm' && (
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl w-fit">
-            <button
-              type="button"
-              onClick={() => setSourceFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                sourceFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All Orders
-            </button>
-            <button
-              type="button"
-              onClick={() => setSourceFilter('web')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                sourceFilter === 'web'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <svg className={`w-3.5 h-3.5 ${sourceFilter === 'web' ? 'text-blue-600' : 'text-slate-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-              </svg>
-              Direct Web
-            </button>
-            <button
-              type="button"
-              onClick={() => setSourceFilter('api')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                sourceFilter === 'api'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <svg className={`w-3.5 h-3.5 ${sourceFilter === 'api' ? 'text-cyan-600' : 'text-slate-400'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-              </svg>
-              Reseller API
-            </button>
+          <div className="flex w-fit items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/4" role="group" aria-label="Order source">
+            {([
+              { key: 'all', label: 'All sources' },
+              { key: 'web', label: 'Direct web' },
+              { key: 'api', label: 'Reseller API' },
+            ] as const).map((src) => (
+              <button
+                key={src.key}
+                type="button"
+                aria-pressed={sourceFilter === src.key}
+                onClick={() => setSourceFilter(src.key)}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  sourceFilter === src.key
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-[#1a2135] dark:text-white'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-[#8a94a8] dark:hover:text-white'
+                }`}
+              >
+                {src.label}
+              </button>
+            ))}
           </div>
         )}
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        {/* Status filter pills */}
+        <div className="-mx-1 flex scrollbar-none items-center gap-1.5 overflow-x-auto px-1 pb-1">
           {activeStatusFilters.map((f) => {
             const isActive = statusFilter === f.key;
             return (
               <button
                 key={f.key}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => setStatusFilter(f.key)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                className={`flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200'
+                    ? 'border-transparent bg-slate-900 text-white dark:bg-white dark:text-[#0a0e19]'
+                    : 'border-slate-200 bg-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/8 dark:text-[#9aa3b5] dark:hover:border-white/20 dark:hover:text-white'
                 }`}
               >
-                <span>{f.label}</span>
+                {f.label}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Orders List / Cards */}
+      {/* Orders List */}
       {verticalTab === 'smm' ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-white/[0.07] dark:bg-[#0d111c]">
           {loading ? (
-            <div className="p-16 text-center">
-              <div className="w-9 h-9 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-xs font-semibold text-slate-500">Loading your orders...</p>
+            <div className="space-y-2.5 p-4 sm:p-5">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-26 rounded-xl skeleton" />
+              ))}
             </div>
           ) : filteredOrders.length > 0 ? (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 dark:divide-white/6">
               {filteredOrders.map((order) => {
                 const statusLower = (order.status || '').toLowerCase();
                 const progress = calculateProgress(order);
-                const showProgress = progress !== null && ['in_progress', 'processing', 'partial'].includes(statusLower);
                 const qty = Number(order.quantity || 0);
                 const remainsNum = order.remains !== null && order.remains !== undefined ? Number(order.remains) : null;
                 const delivered = order.start_count !== null && order.start_count !== undefined && remainsNum !== null
                   ? Math.max(0, qty - remainsNum)
                   : null;
+                const showProgress = ['in_progress', 'processing', 'partial'].includes(statusLower);
 
                 return (
-                  <div
-                    key={order.id}
-                    className="p-4 sm:p-5 hover:bg-slate-50/70 transition-colors duration-150"
-                  >
+                  <div key={order.id} className="p-4 transition-colors hover:bg-slate-50/70 sm:p-5 dark:hover:bg-white/2">
                     <div className="flex items-start justify-between gap-4">
-                      {/* Left: Platform Icon & Service Details */}
-                      <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
                         {getPlatformIcon(order.service_name)}
-
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <h3 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                          <div className="mb-1 flex flex-wrap items-center gap-2">
+                            <h3 className="truncate text-[13px] font-semibold text-slate-900 sm:text-sm dark:text-[#eef1f7]">
                               {order.service_name || 'Custom SMM Service'}
                             </h3>
                             <button
                               type="button"
                               onClick={() => handleCopyOrderId(order.id)}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-mono font-bold text-slate-500 hover:bg-slate-200 transition-colors cursor-pointer"
-                              title="Click to copy Order ID"
+                              title="Copy order ID"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-500 transition-colors hover:bg-slate-200 dark:border-white/[0.07] dark:bg-white/5 dark:text-[#a6b0c3] dark:hover:bg-white/9"
                             >
                               <span>#{String(order.id || '').slice(0, 8).toUpperCase()}</span>
                               {copiedId === order.id ? (
-                                <span className="text-emerald-600 font-sans">✓</span>
+                                <span className="font-sans text-emerald-600 dark:text-[#3ee6b4]">✓</span>
                               ) : (
-                                <svg className="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                <svg className="h-3 w-3 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                 </svg>
                               )}
                             </button>
                             {order.source === 'api' && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-700 text-[10px] font-mono font-black">
+                              <span className="inline-flex items-center rounded-md border border-cyan-200 bg-cyan-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-700 dark:border-[#22d3ee]/25 dark:bg-[#22d3ee]/10 dark:text-[#7de3f5]">
                                 API
                               </span>
                             )}
                           </div>
 
-                          {/* Link Preview */}
-                          <p className="text-xs text-slate-500 truncate max-w-md font-medium">
+                          <p className="max-w-md truncate text-xs font-medium text-slate-500 dark:text-[#8a94a8]">
                             {order.link ? (
                               <a
                                 href={order.link.startsWith('http') ? order.link : `https://${order.link}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="hover:text-primary transition-colors hover:underline"
+                                className="transition-colors hover:text-primary hover:underline dark:hover:text-[#9cc2ff]"
                               >
                                 {order.link}
                               </a>
                             ) : (
-                              <span className="text-slate-400">No link specified</span>
+                              <span className="text-slate-400 dark:text-[#6b7386]">No link specified</span>
                             )}
                           </p>
                         </div>
                       </div>
 
-                      {/* Quantity & Charge */}
-                      <div className="text-right shrink-0 flex items-center gap-3 sm:gap-4">
-                        <div className="text-right">
-                          <p className="text-xs sm:text-sm font-black text-slate-900">{qty.toLocaleString()}</p>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase">Quantity</p>
+                      <div className="flex shrink-0 items-center gap-3 text-right sm:gap-4">
+                        <div>
+                          <p className="font-mono text-xs font-semibold tabular-nums text-slate-900 sm:text-sm dark:text-[#eef1f7]">{qty.toLocaleString()}</p>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-slate-400 dark:text-[#6b7386]">Qty</p>
                         </div>
-                        <div className="text-right pl-3 border-l border-slate-100">
-                          <p className="text-xs sm:text-sm font-black text-slate-900">{formatCurrency(order.charge || 0)}</p>
-                          <p className="text-[10px] font-bold text-slate-400">{order.created_at ? formatDate(order.created_at) : '—'}</p>
+                        <div className="border-l border-slate-100 pl-3 dark:border-white/[0.07]">
+                          <p className="font-mono text-xs font-semibold tabular-nums text-slate-900 sm:text-sm dark:text-[#eef1f7]">{formatCurrency(order.charge || 0)}</p>
+                          <p className="text-[10px] text-slate-400 tabular-nums dark:text-[#6b7386]">{order.created_at ? formatDate(order.created_at) : '—'}</p>
                         </div>
                       </div>
                     </div>
 
-                    {/* Progress Bar (if in progress / partial / processing) */}
-                    {['in_progress', 'processing', 'partial'].includes(statusLower) && (
-                      <div className="mt-3.5 pt-3 border-t border-slate-100">
-                        <div className="flex justify-between text-[11px] font-bold text-slate-600 mb-1.5">
+                    {/* Progress Bar */}
+                    {showProgress && (
+                      <div className="mt-3.5 border-t border-slate-100 pt-3 dark:border-white/6">
+                        <div className="mb-1.5 flex justify-between text-[11px] font-medium text-slate-600 dark:text-[#a6b0c3]">
                           <span className="flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
-                            Delivery Progress
+                            <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-pulse dark:bg-[#6fa8ff]" />
+                            Delivery progress
                           </span>
-                          <span>
+                          <span className="font-mono tabular-nums">
                             {progress !== null
                               ? `${(delivered ?? 0).toLocaleString()} / ${qty.toLocaleString()} (${Math.round(progress)}%)`
-                              : `Processing in Queue · ${qty.toLocaleString()} units`}
+                              : `Queued · ${qty.toLocaleString()} units`}
                           </span>
                         </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.07]">
                           {progress !== null ? (
                             <div
-                              className="bg-primary h-2 rounded-full transition-all duration-500 ease-out"
+                              className="h-2 rounded-full bg-primary transition-all duration-500 ease-out dark:bg-[#3d6bff]"
                               style={{ width: `${progress}%` }}
                             />
                           ) : (
-                            <div className="bg-primary/50 h-2 rounded-full w-2/5 animate-pulse" />
+                            <div className="h-2 w-2/5 rounded-full bg-primary/50 animate-pulse dark:bg-[#3d6bff]/60" />
                           )}
                         </div>
                       </div>
                     )}
 
-                    {/* Bottom Strip: Status & Counts & Actions */}
-                    <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    {/* Bottom Strip */}
+                    <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs dark:border-white/6">
                       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                        {/* Status Badges with Live Radar Pulse */}
-                        {statusLower === 'completed' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200/80">
-                            <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span>Completed</span>
-                          </span>
-                        )}
-
-                        {(statusLower === 'in_progress' || statusLower === 'processing') && (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black bg-blue-50 text-blue-700 border border-blue-200/80">
-                            <span className="relative flex h-2 w-2">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
-                            </span>
-                            <span>{statusLower.replace('_', ' ')}</span>
-                          </span>
-                        )}
-
-                        {statusLower === 'pending' && (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-50 text-amber-700 border border-amber-200/80">
-                            <svg className="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span>Pending</span>
-                          </span>
-                        )}
-
-                        {statusLower === 'partial' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-teal-50 text-teal-700 border border-teal-200/80">
-                            <span>Partial</span>
-                          </span>
-                        )}
-
-                        {(statusLower === 'canceled' || statusLower === 'cancelled') && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200/80">
-                            <span>Canceled</span>
-                          </span>
-                        )}
-
-                        {statusLower === 'failed' && (
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200/80">
-                              <svg className="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                              <span>Failed</span>
-                            </span>
-                            <span className="text-[10px] font-semibold text-rose-600 bg-rose-50/70 border border-rose-100 px-2 py-0.5 rounded-md">
+                        {statusLower === 'failed' ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="status-pill status-canceled">Failed</span>
+                            <span className="rounded-md border border-rose-100 bg-rose-50/70 px-2 py-0.5 text-[10px] font-medium text-rose-600 dark:border-[#ff5a52]/20 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
                               Refunded to wallet
                             </span>
                           </div>
-                        )}
-
-                        {statusLower === 'refunded' && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-purple-50 text-purple-700 border border-purple-200/80">
-                            <svg className="w-3.5 h-3.5 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-                            </svg>
-                            <span>Refunded</span>
+                        ) : (
+                          <span className={`status-pill ${getStatusColor(order.status)}`}>
+                            {statusLower ? statusLower.replace('_', ' ') : 'Unknown'}
                           </span>
                         )}
 
-                        {/* Fallback for any unexpected status */}
-                        {!['completed', 'in_progress', 'processing', 'pending', 'partial', 'canceled', 'cancelled', 'failed', 'refunded'].includes(statusLower) && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-slate-100 text-slate-700 border border-slate-200 capitalize">
-                            <span>{statusLower.replace('_', ' ') || 'Unknown'}</span>
-                          </span>
-                        )}
-
-                        {/* Counts (Start count / Remains) */}
                         {order.start_count !== null && order.start_count !== undefined && (
-                          <span className="text-[11px] text-slate-500 font-medium">
-                            Start: <strong className="text-slate-700">{Number(order.start_count).toLocaleString()}</strong>
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-[#8a94a8]">
+                            Start: <strong className="font-mono tabular-nums text-slate-700 dark:text-[#c3cbdb]">{Number(order.start_count).toLocaleString()}</strong>
                           </span>
                         )}
                         {order.remains !== null && order.remains !== undefined ? (
-                          <span className="text-[11px] text-slate-500 font-medium">
-                            Remains: <strong className="text-slate-700">{Number(order.remains).toLocaleString()}</strong>
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-[#8a94a8]">
+                            Remains: <strong className="font-mono tabular-nums text-slate-700 dark:text-[#c3cbdb]">{Number(order.remains).toLocaleString()}</strong>
                           </span>
                         ) : ['in_progress', 'processing'].includes(statusLower) ? (
-                          <span className="text-[11px] text-slate-400 font-medium">
-                            Remains: <span className="text-slate-500 italic">Syncing...</span>
+                          <span className="text-[11px] font-medium text-slate-400 dark:text-[#6b7386]">
+                            Remains: <span className="italic">Syncing…</span>
                           </span>
                         ) : null}
                       </div>
 
-                      {/* Refill Button */}
                       {order.service_has_refill && statusLower === 'completed' && (
                         <button
                           type="button"
                           onClick={() => handleRefill(order.id)}
                           disabled={refillLoading === order.id}
-                          className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-xs"
+                          className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
                         >
                           {refillLoading === order.id ? (
-                            <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                            <span className="h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
                           ) : (
-                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.005 0 01-15.357-2m15.357 2H15" />
                             </svg>
                           )}
-                          <span>Request Refill</span>
+                          <span>Request refill</span>
                         </button>
                       )}
                     </div>
@@ -907,24 +836,24 @@ function OrdersContent() {
               })}
             </div>
           ) : (
-            <div className="py-16 px-4 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 shadow-xs">
-                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="px-4 py-16 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/6 dark:text-[#8a94a8]">
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                 </svg>
               </div>
-              <h3 className="text-base font-black text-slate-900 mb-1">No orders found</h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5 font-medium">
+              <h3 className="mb-1 text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">No orders found</h3>
+              <p className="mx-auto mb-5 max-w-sm text-xs font-medium text-slate-500 dark:text-[#8a94a8]">
                 {search
                   ? `No results matching "${search}". Try clearing your search query.`
                   : `You haven't placed any orders in this category yet.`}
               </p>
               <Link
                 href="/dashboard/new-order"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black shadow-md shadow-primary/20 transition-all cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
               >
-                <span>Explore Services & Place Order</span>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <span>Explore services &amp; place order</span>
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
               </Link>
@@ -932,38 +861,38 @@ function OrdersContent() {
           )}
         </div>
       ) : (
-        /* Virtual Numbers OTP Orders List */
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        /* Virtual Numbers OTP Orders */
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-white/[0.07] dark:bg-[#0d111c]">
           {otpOrders.length === 0 ? (
-            <div className="py-16 px-4 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 shadow-xs">
-                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="px-4 py-16 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/6 dark:text-[#8a94a8]">
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
               </div>
-              <h3 className="text-base font-black text-slate-900 mb-1">No Virtual Numbers Bought Yet</h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5 font-medium">
+              <h3 className="mb-1 text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">No virtual numbers bought yet</h3>
+              <p className="mx-auto mb-5 max-w-sm text-xs font-medium text-slate-500 dark:text-[#8a94a8]">
                 Buy temporary disposable phone numbers to receive SMS codes for WhatsApp, Telegram, Google, and more.
               </p>
               <Link
                 href="/dashboard/virtual-numbers"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black shadow-md shadow-primary/20 transition-all cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-primary-hover"
               >
-                <span>Buy Virtual Number Now</span>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <span>Buy virtual number now</span>
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                 </svg>
               </Link>
             </div>
           ) : filteredOtpOrders.length === 0 ? (
-            <div className="py-16 px-4 text-center">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 shadow-xs">
-                <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="px-4 py-16 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-white/6 dark:text-[#8a94a8]">
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
                 </svg>
               </div>
-              <h3 className="text-base font-black text-slate-900 mb-1">No matching virtual numbers</h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5 font-medium">
+              <h3 className="mb-1 text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">No matching virtual numbers</h3>
+              <p className="mx-auto mb-5 max-w-sm text-xs font-medium text-slate-500 dark:text-[#8a94a8]">
                 {search
                   ? `No virtual numbers matching "${search}". Try clearing your search query or filter.`
                   : `No virtual numbers found with status "${statusFilter}".`}
@@ -974,25 +903,25 @@ function OrdersContent() {
                   setSearch('');
                   setStatusFilter('All');
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition-all cursor-pointer"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8"
               >
-                Clear Filters
+                Clear filters
               </button>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <table className="w-full min-w-190 text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-white/[0.07] dark:bg-white/2">
                   <tr>
-                    <th className="px-6 py-3.5">Service</th>
-                    <th className="px-6 py-3.5">Phone Number</th>
-                    <th className="px-6 py-3.5">Verification Code</th>
-                    <th className="px-6 py-3.5">Charge</th>
-                    <th className="px-6 py-3.5">Status</th>
-                    <th className="px-6 py-3.5">Date</th>
+                    <th className="px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Service</th>
+                    <th className="px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Phone number</th>
+                    <th className="px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Code</th>
+                    <th className="px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Charge</th>
+                    <th className="px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Status</th>
+                    <th className="px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/6">
                   {filteredOtpOrders.map((order) => (
                     <tr
                       key={order.id}
@@ -1000,49 +929,41 @@ function OrdersContent() {
                         setSelectedOtpOrder(order);
                         setOtpModalOpen(true);
                       }}
-                      className="hover:bg-slate-50/70 cursor-pointer transition-colors"
+                      className="cursor-pointer transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2.5"
                     >
-                      <td className="px-6 py-4 font-bold text-slate-900">
+                      <td className="px-5 py-3.5 font-semibold text-slate-900 dark:text-[#eef1f7]">
                         <div className="flex items-center gap-2.5">
                           <CountryFlag code={order.country} className="w-5 h-3.5" />
                           <span>{order.service_name}</span>
-                          <span className="text-[10px] font-mono font-bold text-slate-400 uppercase">
-                            ({order.country})
+                          <span className="font-mono text-[10px] font-semibold uppercase text-slate-400 dark:text-[#6b7386]">
+                            {order.country}
                           </span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-mono text-slate-700">
-                        {order.phone_number}
-                      </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5 font-mono text-[11px] text-slate-700 dark:text-[#c3cbdb]">{order.phone_number}</td>
+                      <td className="px-5 py-3.5">
                         {order.sms_code ? (
-                          <span className="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono font-black rounded-lg text-xs">
+                          <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 font-mono text-[11px] font-semibold text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]">
                             {order.sms_code}
                           </span>
                         ) : (
-                          <span className="text-slate-400 text-xs">—</span>
+                          <span className="text-slate-400 dark:text-[#6b7386]">—</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 font-bold text-slate-800">
-                        {formatCurrency(order.user_charge)}
-                      </td>
-                      <td className="px-6 py-4">
+                      <td className="px-5 py-3.5 font-mono font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">{formatCurrency(order.user_charge)}</td>
+                      <td className="px-5 py-3.5">
                         {order.status === 'RECEIVED' ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                            Received
-                          </span>
+                          <span className="status-pill status-completed">Received</span>
                         ) : order.status === 'PENDING' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
-                            <span>Pending</span>
+                          <span className="status-pill status-pending">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse dark:bg-[#ffcf6b]" />
+                            Pending
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600">
-                            {order.formatted_status || order.status}
-                          </span>
+                          <span className="status-pill status-canceled">{order.formatted_status || order.status}</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-xs text-slate-500 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-5 py-3.5 text-[11px] text-slate-500 tabular-nums dark:text-[#8a94a8]">
                         {formatDate(order.created_at)}
                       </td>
                     </tr>
@@ -1066,12 +987,11 @@ function OrdersContent() {
         }}
       />
 
-
-
       {/* Trustpilot Review Popup */}
       {showReviewPopup && <TrustpilotPopup onClose={() => setShowReviewPopup(false)} />}
     </div>
   );
+
 }
 
 export default function OrdersPage() {

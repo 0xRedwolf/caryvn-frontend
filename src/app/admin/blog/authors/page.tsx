@@ -2,8 +2,32 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { AlertTriangle, ArrowLeft, Pencil, Plus, Trash2, UserRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { adminBlogApi, BlogAuthor } from '@/lib/api';
+import Modal from '@/components/ui/Modal';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminSkeleton,
+  adminCard,
+  adminField,
+  adminFocus,
+  adminGhostBtn,
+  adminLabel,
+  adminPrimaryBtn,
+} from '@/components/admin/ui/Kit';
+
+const modalPanel =
+  'max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-[0_32px_80px_-24px_rgba(15,23,42,0.4)] sm:p-6 dark:border-white/9 dark:bg-[#0d111c] dark:text-[#eef1f7] dark:shadow-[0_32px_80px_-24px_rgba(0,0,0,0.85)]';
+const roseBtn =
+  'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#ff5a52] dark:hover:bg-[#ff6e67]';
+const roseGhost =
+  'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad] dark:hover:bg-[#ff5a52]/18';
+const rowBtn =
+  'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/9 dark:bg-white/4 dark:text-[#c3cbdb] dark:hover:bg-white/8 dark:hover:text-white';
+const roleChip =
+  'border-blue-200 bg-blue-50 text-blue-700 dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#9cc2ff]';
 
 export default function AdminBlogAuthorsPage() {
   const { token } = useAuth();
@@ -11,12 +35,12 @@ export default function AdminBlogAuthorsPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingAuthor, setEditingAuthor] = useState<BlogAuthor | null>(null);
+  const [deleteAuthor, setDeleteAuthor] = useState<BlogAuthor | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
-  // Form states
   const [name, setName] = useState('');
   const [role, setRole] = useState('Editor In Chief');
   const [bio, setBio] = useState('');
-  const [avatarUrl, setAvatarUrl] = useState('');
   const [socialX, setSocialX] = useState('');
   const [socialLinkedin, setSocialLinkedin] = useState('');
   const [saving, setSaving] = useState(false);
@@ -45,7 +69,6 @@ export default function AdminBlogAuthorsPage() {
     setName('');
     setRole('Editor In Chief');
     setBio('');
-    setAvatarUrl('');
     setSocialX('');
     setSocialLinkedin('');
     setError('');
@@ -57,7 +80,6 @@ export default function AdminBlogAuthorsPage() {
     setName(author.name || '');
     setRole(author.role || 'Editor In Chief');
     setBio(author.bio || '');
-    setAvatarUrl(author.avatar_url || '');
     setSocialX(author.social_x || '');
     setSocialLinkedin(author.social_linkedin || '');
     setError('');
@@ -74,7 +96,7 @@ export default function AdminBlogAuthorsPage() {
       name: name.trim(),
       role: role.trim(),
       bio: bio.trim(),
-      avatar_url: avatarUrl.trim() || null,
+      avatar_url: editingAuthor?.avatar_url ?? null,
       social_x: socialX.trim() || null,
       social_linkedin: socialLinkedin.trim() || null,
     };
@@ -97,199 +119,244 @@ export default function AdminBlogAuthorsPage() {
           setError('Failed to create author');
         }
       }
-    } catch (err: any) {
-      setError(err.message || 'Error saving author');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Error saving author');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!token) return;
-    if (!confirm('Are you sure you want to delete this author?')) return;
+  const handleDelete = async () => {
+    if (!token || !deleteAuthor) return;
+    setDeleteLoading(true);
     try {
-      await adminBlogApi.deleteAuthor(id, token);
-      setAuthors((prev) => prev.filter((a) => a.id !== id));
+      await adminBlogApi.deleteAuthor(deleteAuthor.id, token);
+      setAuthors((prev) => prev.filter((a) => a.id !== deleteAuthor.id));
+      setDeleteAuthor(null);
     } catch (err) {
       console.error(err);
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6 pb-12 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link href="/admin/blog" className="text-xs font-bold text-primary hover:underline">
-              &larr; Back to Articles
-            </Link>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            Blog Authors (E-E-A-T Management)
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Manage author profiles, roles, and social proof links to boost Google Quality Rater authority scores.
-          </p>
+    <div className="mx-auto max-w-5xl space-y-5 pb-12">
+      <Link
+        href="/admin/blog"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-primary dark:text-[#8a94a8] dark:hover:text-[#8ab4ff]"
+      >
+        <ArrowLeft size={13} strokeWidth={2.1} aria-hidden="true" />
+        Back to articles
+      </Link>
+
+      <AdminPageHeader
+        title="Blog authors"
+        description="Manage author profiles, roles, and social proof links to strengthen search authority signals."
+        actions={
+          <button type="button" onClick={openCreateModal} className={`${adminPrimaryBtn} ${adminFocus}`}>
+            <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+            New author
+          </button>
+        }
+      />
+
+      {loading ? (
+        <AdminSkeleton rows={3} className="h-24" />
+      ) : authors.length === 0 ? (
+        <div className={`${adminCard} p-5`}>
+          <AdminEmpty
+            icon={UserRound}
+            title="No authors yet"
+            hint="Create an author profile so articles carry a verified byline, role, and social links."
+            action={
+              <button type="button" onClick={openCreateModal} className={`${adminPrimaryBtn} ${adminFocus} mt-2`}>
+                <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
+                Add author
+              </button>
+            }
+          />
         </div>
-
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-white text-xs font-black hover:bg-primary-hover transition-colors shadow-md shadow-primary/20 cursor-pointer self-start sm:self-auto"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-          </svg>
-          <span>New Author</span>
-        </button>
-      </div>
-
-      {/* Authors List */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-        {loading ? (
-          <div className="py-16 text-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <p className="text-xs text-slate-500">Loading authors...</p>
-          </div>
-        ) : authors.length === 0 ? (
-          <div className="py-16 text-center text-xs text-slate-500">
-            No authors found. Click &quot;New Author&quot; above to create one.
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-100">
+      ) : (
+        <div className={`${adminCard} overflow-hidden`}>
+          <div className="divide-y divide-slate-100 dark:divide-white/5">
             {authors.map((author) => (
-              <div key={author.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/50 transition-colors">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 font-black text-base flex items-center justify-center shrink-0 shadow-xs">
+              <div
+                key={author.id}
+                className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:p-5 dark:hover:bg-white/2"
+              >
+                <div className="flex min-w-0 items-start gap-3.5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-base font-semibold text-slate-700 dark:border-white/8 dark:bg-white/5 dark:text-[#c3cbdb]">
                     {author.name ? author.name[0].toUpperCase() : 'A'}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-black text-slate-900">{author.name}</h3>
-                      <span className="px-2 py-0.5 rounded-md bg-blue-50 text-primary text-[10px] font-extrabold uppercase border border-blue-100">
-                        {author.role}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">{author.name}</h3>
+                      <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${roleChip}`}>
+                        {author.role || 'Author'}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1 line-clamp-2 max-w-xl">
+                    <p className="mt-1 line-clamp-2 max-w-xl text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
                       {author.bio || 'No biography entered.'}
                     </p>
-                    <div className="flex items-center gap-3 mt-2 text-[11px] text-slate-400">
-                      {author.social_x && <span className="hover:text-slate-700">X: {author.social_x}</span>}
-                      {author.social_linkedin && <span className="hover:text-slate-700">LinkedIn: {author.social_linkedin}</span>}
-                    </div>
+                    {(author.social_x || author.social_linkedin) && (
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] text-slate-400 dark:text-[#6b7386]">
+                        {author.social_x && <span className="max-w-60 truncate">X: {author.social_x}</span>}
+                        {author.social_linkedin && <span className="max-w-60 truncate">LinkedIn: {author.social_linkedin}</span>}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-center">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(author)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-                  >
+                <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+                  <button type="button" onClick={() => openEditModal(author)} className={`${rowBtn} ${adminFocus}`}>
+                    <Pencil size={13} strokeWidth={2} aria-hidden="true" />
                     Edit
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleDelete(author.id)}
-                    className="px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    onClick={() => setDeleteAuthor(author)}
+                    className={`${roseGhost} ${adminFocus}`}
+                    aria-label={`Delete ${author.name}`}
                   >
+                    <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
                     Delete
                   </button>
                 </div>
               </div>
             ))}
           </div>
-        )}
-      </div>
-
-      {/* Author Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4">
-            <h3 className="text-lg font-black text-slate-900">
-              {editingAuthor ? 'Edit Author Profile' : 'Add New Author'}
-            </h3>
-
-            {error && <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl">{error}</div>}
-
-            <form onSubmit={handleSave} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Author Name *</label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Alexander Sterling"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none font-bold"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Role / Title</label>
-                <input
-                  type="text"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  placeholder="e.g. Editor In Chief, Social Media Strategist"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Bio</label>
-                <textarea
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  rows={3}
-                  placeholder="Short author background explaining experience..."
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">X (Twitter) Profile URL</label>
-                <input
-                  type="url"
-                  value={socialX}
-                  onChange={(e) => setSocialX(e.target.value)}
-                  placeholder="https://x.com/username"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">LinkedIn Profile URL</label>
-                <input
-                  type="url"
-                  value={socialLinkedin}
-                  onChange={(e) => setSocialLinkedin(e.target.value)}
-                  placeholder="https://linkedin.com/in/username"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none font-mono"
-                />
-              </div>
-
-              <div className="flex gap-2.5 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="flex-1 py-2.5 rounded-xl bg-primary font-black text-white hover:bg-primary-hover disabled:opacity-50"
-                >
-                  {saving ? 'Saving...' : 'Save Author'}
-                </button>
-              </div>
-            </form>
-          </div>
         </div>
       )}
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        labelledBy="author-modal-title"
+        panelClassName={`${modalPanel} max-w-md`}
+      >
+        <div className="mb-5 pr-8">
+          <h2 id="author-modal-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+            {editingAuthor ? 'Edit author profile' : 'New author'}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+            Profile details appear on every article byline.
+          </p>
+        </div>
+
+        {error && (
+          <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ffb3ad]">
+            {error}
+          </p>
+        )}
+
+        <form onSubmit={handleSave} className="space-y-4">
+          <div>
+            <label htmlFor="author-name" className={adminLabel}>Author name</label>
+            <input
+              id="author-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Alexander Sterling"
+              className={adminField}
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="author-role" className={adminLabel}>Role / title</label>
+            <input
+              id="author-role"
+              type="text"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              placeholder="e.g. Editor in chief, social media strategist"
+              className={adminField}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="author-bio" className={adminLabel}>Bio</label>
+            <textarea
+              id="author-bio"
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              rows={3}
+              placeholder="Short author background explaining experience…"
+              className={`${adminField} h-auto resize-y py-2.5 leading-relaxed`}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="author-x" className={adminLabel}>X (Twitter) profile URL</label>
+            <input
+              id="author-x"
+              type="url"
+              value={socialX}
+              onChange={(e) => setSocialX(e.target.value)}
+              placeholder="https://x.com/username"
+              className={`${adminField} font-mono`}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="author-li" className={adminLabel}>LinkedIn profile URL</label>
+            <input
+              id="author-li"
+              type="url"
+              value={socialLinkedin}
+              onChange={(e) => setSocialLinkedin(e.target.value)}
+              placeholder="https://linkedin.com/in/username"
+              className={`${adminField} font-mono`}
+            />
+          </div>
+
+          <div className="flex gap-2.5 border-t border-slate-100 pt-4 dark:border-white/6">
+            <button type="button" onClick={() => setModalOpen(false)} className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}>
+              Cancel
+            </button>
+            <button type="submit" disabled={saving} className={`${adminPrimaryBtn} h-10 flex-1 ${adminFocus}`}>
+              {saving ? 'Saving…' : 'Save author'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={deleteAuthor !== null}
+        onClose={() => setDeleteAuthor(null)}
+        labelledBy="delete-author-title"
+        showClose={false}
+        panelClassName={`${modalPanel} max-w-sm`}
+      >
+        {deleteAuthor && (
+          <>
+            <div className="mb-5 flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]">
+                <AlertTriangle size={18} strokeWidth={2} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 id="delete-author-title" className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">
+                  Delete author?
+                </h2>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-[#8a94a8]">
+                  <span className="font-semibold text-slate-900 dark:text-[#eef1f7]">{deleteAuthor.name}</span> will be removed. Articles keep their text but lose the byline.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2.5">
+              <button type="button" onClick={() => setDeleteAuthor(null)} disabled={deleteLoading} className={`${adminGhostBtn} h-10 flex-1 ${adminFocus}`}>
+                Cancel
+              </button>
+              <button type="button" onClick={handleDelete} disabled={deleteLoading} className={`${roseBtn} flex-1 ${adminFocus}`}>
+                <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                {deleteLoading ? 'Deleting…' : 'Delete author'}
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

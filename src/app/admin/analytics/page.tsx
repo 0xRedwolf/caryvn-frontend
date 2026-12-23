@@ -1,22 +1,54 @@
 'use client';
 
+import Image from 'next/image';
+
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { adminApi } from '@/lib/api';
 import { formatCurrency, formatCompactCurrency } from '@/lib/utils';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import {
+  Activity,
+  AlertTriangle,
+  ArrowUpRight,
+  BarChart3,
+  CircleDollarSign,
+  CreditCard,
+  Globe,
+  Layers,
+  LineChart,
+  RefreshCw,
+  Server,
+  ShoppingBag,
+  Smartphone,
+  TrendingUp,
+  Users,
+  Wallet,
+  Zap,
+} from 'lucide-react';
+import CustomSelect from '@/components/CustomSelect';
+import {
+  AdminEmpty,
+  AdminPageHeader,
+  AdminSkeleton,
+  AdminStatCard,
+  AdminTabs,
+  adminCard,
+  adminFocus,
+  adminGhostBtn,
+  adminPrimaryBtn,
+} from '@/components/admin/ui/Kit';
 
-// Recharts dynamically imported with SSR disabled
-const AreaChart           = dynamic(() => import('recharts').then(m => m.AreaChart),           { ssr: false });
-const Area                = dynamic(() => import('recharts').then(m => m.Area),                { ssr: false });
-const XAxis               = dynamic(() => import('recharts').then(m => m.XAxis),               { ssr: false });
-const YAxis               = dynamic(() => import('recharts').then(m => m.YAxis),               { ssr: false });
-const CartesianGrid       = dynamic(() => import('recharts').then(m => m.CartesianGrid),       { ssr: false });
-const Tooltip             = dynamic(() => import('recharts').then(m => m.Tooltip),             { ssr: false });
-const ResponsiveContainer = dynamic(() => import('recharts').then(m => m.ResponsiveContainer), { ssr: false });
+const AreaChart = dynamic(() => import('recharts').then((m) => m.AreaChart), { ssr: false });
+const Area = dynamic(() => import('recharts').then((m) => m.Area), { ssr: false });
+const XAxis = dynamic(() => import('recharts').then((m) => m.XAxis), { ssr: false });
+const YAxis = dynamic(() => import('recharts').then((m) => m.YAxis), { ssr: false });
+const CartesianGrid = dynamic(() => import('recharts').then((m) => m.CartesianGrid), { ssr: false });
+const Tooltip = dynamic(() => import('recharts').then((m) => m.Tooltip), { ssr: false });
+const ResponsiveContainer = dynamic(() => import('recharts').then((m) => m.ResponsiveContainer), { ssr: false });
 
-// Types
 interface AnalyticsData {
   summary: {
     total_revenue: number;
@@ -140,75 +172,157 @@ interface AnalyticsData {
   };
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  completed:   '#2563eb',
-  partial:     '#10b981',
-  processing:  '#f59e0b',
-  in_progress: '#f59e0b',
-  pending:     '#64748b',
-  canceled:    '#ef4444',
-  cancelled:   '#ef4444',
-  refunded:    '#8b5cf6',
-  failed:      '#f43f5e',
-};
+type TabId = 'overview' | 'smm' | 'otp';
 
-const TT_STYLE = {
-  backgroundColor: '#ffffff',
-  border: '1px solid #e2e8f0',
-  borderRadius: '12px',
-  color: '#0f172a',
-  fontSize: '12px',
-  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-  padding: '8px 12px',
+const STATUS_COLORS: Record<string, string> = {
+  completed: '#3d6bff',
+  partial: '#3ee6b4',
+  processing: '#ffcf6b',
+  in_progress: '#ffcf6b',
+  pending: '#8a94a8',
+  canceled: '#ff5a52',
+  cancelled: '#ff5a52',
+  refunded: '#a07aff',
+  failed: '#ff7f76',
 };
 
 const RANGE_OPTIONS = [
-  { label: 'Last 7 Days',  days: 7  },
-  { label: 'Last 14 Days', days: 14 },
-  { label: 'Last 30 Days', days: 30 },
-  { label: 'Last 90 Days', days: 90 },
-  { label: 'Last Year',    days: 365},
+  { label: 'Last 7 days', days: 7 },
+  { label: 'Last 14 days', days: 14 },
+  { label: 'Last 30 days', days: 30 },
+  { label: 'Last 90 days', days: 90 },
+  { label: 'Last year', days: 365 },
 ];
 
-// Clean SVG Country Flag with code badge fallback
-function CountryFlag({
-  code,
-  name,
-  className = 'w-5 h-3.5',
-}: {
-  code: string;
-  name?: string;
-  className?: string;
-}) {
+const TABS: Array<{ id: TabId; label: string; icon: typeof BarChart3 }> = [
+  { id: 'overview', label: 'Overview', icon: Layers },
+  { id: 'smm', label: 'SMM boosts', icon: Zap },
+  { id: 'otp', label: 'Virtual numbers', icon: Smartphone },
+];
+
+const cell = 'px-3 py-2.5 align-middle';
+const headCell =
+  'px-3 py-2.5 text-left font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]';
+const neutralChip =
+  'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/9 dark:bg-white/5 dark:text-[#a6b0c3]';
+const mintChip =
+  'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#7ff0cd]';
+const roseChip =
+  'border-rose-200 bg-rose-50 text-rose-700 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]';
+const amberChip =
+  'border-amber-200 bg-amber-50 text-amber-700 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffd98a]';
+const violetChip =
+  'border-purple-200 bg-purple-50 text-purple-700 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]';
+
+function chartTokens(isDark: boolean) {
+  return {
+    grid: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
+    axis: isDark ? '#6b7386' : '#94a3b8',
+    blue: isDark ? '#6fa8ff' : '#2563eb',
+    mint: isDark ? '#3ee6b4' : '#10b981',
+    violet: isDark ? '#b9a2ff' : '#8b5cf6',
+    tooltip: {
+      backgroundColor: isDark ? '#121828' : '#ffffff',
+      border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'}`,
+      borderRadius: '12px',
+      color: isDark ? '#eef1f7' : '#0f172a',
+      fontSize: '12px',
+      boxShadow: isDark
+        ? '0 10px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5)'
+        : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+      padding: '8px 12px',
+    },
+  };
+}
+
+function CountryFlag({ code, name }: { code: string; name?: string }) {
   const [imgError, setImgError] = useState(false);
   const lc = (code || '').toLowerCase();
 
   if (imgError || !code) {
     return (
-      <span className="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">
+      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-700 dark:bg-white/6 dark:text-[#c3cbdb]">
         {code}
       </span>
     );
   }
 
   return (
-    <img
+    <Image
       src={`/flags/${lc}.svg`}
       alt={name || code}
+      width={16}
+      height={12}
       onError={() => setImgError(true)}
-      className={`${className} object-cover rounded-xs border border-slate-200/80 shrink-0 shadow-2xs`}
+      className="h-3 w-4 shrink-0 rounded-xs border border-slate-200/80 object-cover dark:border-white/12"
       loading="lazy"
+      unoptimized
     />
+  );
+}
+
+function PanelHeader({
+  icon: Icon,
+  tone = 'blue',
+  title,
+  subtitle,
+  right,
+}: {
+  icon: typeof BarChart3;
+  tone?: 'blue' | 'mint' | 'amber' | 'rose' | 'violet' | 'cyan' | 'neutral';
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+}) {
+  const toneMap: Record<string, string> = {
+    blue: 'border-blue-100 bg-blue-50 text-primary dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#8ab4ff]',
+    mint: 'border-emerald-100 bg-emerald-50 text-emerald-600 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]',
+    amber: 'border-amber-100 bg-amber-50 text-amber-600 dark:border-[#ffcf6b]/25 dark:bg-[#ffcf6b]/10 dark:text-[#ffcf6b]',
+    rose: 'border-rose-100 bg-rose-50 text-rose-600 dark:border-[#ff5a52]/25 dark:bg-[#ff5a52]/10 dark:text-[#ff7f76]',
+    violet: 'border-purple-100 bg-purple-50 text-purple-600 dark:border-[#a07aff]/25 dark:bg-[#a07aff]/12 dark:text-[#c9b6ff]',
+    cyan: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-[#5ad8ff]/25 dark:bg-[#5ad8ff]/10 dark:text-[#8fe6ff]',
+    neutral: 'border-slate-200 bg-slate-100 text-slate-600 dark:border-white/8 dark:bg-white/5 dark:text-[#a6b0c3]',
+  };
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-white/6">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${toneMap[tone]}`}>
+          <Icon size={15} strokeWidth={2} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#8a94a8]">{subtitle}</p>}
+        </div>
+      </div>
+      {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+    </div>
+  );
+}
+
+function Delta({ pct, up = true }: { pct: number; up?: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+        up ? mintChip : roseChip
+      }`}
+    >
+      {up ? <TrendingUp size={11} strokeWidth={2.2} aria-hidden="true" /> : <ArrowUpRight size={11} strokeWidth={2.2} aria-hidden="true" className="rotate-90" />}
+      {pct >= 0 ? '+' : ''}
+      {pct}%
+    </span>
   );
 }
 
 export default function AdminAnalyticsPage() {
   const { token } = useAuth();
-  const [data, setData]           = useState<AnalyticsData | null>(null);
-  const [loading, setLoading]     = useState(true);
-  const [days, setDays]           = useState(30);
-  const [rangeOpen, setRangeOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'smm' | 'otp'>('overview');
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
+  const t = chartTokens(isDark);
+
+  const [data, setData] = useState<AnalyticsData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [days, setDays] = useState(30);
+  const [activeTab, setActiveTab] = useState<TabId>('overview');
 
   useEffect(() => {
     if (token) load(days);
@@ -225,375 +339,228 @@ export default function AdminAnalyticsPage() {
     setLoading(false);
   }
 
-  function selectRange(d: number) {
-    setDays(d);
-    setRangeOpen(false);
-  }
-
-  const currentRange = RANGE_OPTIONS.find(r => r.days === days) ?? RANGE_OPTIONS[2];
-
   if (loading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="h-8 w-60 bg-slate-200 rounded-xl mb-2" />
-            <div className="h-4 w-80 bg-slate-100 rounded-lg" />
-          </div>
-          <div className="h-10 w-40 bg-slate-200 rounded-xl" />
-        </div>
-        <div className="h-12 w-80 bg-slate-100 rounded-2xl" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-36 bg-slate-100 border border-slate-200/80 rounded-3xl" />
-          ))}
-        </div>
-        <div className="h-80 bg-slate-100 border border-slate-200/80 rounded-3xl" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="h-72 bg-slate-100 border border-slate-200/80 rounded-3xl" />
-          <div className="h-72 bg-slate-100 border border-slate-200/80 rounded-3xl" />
-        </div>
+      <div className="space-y-5">
+        <AdminPageHeader
+          title="Analytics"
+          description="Platform revenue telemetry, double-vertical unit economics and multi-service growth."
+        />
+        <AdminSkeleton rows={4} className="h-28" />
+        <AdminSkeleton rows={1} className="h-72" />
       </div>
     );
   }
 
   if (!data) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 p-8 text-center bg-white rounded-3xl border border-slate-200/90">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-          <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
+      <div className="space-y-5">
+        <AdminPageHeader title="Analytics" description="Platform revenue telemetry & unit economics." />
+        <div className={`${adminCard} p-5`}>
+          <AdminEmpty
+            icon={AlertTriangle}
+            title="Failed to load analytics"
+            hint="We couldn't fetch real-time operational telemetry."
+            action={
+              <button type="button" onClick={() => load(days)} className={`${adminPrimaryBtn} ${adminFocus} mt-2`}>
+                <RefreshCw size={14} strokeWidth={2.1} aria-hidden="true" />
+                Retry fetching
+              </button>
+            }
+          />
         </div>
-        <div>
-          <h2 className="text-base font-black text-slate-900">Failed to load analytics</h2>
-          <p className="text-xs text-slate-500 mt-1">We couldn&apos;t fetch real-time operational telemetry.</p>
-        </div>
-        <button
-          onClick={() => load(days)}
-          className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-        >
-          Retry Fetching
-        </button>
       </div>
     );
   }
 
   const { summary } = data;
 
-  // Status donut gradient calculation
   const statusEntries = Object.entries(data.order_status || {});
   const totalSmmOrders = statusEntries.reduce((s, [, v]) => s + v, 0);
   let angle = 0;
   const conicParts = statusEntries.map(([key, count]) => {
     const pct = totalSmmOrders > 0 ? (count / totalSmmOrders) * 100 : 0;
-    const color = STATUS_COLORS[key] || '#64748b';
+    const color = STATUS_COLORS[key] || '#8a94a8';
     const start = angle;
     angle += pct;
     return { key, count, pct, color, start };
   });
-  const conicGradient = conicParts.length > 0
-    ? `conic-gradient(${conicParts.map(p => `${p.color} ${p.start.toFixed(1)}% ${(p.start + p.pct).toFixed(1)}%`).join(', ')})`
-    : 'conic-gradient(#e2e8f0 0% 100%)';
+  const conicGradient =
+    conicParts.length > 0
+      ? `conic-gradient(${conicParts.map((p) => `${p.color} ${p.start.toFixed(1)}% ${(p.start + p.pct).toFixed(1)}%`).join(', ')})`
+      : `conic-gradient(${isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0'} 0% 100%)`;
 
-  // SMM vs OTP revenue percentages
   const combinedRev = (summary.smm_revenue || 0) + (summary.otp_revenue || 0);
   const smmRevPct = combinedRev > 0 ? Math.round(((summary.smm_revenue || 0) / combinedRev) * 100) : 50;
   const otpRevPct = 100 - smmRevPct;
+  const chartData = data.combined_chart && data.combined_chart.length > 0 ? data.combined_chart : data.revenue_chart;
+  const currentRange = RANGE_OPTIONS.find((r) => r.days === days) ?? RANGE_OPTIONS[2];
+  const channelTotal = (summary.web_orders ?? 0) + (summary.api_orders ?? 0);
+  const webPct = channelTotal > 0 ? Math.round(((summary.web_orders ?? 0) / channelTotal) * 100) : 50;
 
-  const chartData = (data.combined_chart && data.combined_chart.length > 0) ? data.combined_chart : data.revenue_chart;
+  const formatDay = (v: unknown) =>
+    new Date(String(v)).toLocaleDateString('en', { day: 'numeric', month: 'short' });
 
   return (
-    <div className="space-y-6">
-
-      {/* ─── Top Header & Controls ──────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
-            Analytics Studio
-          </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
-            Platform revenue telemetry, double-vertical unit economics & multi-service growth
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {/* Range dropdown */}
-          <div className="relative">
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Analytics"
+        description="Platform revenue telemetry, double-vertical unit economics, and multi-service growth."
+        actions={
+          <>
+            <div className="w-40">
+              <CustomSelect
+                value={days}
+                onChange={(v) => setDays(Number(v))}
+                options={RANGE_OPTIONS.map((r) => ({ value: r.days, label: r.label }))}
+                placeholder={currentRange.label}
+              />
+            </div>
             <button
-              onClick={() => setRangeOpen(o => !o)}
-              className="flex items-center gap-2 bg-white border border-slate-200 hover:border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-700 font-bold transition-colors shadow-xs cursor-pointer"
+              type="button"
+              onClick={() => load(days)}
+              aria-label="Refresh telemetry"
+              title="Refresh telemetry"
+              className={`${adminGhostBtn} ${adminFocus} h-10 w-10 shrink-0 px-0!`}
             >
-              <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span>{currentRange.label}</span>
-              <svg className={`w-3 h-3 text-slate-400 transition-transform ${rangeOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
-              </svg>
+              <RefreshCw size={16} strokeWidth={2.1} aria-hidden="true" className={loading ? 'animate-spin' : ''} />
             </button>
+          </>
+        }
+      />
 
-            {rangeOpen && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setRangeOpen(false)} />
-                <div className="absolute left-0 top-full mt-1.5 z-20 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xl w-44 py-1">
-                  {RANGE_OPTIONS.map(opt => (
-                    <button
-                      key={opt.days}
-                      onClick={() => selectRange(opt.days)}
-                      className={`w-full text-left px-4 py-2 text-xs font-bold transition-colors flex items-center justify-between cursor-pointer ${
-                        opt.days === days
-                          ? 'bg-primary/10 text-primary'
-                          : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span>{opt.label}</span>
-                      {opt.days === days && (
-                        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+      <AdminTabs label="Analytics view" value={activeTab} onChange={setActiveTab} tabs={TABS} />
+
+      {activeTab === 'overview' && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <AdminStatCard
+              label="Gross platform revenue"
+              value={
+                <span title={formatCurrency(summary.total_revenue.toString())}>
+                  {formatCompactCurrency(summary.total_revenue)}
+                </span>
+              }
+              hint={`vs prior ${days}d`}
+              icon={CircleDollarSign}
+              tone="blue"
+            />
+            <AdminStatCard
+              label="Net realized profit"
+              value={
+                <span title={formatCurrency(summary.total_profit.toString())}>
+                  {formatCompactCurrency(summary.total_profit)}
+                </span>
+              }
+              hint="Combined margin"
+              icon={TrendingUp}
+              tone="mint"
+            />
+            <AdminStatCard
+              label="Total orders"
+              value={summary.total_orders.toLocaleString()}
+              hint={`${(summary.smm_orders || 0).toLocaleString()} SMM · ${(summary.otp_orders || 0).toLocaleString()} OTP`}
+              icon={ShoppingBag}
+              tone="violet"
+            />
+            <AdminStatCard
+              label="Verified deposits"
+              value={
+                <span title={formatCurrency(summary.total_deposits.toString())}>
+                  {formatCompactCurrency(summary.total_deposits)}
+                </span>
+              }
+              hint="Lifetime user deposits"
+              icon={Wallet}
+              tone="amber"
+            />
           </div>
 
-          {/* Refresh Button */}
-          <button
-            onClick={() => load(days)}
-            className="p-2 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl transition-colors shadow-xs cursor-pointer"
-            title="Refresh Telemetry"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      {/* ─── Multi-Service Vertical Tabs ─────────────────────────────────────── */}
-      <div className="flex items-center gap-2 p-1 bg-slate-200/60 rounded-2xl w-fit">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'overview'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <svg className="w-3.5 h-3.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-          </svg>
-          <span>Overview</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('smm')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'smm'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <svg className="w-3.5 h-3.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span>SMM</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('otp')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-            activeTab === 'otp'
-              ? 'bg-white text-slate-900 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-          </svg>
-          <span>Virtual Numbers</span>
-        </button>
-      </div>
-
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
-      {/* TAB 1: COMBINED OVERVIEW                                                  */}
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
-      {activeTab === 'overview' && (
-        <div className="space-y-6">
-          {/* Top 4 Bento KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {/* Card 1: Gross Platform Revenue */}
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Gross Platform Revenue
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center border border-blue-100">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="mt-4">
-                <div
-                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
-                  title={formatCurrency(summary.total_revenue.toString())}
-                >
-                  {formatCompactCurrency(summary.total_revenue)}
-                </div>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
-                    summary.revenue_trend >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                  }`}>
-                    {summary.revenue_trend >= 0 ? '+' : ''}{summary.revenue_trend}%
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-medium">vs prior {days}d</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Net Realized Profit */}
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Net Realized Profit
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                </div>
-              </div>
-              <div className="mt-4">
-                <div
-                  className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight"
-                  title={formatCurrency(summary.total_profit.toString())}
-                >
-                  {formatCompactCurrency(summary.total_profit)}
-                </div>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Combined margin</p>
-              </div>
-            </div>
-
-            {/* Card 3: Total Orders */}
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Total Orders
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="mt-4">
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {summary.total_orders.toLocaleString()}
-                </div>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">
-                  {(summary.smm_orders || 0).toLocaleString()} SMM &bull; {(summary.otp_orders || 0).toLocaleString()} OTP
+          <div className={`${adminCard} space-y-4 p-5`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7]">Service revenue distribution</h3>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-[#8a94a8]">
+                  Proportional split across active vertical channels in the current window
                 </p>
               </div>
+              <Delta pct={summary.revenue_trend} up={summary.revenue_trend >= 0} />
             </div>
 
-            {/* Card 4: Verified Deposits */}
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Verified Deposits
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="mt-4">
-                <div
-                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
-                  title={formatCurrency(summary.total_deposits.toString())}
-                >
-                  {formatCompactCurrency(summary.total_deposits)}
-                </div>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Lifetime user deposits</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Service Revenue Share Breakdown */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">Service Revenue Distribution</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Proportional split across active vertical channels in current window</p>
-              </div>
-              <span className="text-xs font-bold text-slate-500">2 Active Verticals</span>
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/6">
+              <div
+                style={{ width: `${smmRevPct}%` }}
+                className="h-full bg-primary transition-all duration-500 dark:bg-[#3d6bff]"
+                title={`SMM: ${smmRevPct}%`}
+              />
+              <div
+                style={{ width: `${otpRevPct}%` }}
+                className="h-full bg-emerald-500 transition-all duration-500 dark:bg-[#3ee6b4]"
+                title={`Virtual numbers: ${otpRevPct}%`}
+              />
             </div>
 
-            {/* Visual Bar */}
-            <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
-              <div style={{ width: `${smmRevPct}%` }} className="bg-primary h-full transition-all duration-500" title={`SMM: ${smmRevPct}%`} />
-              <div style={{ width: `${otpRevPct}%` }} className="bg-emerald-500 h-full transition-all duration-500" title={`Virtual Numbers: ${otpRevPct}%`} />
-            </div>
-
-            {/* Subcards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="w-3 h-3 rounded-full bg-primary shrink-0" />
-                  <div>
-                    <p className="text-xs font-black text-slate-900">Social Media Boosts (SMM)</p>
-                    <p className="text-[11px] text-slate-500">{(summary.smm_orders || 0).toLocaleString()} orders ({smmRevPct}%)</p>
+            <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/60">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary dark:bg-[#3d6bff]" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">Social media boosts (SMM)</p>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                      {(summary.smm_orders || 0).toLocaleString()} orders · {smmRevPct}%
+                    </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-black text-slate-900" title={formatCurrency(summary.smm_revenue || 0)}>
+                <div className="shrink-0 text-right">
+                  <p className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]" title={formatCurrency(summary.smm_revenue || 0)}>
                     {formatCompactCurrency(summary.smm_revenue || 0)}
                   </p>
-                  <p className="text-[10px] text-emerald-600 font-bold">+{formatCompactCurrency(summary.smm_profit || 0)} profit</p>
+                  <p className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-[#3ee6b4]">
+                    +{formatCompactCurrency(summary.smm_profit || 0)}
+                  </p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="w-3 h-3 rounded-full bg-emerald-500 shrink-0" />
-                  <div>
-                    <p className="text-xs font-black text-slate-900">Virtual Numbers (ZapOTP)</p>
-                    <p className="text-[11px] text-slate-500">{(summary.otp_orders || 0).toLocaleString()} rentals ({otpRevPct}%)</p>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.07] dark:bg-[#121828]/60">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500 dark:bg-[#3ee6b4]" />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">Virtual numbers (ZapOTP)</p>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                      {(summary.otp_orders || 0).toLocaleString()} rentals · {otpRevPct}%
+                    </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-black text-slate-900" title={formatCurrency(summary.otp_revenue || 0)}>
+                <div className="shrink-0 text-right">
+                  <p className="font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]" title={formatCurrency(summary.otp_revenue || 0)}>
                     {formatCompactCurrency(summary.otp_revenue || 0)}
                   </p>
-                  <p className="text-[10px] text-emerald-600 font-bold">+{formatCompactCurrency(summary.otp_profit || 0)} profit</p>
+                  <p className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-[#3ee6b4]">
+                    +{formatCompactCurrency(summary.otp_profit || 0)}
+                  </p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Combined Daily Revenue & Profit Area Chart */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">Combined Platform Performance</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Aggregated daily revenue and profit across all services</p>
-              </div>
-              <div className="flex items-center gap-5">
-                <span className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
-                  Gross Revenue
-                </span>
-                <span className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                  Net Profit
-                </span>
-              </div>
-            </div>
+          <div className={`${adminCard} space-y-4 p-5`}>
+            <PanelHeader
+              icon={LineChart}
+              title="Combined platform performance"
+              subtitle="Aggregated daily revenue and profit across all services"
+              right={
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#9aa3b5]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-primary dark:bg-[#6fa8ff]" />
+                    Gross revenue
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#9aa3b5]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 dark:bg-[#3ee6b4]" />
+                    Net profit
+                  </span>
+                </div>
+              }
+            />
 
             <div className="h-72 w-full">
               {chartData.length > 0 ? (
@@ -601,252 +568,205 @@ export default function AdminAnalyticsPage() {
                   <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="gRevCombined" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stopColor="#2563eb" stopOpacity={0.18} />
-                        <stop offset="100%" stopColor="#2563eb" stopOpacity={0}    />
+                        <stop offset="0%" stopColor={t.blue} stopOpacity={0.18} />
+                        <stop offset="100%" stopColor={t.blue} stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="gProfCombined" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stopColor="#10b981" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="#10b981" stopOpacity={0}    />
+                        <stop offset="0%" stopColor={t.mint} stopOpacity={0.16} />
+                        <stop offset="100%" stopColor={t.mint} stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                    <XAxis
-                      dataKey="date"
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => new Date(String(v)).toLocaleDateString('en', { day: 'numeric', month: 'short' })}
-                    />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => formatCompactCurrency(v)}
-                    />
+                    <CartesianGrid strokeDasharray="3 3" stroke={t.grid} vertical={false} />
+                    <XAxis dataKey="date" stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={formatDay} />
+                    <YAxis stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactCurrency(Number(v))} />
                     <Tooltip
-                      contentStyle={TT_STYLE}
-                      labelFormatter={v => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
+                      contentStyle={t.tooltip}
+                      labelFormatter={(v) => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
                       formatter={(value, name) => [
                         formatCurrency(Number(value || 0)),
-                        name === 'revenue' ? 'Combined Revenue' : name === 'profit' ? 'Net Profit' : String(name),
+                        name === 'revenue' ? 'Combined revenue' : name === 'profit' ? 'Net profit' : String(name),
                       ]}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2.5} fill="url(#gRevCombined)" dot={false} />
-                    <Area type="monotone" dataKey="profit"  stroke="#10b981" strokeWidth={2.5} fill="url(#gProfCombined)" dot={false} />
+                    <Area type="monotone" dataKey="revenue" stroke={t.blue} strokeWidth={2.5} fill="url(#gRevCombined)" dot={false} />
+                    <Area type="monotone" dataKey="profit" stroke={t.mint} strokeWidth={2.5} fill="url(#gProfCombined)" dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                <div className="flex h-full items-center justify-center text-xs text-slate-400 dark:text-[#6b7386]">
                   No daily revenue data recorded for this time window
                 </div>
               )}
             </div>
           </div>
 
-          {/* 2-Column: User Growth Chart & Order Channels */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* User Growth */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">User Growth & Signups</h3>
-                      <p className="text-[11px] text-slate-400">Daily client onboarding rate</p>
-                    </div>
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className={`${adminCard} space-y-4 p-5`}>
+              <PanelHeader
+                icon={Users}
+                tone="violet"
+                title="User growth & signups"
+                subtitle="Daily client onboarding rate"
+                right={<span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${violetChip}`}>+{summary.new_users_7d} this week</span>}
+              />
+              <div className="h-56">
+                {data.user_growth_chart && data.user_growth_chart.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={data.user_growth_chart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="gUsers" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={t.violet} stopOpacity={0.18} />
+                          <stop offset="100%" stopColor={t.violet} stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke={t.grid} vertical={false} />
+                      <XAxis dataKey="date" stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={formatDay} />
+                      <YAxis stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} />
+                      <Tooltip
+                        contentStyle={t.tooltip}
+                        labelFormatter={(v) => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
+                        formatter={(value) => [`${value} new signups`, 'Registrations']}
+                      />
+                      <Area type="monotone" dataKey="users" stroke={t.violet} strokeWidth={2} fill="url(#gUsers)" dot={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-xs text-slate-400 dark:text-[#6b7386]">
+                    No user registrations in this timeframe
                   </div>
-                  <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-full border border-purple-100">
-                    +{summary.new_users_7d} this week
-                  </span>
-                </div>
-                <div className="h-56 mt-4">
-                  {data.user_growth_chart && data.user_growth_chart.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={data.user_growth_chart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="gUsers" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%"   stopColor="#8b5cf6" stopOpacity={0.18} />
-                            <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0}    />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                        <XAxis
-                          dataKey="date"
-                          stroke="#94a3b8"
-                          fontSize={11}
-                          tickLine={false}
-                          axisLine={false}
-                          tickFormatter={v => new Date(String(v)).toLocaleDateString('en', { day: 'numeric', month: 'short' })}
-                        />
-                        <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip
-                          contentStyle={TT_STYLE}
-                          labelFormatter={v => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
-                          formatter={(value) => [`${value} new signups`, 'Registrations']}
-                        />
-                        <Area type="monotone" dataKey="users" stroke="#8b5cf6" strokeWidth={2} fill="url(#gUsers)" dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="h-full flex items-center justify-center text-xs text-slate-400">
-                      No user registrations in this timeframe
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Total Platform Accounts:</span>
-                <span className="font-black text-slate-900">{summary.total_users.toLocaleString()}</span>
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-white/6">
+                <span className="text-slate-500 dark:text-[#8a94a8]">Total platform accounts</span>
+                <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">
+                  {summary.total_users.toLocaleString()}
+                </span>
               </div>
             </div>
 
-            {/* Order Channel: Web Dashboard vs Reseller API */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">Placement Channels</h3>
-                      <p className="text-[11px] text-slate-400">Web dashboard vs automated API endpoints</p>
-                    </div>
-                  </div>
-                  <span className="text-xs font-bold text-slate-500">
-                    {((summary.web_orders ?? 0) + (summary.api_orders ?? 0)).toLocaleString()} total
+            <div className={`${adminCard} flex flex-col justify-between gap-4 p-5`}>
+              <PanelHeader
+                icon={Globe}
+                title="Placement channels"
+                subtitle="Web dashboard vs automated API endpoints"
+                right={
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                    {channelTotal.toLocaleString()} total
                   </span>
+                }
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-4 dark:border-[#3d6bff]/20 dark:bg-[#3d6bff]/10">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary dark:bg-[#6fa8ff]" />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-[#9cc2ff]">
+                      Web dashboard
+                    </span>
+                  </div>
+                  <p className="font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-[#eef1f7]">
+                    {(summary.web_orders ?? 0).toLocaleString()}
+                  </p>
+                  <p className="mt-1 font-mono text-xs font-semibold text-primary dark:text-[#9cc2ff]" title={formatCurrency(summary.web_revenue || 0)}>
+                    {formatCompactCurrency(summary.web_revenue || 0)}
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 mt-4">
-                  <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="w-2 h-2 rounded-full bg-primary" />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">Web Dashboard</span>
-                    </div>
-                    <p className="text-2xl font-black text-slate-900">{(summary.web_orders ?? 0).toLocaleString()}</p>
-                    <p className="text-xs font-bold text-primary mt-1" title={formatCurrency(summary.web_revenue || 0)}>
-                      {formatCompactCurrency(summary.web_revenue || 0)}
-                    </p>
+                <div className="rounded-2xl border border-purple-100 bg-purple-50/60 p-4 dark:border-[#a07aff]/20 dark:bg-[#a07aff]/10">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-purple-500 dark:bg-[#b9a2ff]" />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-[#c9b6ff]">
+                      Developer API
+                    </span>
                   </div>
-
-                  <div className="p-4 rounded-2xl bg-purple-50/50 border border-purple-100">
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="w-2 h-2 rounded-full bg-purple-500" />
-                      <span className="text-[10px] font-black uppercase tracking-wider text-slate-600">Developer API</span>
-                    </div>
-                    <p className="text-2xl font-black text-slate-900">{(summary.api_orders ?? 0).toLocaleString()}</p>
-                    <p className="text-xs font-bold text-purple-600 mt-1" title={formatCurrency(summary.api_revenue || 0)}>
-                      {formatCompactCurrency(summary.api_revenue || 0)}
-                    </p>
-                  </div>
+                  <p className="font-mono text-2xl font-bold tabular-nums text-slate-900 dark:text-[#eef1f7]">
+                    {(summary.api_orders ?? 0).toLocaleString()}
+                  </p>
+                  <p className="mt-1 font-mono text-xs font-semibold text-purple-600 dark:text-[#c9b6ff]" title={formatCurrency(summary.api_revenue || 0)}>
+                    {formatCompactCurrency(summary.api_revenue || 0)}
+                  </p>
                 </div>
-
-                {/* Progress bar */}
-                {(() => {
-                  const tot = (summary.web_orders ?? 0) + (summary.api_orders ?? 0);
-                  const wp = tot > 0 ? Math.round(((summary.web_orders ?? 0) / tot) * 100) : 50;
-                  return (
-                    <div className="mt-4">
-                      <div className="flex rounded-full overflow-hidden h-2.5 bg-slate-100">
-                        <div className="bg-primary transition-all duration-500" style={{ width: `${wp}%` }} />
-                        <div className="bg-purple-500 transition-all duration-500" style={{ width: `${100 - wp}%` }} />
-                      </div>
-                      <div className="flex justify-between text-[11px] text-slate-400 font-bold mt-2">
-                        <span>Web Clients ({wp}%)</span>
-                        <span>API Integrations ({100 - wp}%)</span>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Average Order Size:</span>
-                <span className="font-black text-slate-900">{formatCurrency(summary.avg_order_value)}</span>
+              <div>
+                <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/6">
+                  <div className="bg-primary transition-all duration-500 dark:bg-[#3d6bff]" style={{ width: `${webPct}%` }} />
+                  <div className="bg-purple-500 transition-all duration-500 dark:bg-[#a07aff]" style={{ width: `${100 - webPct}%` }} />
+                </div>
+                <div className="mt-2 flex justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                  <span>Web clients ({webPct}%)</span>
+                  <span>API integrations ({100 - webPct}%)</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-white/6">
+                <span className="text-slate-500 dark:text-[#8a94a8]">Average order size</span>
+                <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">
+                  {formatCurrency(summary.avg_order_value)}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Payment Gateway Performance Funnel */}
           {data.gateway_performance && data.gateway_performance.length > 0 && (
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900">Payment Gateway Conversion Funnel</h3>
-                    <p className="text-[11px] text-slate-400">Real-time deposit checkout conversion rates & completed volume</p>
-                  </div>
-                </div>
-                <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Live Telemetry
-                </span>
-              </div>
+            <div className={`${adminCard} space-y-4 p-5`}>
+              <PanelHeader
+                icon={CreditCard}
+                tone="mint"
+                title="Payment gateway conversion funnel"
+                subtitle="Real-time deposit checkout conversion rates & completed volume"
+                right={
+                  <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${mintChip}`}>
+                    Live telemetry
+                  </span>
+                }
+              />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {data.gateway_performance.map((gw) => (
                   <div
                     key={gw.gateway}
-                    className="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between"
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-[#121828]/60"
                   >
                     <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-slate-900 text-xs truncate max-w-44">{gw.name}</span>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">{gw.name}</span>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                            gw.conversion_rate >= 80
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : gw.conversion_rate >= 50
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
+                            gw.conversion_rate >= 80 ? mintChip : gw.conversion_rate >= 50 ? amberChip : roseChip
                           }`}
                         >
-                          {gw.conversion_rate}% Conv.
+                          {gw.conversion_rate}% conv.
                         </span>
                       </div>
 
-                      <div className="w-full bg-slate-200 rounded-full h-1.5 mb-3 overflow-hidden">
+                      <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/8">
                         <div
                           className={`h-1.5 rounded-full transition-all duration-500 ${
-                            gw.conversion_rate >= 80 ? 'bg-emerald-500' : gw.conversion_rate >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                            gw.conversion_rate >= 80 ? 'bg-emerald-500 dark:bg-[#3ee6b4]' : gw.conversion_rate >= 50 ? 'bg-amber-500 dark:bg-[#ffcf6b]' : 'bg-rose-500 dark:bg-[#ff5a52]'
                           }`}
                           style={{ width: `${Math.min(gw.conversion_rate, 100)}%` }}
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 gap-1 text-[11px] text-slate-500 mb-3 bg-white p-2 rounded-xl border border-slate-100 text-center">
+                      <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl border border-slate-100 bg-white p-2 text-center dark:border-white/6 dark:bg-white/3">
                         <div>
-                          <span className="block text-[9px] text-slate-400 uppercase font-bold">Initiated</span>
-                          <span className="font-bold text-slate-800">{gw.initiated}</span>
+                          <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-[#6b7386]">Initiated</span>
+                          <span className="font-mono text-xs font-semibold tabular-nums text-slate-800 dark:text-[#eef1f7]">{gw.initiated}</span>
                         </div>
                         <div>
-                          <span className="block text-[9px] text-slate-400 uppercase font-bold">Success</span>
-                          <span className="font-bold text-emerald-600">{gw.completed}</span>
+                          <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-[#6b7386]">Success</span>
+                          <span className="font-mono text-xs font-semibold tabular-nums text-emerald-600 dark:text-[#3ee6b4]">{gw.completed}</span>
                         </div>
                         <div>
-                          <span className="block text-[9px] text-slate-400 uppercase font-bold">Failed</span>
-                          <span className="font-bold text-rose-600">{gw.failed}</span>
+                          <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-[#6b7386]">Failed</span>
+                          <span className="font-mono text-xs font-semibold tabular-nums text-rose-600 dark:text-[#ff7f76]">{gw.failed}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex justify-between items-center text-xs pt-2 border-t border-slate-200/60">
-                      <span className="text-slate-400 font-medium text-[11px]">Completed Vol:</span>
-                      <span className="font-black text-primary" title={formatCurrency(gw.volume.toString())}>
+                    <div className="flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-xs dark:border-white/[0.07]">
+                      <span className="text-[11px] text-slate-500 dark:text-[#8a94a8]">Completed volume</span>
+                      <span className="font-mono font-semibold tabular-nums text-primary dark:text-[#9cc2ff]" title={formatCurrency(gw.volume.toString())}>
                         {formatCompactCurrency(gw.volume)}
                       </span>
                     </div>
@@ -856,51 +776,42 @@ export default function AdminAnalyticsPage() {
             </div>
           )}
 
-          {/* VIP Customer Leaderboard */}
           {data.top_customers && data.top_customers.length > 0 && (
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900">VIP Clients Leaderboard</h3>
-                    <p className="text-[11px] text-slate-400">Top grossing customer accounts in current window</p>
-                  </div>
-                </div>
-                <Link
-                  href="/admin/users"
-                  className="text-xs font-bold text-primary hover:underline"
-                >
-                  Manage Users &rarr;
-                </Link>
-              </div>
+            <div className={`${adminCard} space-y-4 p-5`}>
+              <PanelHeader
+                icon={Users}
+                tone="amber"
+                title="VIP clients leaderboard"
+                subtitle="Top grossing customer accounts in the current window"
+                right={
+                  <Link href="/admin/users" className="text-xs font-semibold text-primary hover:underline dark:text-[#8ab4ff]">
+                    Manage users &rarr;
+                  </Link>
+                }
+              />
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
+                <table className="w-full min-w-140 text-left text-xs">
+                  <thead className="border-b border-slate-200 dark:border-white/[0.07]">
                     <tr>
-                      <th className="px-4 py-3">Client</th>
-                      <th className="px-4 py-3 text-center">Orders</th>
-                      <th className="px-4 py-3 text-right">Total Spent</th>
-                      <th className="px-4 py-3 text-right">Profit Contribution</th>
+                      <th className={headCell}>Client</th>
+                      <th className={`${headCell} text-center`}>Orders</th>
+                      <th className={`${headCell} text-right`}>Total spent</th>
+                      <th className={`${headCell} text-right`}>Profit contribution</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                     {data.top_customers.map((c, idx) => (
-                      <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-slate-900 truncate max-w-44">
-                          <span className="text-slate-400 font-bold mr-2">#{idx + 1}</span>
+                      <tr key={c.id} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2">
+                        <td className={`${cell} max-w-56 truncate font-semibold text-slate-900 dark:text-[#eef1f7]`}>
+                          <span className="mr-2 font-mono text-[10px] text-slate-400 dark:text-[#6b7386]">#{idx + 1}</span>
                           {c.email}
                         </td>
-                        <td className="px-4 py-3 text-center font-bold text-slate-700">{c.orders}</td>
-                        <td className="px-4 py-3 text-right font-black text-primary" title={formatCurrency(c.total_spend)}>
+                        <td className={`${cell} text-center font-mono font-semibold tabular-nums text-slate-700 dark:text-[#c3cbdb]`}>{c.orders}</td>
+                        <td className={`${cell} text-right font-mono font-semibold tabular-nums text-primary dark:text-[#9cc2ff]`} title={formatCurrency(c.total_spend)}>
                           {formatCompactCurrency(c.total_spend)}
                         </td>
-                        <td className="px-4 py-3 text-right font-black text-emerald-600" title={formatCurrency(c.total_profit)}>
+                        <td className={`${cell} text-right font-mono font-semibold tabular-nums text-emerald-600 dark:text-[#3ee6b4]`} title={formatCurrency(c.total_profit)}>
                           +{formatCompactCurrency(c.total_profit)}
                         </td>
                       </tr>
@@ -913,78 +824,57 @@ export default function AdminAnalyticsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
-      {/* TAB 2: SMM DEEP DIVE                                                      */}
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'smm' && (
-        <div className="space-y-6">
-          {/* SMM 4 Bento KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">SMM Total Revenue</span>
-              <div className="mt-3">
-                <p
-                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
-                  title={formatCurrency(summary.smm_revenue || 0)}
-                >
-                  {formatCompactCurrency(summary.smm_revenue || 0)}
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Social boosts</p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">SMM Net Profit</span>
-              <div className="mt-3">
-                <p
-                  className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight"
-                  title={formatCurrency(summary.smm_profit || 0)}
-                >
-                  {formatCompactCurrency(summary.smm_profit || 0)}
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Net wholesale margin</p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">SMM Placements</span>
-              <div className="mt-3">
-                <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {(summary.smm_orders || 0).toLocaleString()}
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Orders in selected timeframe</p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Completion Rate</span>
-              <div className="mt-3">
-                <p className="text-2xl sm:text-3xl font-black text-blue-600 tracking-tight">
-                  {summary.completion_rate}%
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Completed vs total placements</p>
-              </div>
-            </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <AdminStatCard
+              label="SMM total revenue"
+              value={<span title={formatCurrency(summary.smm_revenue || 0)}>{formatCompactCurrency(summary.smm_revenue || 0)}</span>}
+              hint="Social boosts"
+              icon={Zap}
+              tone="blue"
+            />
+            <AdminStatCard
+              label="SMM net profit"
+              value={<span title={formatCurrency(summary.smm_profit || 0)}>{formatCompactCurrency(summary.smm_profit || 0)}</span>}
+              hint="Net wholesale margin"
+              icon={TrendingUp}
+              tone="mint"
+            />
+            <AdminStatCard
+              label="SMM placements"
+              value={(summary.smm_orders || 0).toLocaleString()}
+              hint="Orders in selected timeframe"
+              icon={ShoppingBag}
+              tone="violet"
+            />
+            <AdminStatCard
+              label="Completion rate"
+              value={`${summary.completion_rate}%`}
+              hint="Completed vs total placements"
+              icon={Activity}
+              tone="blue"
+            />
           </div>
 
-          {/* SMM Revenue & Profit Daily Chart */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">SMM Revenue & Profit Velocity</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Daily trend for social media marketing orders</p>
-              </div>
-              <div className="flex items-center gap-5">
-                <span className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
-                  SMM Revenue
-                </span>
-                <span className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                  SMM Profit
-                </span>
-              </div>
-            </div>
+          <div className={`${adminCard} space-y-4 p-5`}>
+            <PanelHeader
+              icon={LineChart}
+              title="SMM revenue & profit velocity"
+              subtitle="Daily trend for social media marketing orders"
+              right={
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#9aa3b5]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-primary dark:bg-[#6fa8ff]" />
+                    SMM revenue
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#9aa3b5]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 dark:bg-[#3ee6b4]" />
+                    SMM profit
+                  </span>
+                </div>
+              }
+            />
 
             <div className="h-72 w-full">
               {data.revenue_chart.length > 0 ? (
@@ -992,113 +882,105 @@ export default function AdminAnalyticsPage() {
                   <AreaChart data={data.revenue_chart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="gSmmRev" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stopColor="#2563eb" stopOpacity={0.18} />
-                        <stop offset="100%" stopColor="#2563eb" stopOpacity={0}    />
+                        <stop offset="0%" stopColor={t.blue} stopOpacity={0.18} />
+                        <stop offset="100%" stopColor={t.blue} stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="gSmmProf" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stopColor="#10b981" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="#10b981" stopOpacity={0}    />
+                        <stop offset="0%" stopColor={t.mint} stopOpacity={0.16} />
+                        <stop offset="100%" stopColor={t.mint} stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                    <XAxis
-                      dataKey="date"
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => new Date(String(v)).toLocaleDateString('en', { day: 'numeric', month: 'short' })}
-                    />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => formatCompactCurrency(v)}
-                    />
+                    <CartesianGrid strokeDasharray="3 3" stroke={t.grid} vertical={false} />
+                    <XAxis dataKey="date" stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={formatDay} />
+                    <YAxis stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactCurrency(Number(v))} />
                     <Tooltip
-                      contentStyle={TT_STYLE}
-                      labelFormatter={v => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
+                      contentStyle={t.tooltip}
+                      labelFormatter={(v) => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
                       formatter={(value, name) => [
                         formatCurrency(Number(value || 0)),
-                        name === 'revenue' ? 'SMM Revenue' : name === 'profit' ? 'SMM Profit' : String(name),
+                        name === 'revenue' ? 'SMM revenue' : name === 'profit' ? 'SMM profit' : String(name),
                       ]}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="#2563eb" strokeWidth={2.5} fill="url(#gSmmRev)" dot={false} />
-                    <Area type="monotone" dataKey="profit"  stroke="#10b981" strokeWidth={2.5} fill="url(#gSmmProf)" dot={false} />
+                    <Area type="monotone" dataKey="revenue" stroke={t.blue} strokeWidth={2.5} fill="url(#gSmmRev)" dot={false} />
+                    <Area type="monotone" dataKey="profit" stroke={t.mint} strokeWidth={2.5} fill="url(#gSmmProf)" dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                <div className="flex h-full items-center justify-center text-xs text-slate-400 dark:text-[#6b7386]">
                   No SMM orders placed in this timeframe
                 </div>
               )}
             </div>
           </div>
 
-          {/* 2-Column: Top Services & Order Status Donut */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Top SMM Services */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-black text-slate-900">Top Performing SMM Services</h3>
-                <span className="text-[11px] text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-full font-bold">
-                  Last {days} days
-                </span>
-              </div>
-              <div className="divide-y divide-slate-100">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className={`${adminCard} space-y-3 p-5`}>
+              <PanelHeader
+                icon={BarChart3}
+                title="Top performing SMM services"
+                right={
+                  <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${neutralChip}`}>
+                    Last {days} days
+                  </span>
+                }
+              />
+              <div className="divide-y divide-slate-100 dark:divide-white/5">
                 {data.popular_services && data.popular_services.length > 0 ? (
                   data.popular_services.slice(0, 6).map((svc, i) => (
-                    <div key={i} className="py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-6 h-6 rounded-lg bg-blue-50 text-primary font-black text-xs flex items-center justify-center shrink-0">
+                    <div key={i} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-blue-100 bg-blue-50 font-mono text-[10px] font-semibold text-primary dark:border-[#3d6bff]/25 dark:bg-[#3d6bff]/12 dark:text-[#8ab4ff]">
                           {i + 1}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 truncate max-w-44">{svc.name}</p>
-                          <p className="text-[10px] text-slate-400">{svc.orders.toLocaleString()} orders &bull; {svc.platform}</p>
+                          <p className="max-w-52 truncate text-xs font-semibold text-slate-900 dark:text-[#eef1f7]">{svc.name}</p>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                            {svc.orders.toLocaleString()} orders · {svc.platform}
+                          </p>
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-xs font-black text-slate-900">{formatCompactCurrency(svc.revenue)}</p>
-                        <p className="text-[10px] text-emerald-600 font-bold">+{formatCompactCurrency(svc.profit)}</p>
+                      <div className="shrink-0 text-right">
+                        <p className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-[#eef1f7]">{formatCompactCurrency(svc.revenue)}</p>
+                        <p className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-[#3ee6b4]">+{formatCompactCurrency(svc.profit)}</p>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-400 py-6 text-center">No SMM service performance data available</p>
+                  <p className="py-6 text-center text-xs text-slate-400 dark:text-[#6b7386]">No SMM service performance data available</p>
                 )}
               </div>
             </div>
 
-            {/* SMM Order Status Donut */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <h3 className="text-sm font-black text-slate-900">SMM Status Distribution</h3>
-                  <span className="text-xs font-bold text-slate-500">{totalSmmOrders.toLocaleString()} total</span>
-                </div>
+            <div className={`${adminCard} flex flex-col justify-between gap-4 p-5`}>
+              <PanelHeader
+                icon={Activity}
+                tone="violet"
+                title="SMM status distribution"
+                right={
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                    {totalSmmOrders.toLocaleString()} total
+                  </span>
+                }
+              />
 
-                <div className="flex items-center justify-center py-5">
-                  <div
-                    className="relative w-44 h-44 rounded-full flex items-center justify-center shadow-xs"
-                    style={{ background: conicGradient }}
-                  >
-                    <div className="w-32 h-32 bg-white rounded-full flex flex-col items-center justify-center z-10 shadow-sm">
-                      <span className="text-xl font-black text-slate-900">
-                        {totalSmmOrders.toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-bold mt-0.5">SMM Orders</span>
-                    </div>
+              <div className="flex items-center justify-center py-4">
+                <div className="relative flex h-44 w-44 items-center justify-center rounded-full shadow-xs" style={{ background: conicGradient }}>
+                  <div className="z-10 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-white shadow-sm dark:bg-[#121828]">
+                    <span className="font-mono text-xl font-bold tabular-nums text-slate-900 dark:text-[#eef1f7]">
+                      {totalSmmOrders.toLocaleString()}
+                    </span>
+                    <span className="mt-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                      SMM orders
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-                {conicParts.map(p => (
+              <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-white/6">
+                {conicParts.map((p) => (
                   <div key={p.key} className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
-                    <span className="text-slate-600 text-[11px] capitalize truncate">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+                    <span className="truncate text-[11px] capitalize text-slate-600 dark:text-[#9aa3b5]">
                       {p.key.replace(/_/g, ' ')} ({p.pct.toFixed(0)}%)
                     </span>
                   </div>
@@ -1107,46 +989,34 @@ export default function AdminAnalyticsPage() {
             </div>
           </div>
 
-          {/* 2-Column: Platform Margins & Quality Telemetry */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Platform Margins */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {data.platform_margins && data.platform_margins.length > 0 && (
-              <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">Platform Net Margins</h3>
-                      <p className="text-[11px] text-slate-400">Profitability by social media channel</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 uppercase">
-                    Margins
-                  </span>
-                </div>
-
+              <div className={`${adminCard} space-y-4 p-5`}>
+                <PanelHeader
+                  icon={BarChart3}
+                  tone="violet"
+                  title="Platform net margins"
+                  subtitle="Profitability by social media channel"
+                  right={<span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${violetChip}`}>Margins</span>}
+                />
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 dark:border-white/[0.07]">
                       <tr>
-                        <th className="px-4 py-2.5">Platform</th>
-                        <th className="px-4 py-2.5 text-right">Revenue</th>
-                        <th className="px-4 py-2.5 text-right">Profit</th>
-                        <th className="px-4 py-2.5 text-right">Margin %</th>
+                        <th className={headCell}>Platform</th>
+                        <th className={`${headCell} text-right`}>Revenue</th>
+                        <th className={`${headCell} text-right`}>Profit</th>
+                        <th className={`${headCell} text-right`}>Margin %</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                       {data.platform_margins.map((pm, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-4 py-2.5 font-bold text-slate-900 capitalize">{pm.platform}</td>
-                          <td className="px-4 py-2.5 text-right font-semibold text-slate-700">{formatCompactCurrency(pm.revenue)}</td>
-                          <td className="px-4 py-2.5 text-right font-bold text-emerald-600">{formatCompactCurrency(pm.profit)}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <span className="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px] px-2 py-0.5 rounded-md">
+                        <tr key={idx} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2">
+                          <td className={`${cell} font-semibold capitalize text-slate-900 dark:text-[#eef1f7]`}>{pm.platform}</td>
+                          <td className={`${cell} text-right font-mono tabular-nums text-slate-700 dark:text-[#c3cbdb]`}>{formatCompactCurrency(pm.revenue)}</td>
+                          <td className={`${cell} text-right font-mono font-semibold tabular-nums text-emerald-600 dark:text-[#3ee6b4]`}>{formatCompactCurrency(pm.profit)}</td>
+                          <td className={`${cell} text-right`}>
+                            <span className={`inline-block rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${mintChip}`}>
                               {pm.margin_rate}%
                             </span>
                           </td>
@@ -1158,48 +1028,35 @@ export default function AdminAnalyticsPage() {
               </div>
             )}
 
-            {/* Quality Telemetry */}
             {data.service_refund_rates && data.service_refund_rates.length > 0 && (
-              <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900">Service Quality Monitor</h3>
-                      <p className="text-[11px] text-slate-400">Services with elevated refund/cancel ratios</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 uppercase">
-                    Alerts
-                  </span>
-                </div>
-
+              <div className={`${adminCard} space-y-4 p-5`}>
+                <PanelHeader
+                  icon={AlertTriangle}
+                  tone="rose"
+                  title="Service quality monitor"
+                  subtitle="Services with elevated refund / cancel ratios"
+                  right={<span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${roseChip}`}>Alerts</span>}
+                />
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-200 dark:border-white/[0.07]">
                       <tr>
-                        <th className="px-4 py-2.5">Service</th>
-                        <th className="px-3 py-2.5 text-center">Orders</th>
-                        <th className="px-3 py-2.5 text-center">Refunded</th>
-                        <th className="px-4 py-2.5 text-right">Refund %</th>
+                        <th className={headCell}>Service</th>
+                        <th className={`${headCell} text-center`}>Orders</th>
+                        <th className={`${headCell} text-center`}>Refunded</th>
+                        <th className={`${headCell} text-right`}>Refund %</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                       {data.service_refund_rates.map((sr, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                          <td className="px-4 py-2.5 font-semibold text-slate-900 truncate max-w-44" title={sr.service_name}>
+                        <tr key={idx} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2">
+                          <td className={`${cell} max-w-48 truncate font-semibold text-slate-900 dark:text-[#eef1f7]`} title={sr.service_name}>
                             {sr.service_name}
                           </td>
-                          <td className="px-3 py-2.5 text-center text-slate-700 font-semibold">{sr.total_orders}</td>
-                          <td className="px-3 py-2.5 text-center font-bold text-rose-600">{sr.refunded_orders}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <span className={`inline-block font-bold text-[10px] px-2 py-0.5 rounded-md border ${
-                              sr.refund_rate > 30 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200'
-                            }`}>
+                          <td className={`${cell} text-center font-mono tabular-nums text-slate-700 dark:text-[#c3cbdb]`}>{sr.total_orders}</td>
+                          <td className={`${cell} text-center font-mono font-semibold tabular-nums text-rose-600 dark:text-[#ff7f76]`}>{sr.refunded_orders}</td>
+                          <td className={`${cell} text-right`}>
+                            <span className={`inline-block rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${sr.refund_rate > 30 ? roseChip : neutralChip}`}>
                               {sr.refund_rate}%
                             </span>
                           </td>
@@ -1212,46 +1069,36 @@ export default function AdminAnalyticsPage() {
             )}
           </div>
 
-          {/* Upstream Provider Runway & Spend Velocity */}
           {data.provider_runway && data.provider_runway.length > 0 && (
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900">Upstream Provider Spend Velocity</h3>
-                    <p className="text-[11px] text-slate-400">7-day order volume & daily capital burn rate</p>
-                  </div>
-                </div>
-                <Link
-                  href="/admin/sync"
-                  className="text-xs font-bold text-primary hover:underline"
-                >
-                  Manage Providers &rarr;
-                </Link>
-              </div>
-
+            <div className={`${adminCard} space-y-4 p-5`}>
+              <PanelHeader
+                icon={Server}
+                tone="amber"
+                title="Upstream provider spend velocity"
+                subtitle="7-day order volume & daily capital burn rate"
+                right={
+                  <Link href="/admin/sync" className="text-xs font-semibold text-primary hover:underline dark:text-[#8ab4ff]">
+                    Manage providers &rarr;
+                  </Link>
+                }
+              />
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
+                <table className="w-full min-w-130 text-left text-xs">
+                  <thead className="border-b border-slate-200 dark:border-white/[0.07]">
                     <tr>
-                      <th className="px-4 py-2.5">Provider</th>
-                      <th className="px-4 py-2.5 text-center">Orders (7d)</th>
-                      <th className="px-4 py-2.5 text-right">Spend (7d)</th>
-                      <th className="px-4 py-2.5 text-right">Daily Burn Rate</th>
+                      <th className={headCell}>Provider</th>
+                      <th className={`${headCell} text-center`}>Orders (7d)</th>
+                      <th className={`${headCell} text-right`}>Spend (7d)</th>
+                      <th className={`${headCell} text-right`}>Daily burn rate</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                     {data.provider_runway.map((pr) => (
-                      <tr key={pr.provider_id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-2.5 font-bold text-slate-900">{pr.name}</td>
-                        <td className="px-4 py-2.5 text-center font-semibold text-slate-700">{pr.orders_7d}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold text-slate-800">{formatCompactCurrency(pr.spend_7d_ngn)}</td>
-                        <td className="px-4 py-2.5 text-right font-black text-primary">
+                      <tr key={pr.provider_id} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2">
+                        <td className={`${cell} font-semibold text-slate-900 dark:text-[#eef1f7]`}>{pr.name}</td>
+                        <td className={`${cell} text-center font-mono tabular-nums text-slate-700 dark:text-[#c3cbdb]`}>{pr.orders_7d}</td>
+                        <td className={`${cell} text-right font-mono tabular-nums text-slate-800 dark:text-[#eef1f7]`}>{formatCompactCurrency(pr.spend_7d_ngn)}</td>
+                        <td className={`${cell} text-right font-mono font-semibold tabular-nums text-primary dark:text-[#9cc2ff]`}>
                           {formatCompactCurrency(pr.daily_burn_ngn)}/day
                         </td>
                       </tr>
@@ -1262,108 +1109,112 @@ export default function AdminAnalyticsPage() {
             </div>
           )}
 
-          {/* Reseller API Telemetry Studio */}
           {data.api_metrics && (
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center border border-cyan-200">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-900">Reseller API Performance & Telemetry</h3>
-                    <p className="text-[11px] text-slate-400">Order throughput, programmatic revenue, and top API clients</p>
-                  </div>
+            <div className={`${adminCard} space-y-5 p-5`}>
+              <PanelHeader
+                icon={Activity}
+                tone="cyan"
+                title="Reseller API performance & telemetry"
+                subtitle="Order throughput, programmatic revenue, and top API clients"
+                right={
+                  <span className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] ${'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-[#5ad8ff]/25 dark:bg-[#5ad8ff]/10 dark:text-[#8fe6ff]'}`}>
+                    Endpoint /api/v2
+                  </span>
+                }
+              />
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/60">
+                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">API orders</p>
+                  <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-slate-900 dark:text-[#eef1f7]">
+                    {data.api_metrics.total_orders.toLocaleString()}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-500 dark:text-[#8a94a8]">Programmatic placements</p>
                 </div>
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 uppercase tracking-wider self-start sm:self-auto">
-                  Endpoint /api/v2
-                </span>
+                <div className="rounded-2xl border border-cyan-100 bg-cyan-50/60 p-3.5 dark:border-[#5ad8ff]/20 dark:bg-[#5ad8ff]/10">
+                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-cyan-600 dark:text-[#8fe6ff]">API revenue</p>
+                  <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-cyan-800 dark:text-[#8fe6ff]">
+                    {formatCompactCurrency(data.api_metrics.revenue)}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-cyan-600/80 dark:text-[#8fe6ff]/70">Gross billed via API</p>
+                </div>
+                <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3.5 dark:border-[#3ee6b4]/20 dark:bg-[#3ee6b4]/10">
+                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-emerald-600 dark:text-[#3ee6b4]">API profit</p>
+                  <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-emerald-800 dark:text-[#7ff0cd]">
+                    {formatCompactCurrency(data.api_metrics.profit)}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-emerald-600/80 dark:text-[#7ff0cd]/70">Net margin earned</p>
+                </div>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 dark:border-white/[0.07] dark:bg-[#121828]/60">
+                  <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">Fulfillment rate</p>
+                  <p className="mt-0.5 font-mono text-lg font-bold tabular-nums text-primary dark:text-[#9cc2ff]">
+                    {data.api_metrics.success_rate}%
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-500 dark:text-[#8a94a8]">{data.api_metrics.completed_count} completed orders</p>
+                </div>
               </div>
 
-              {/* API Mini KPI Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">API Orders</p>
-                  <p className="text-lg sm:text-xl font-black text-slate-900 mt-0.5">{data.api_metrics.total_orders.toLocaleString()}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Programmatic placements</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-cyan-50/60 border border-cyan-100">
-                  <p className="text-[10px] uppercase font-bold text-cyan-600 tracking-wider">API Revenue</p>
-                  <p className="text-lg sm:text-xl font-black text-cyan-800 mt-0.5">{formatCompactCurrency(data.api_metrics.revenue)}</p>
-                  <p className="text-[10px] text-cyan-600/70 mt-0.5">Gross billed via API</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100">
-                  <p className="text-[10px] uppercase font-bold text-emerald-600 tracking-wider">API Profit</p>
-                  <p className="text-lg sm:text-xl font-black text-emerald-800 mt-0.5">{formatCompactCurrency(data.api_metrics.profit)}</p>
-                  <p className="text-[10px] text-emerald-600/70 mt-0.5">Net margin earned</p>
-                </div>
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                  <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Fulfillment Rate</p>
-                  <p className="text-lg sm:text-xl font-black text-blue-600 mt-0.5">{data.api_metrics.success_rate}%</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{data.api_metrics.completed_count} completed orders</p>
-                </div>
-              </div>
-
-              {/* 2-Column: Top Resellers & Popular API Services */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
-                {/* Top Resellers Leaderboard */}
-                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80">
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200/60">
-                    <span className="text-xs font-bold text-slate-800">Top API Reseller Accounts</span>
-                    <span className="text-[10px] text-slate-400">By total spend</span>
+              <div className="grid grid-cols-1 gap-4 pt-1 lg:grid-cols-2">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-[#121828]/60">
+                  <div className="mb-3 flex items-center justify-between border-b border-slate-200/70 pb-2 dark:border-white/[0.07]">
+                    <span className="text-xs font-semibold text-slate-800 dark:text-[#eef1f7]">Top API reseller accounts</span>
+                    <span className="text-[10px] text-slate-500 dark:text-[#8a94a8]">By total spend</span>
                   </div>
                   {data.api_metrics.top_resellers && data.api_metrics.top_resellers.length > 0 ? (
                     <div className="space-y-2">
                       {data.api_metrics.top_resellers.map((r, i) => (
-                        <div key={r.user_id} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="w-5 h-5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600 flex items-center justify-center shrink-0">
+                        <div
+                          key={r.user_id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.07] dark:bg-white/3"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-[10px] font-semibold text-slate-600 dark:bg-white/[0.07] dark:text-[#a6b0c3]">
                               {i + 1}
                             </span>
                             <div className="min-w-0">
-                              <p className="font-bold text-slate-900 truncate">{r.email}</p>
-                              <p className="text-[10px] text-slate-400">{r.orders} orders placed</p>
+                              <p className="truncate font-semibold text-slate-900 dark:text-[#eef1f7]">{r.email}</p>
+                              <p className="text-[10px] text-slate-500 dark:text-[#8a94a8]">{r.orders} orders placed</p>
                             </div>
                           </div>
-                          <div className="text-right shrink-0">
-                            <p className="font-bold text-slate-800">{formatCompactCurrency(r.total_spend)}</p>
-                            <p className="text-[10px] text-emerald-600 font-semibold">+{formatCompactCurrency(r.total_profit)}</p>
+                          <div className="shrink-0 text-right">
+                            <p className="font-mono font-semibold tabular-nums text-slate-800 dark:text-[#eef1f7]">{formatCompactCurrency(r.total_spend)}</p>
+                            <p className="font-mono text-[10px] font-semibold text-emerald-600 dark:text-[#3ee6b4]">+{formatCompactCurrency(r.total_profit)}</p>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 italic py-4 text-center">No API reseller orders in this timeframe.</p>
+                    <p className="py-4 text-center text-xs italic text-slate-400 dark:text-[#6b7386]">No API reseller orders in this timeframe.</p>
                   )}
                 </div>
 
-                {/* Popular API Services */}
-                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80">
-                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200/60">
-                    <span className="text-xs font-bold text-slate-800">Top Programmatic Services</span>
-                    <span className="text-[10px] text-slate-400">Most requested via API</span>
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/[0.07] dark:bg-[#121828]/60">
+                  <div className="mb-3 flex items-center justify-between border-b border-slate-200/70 pb-2 dark:border-white/[0.07]">
+                    <span className="text-xs font-semibold text-slate-800 dark:text-[#eef1f7]">Top programmatic services</span>
+                    <span className="text-[10px] text-slate-500 dark:text-[#8a94a8]">Most requested via API</span>
                   </div>
                   {data.api_metrics.popular_services && data.api_metrics.popular_services.length > 0 ? (
                     <div className="space-y-2">
                       {data.api_metrics.popular_services.map((s, i) => (
-                        <div key={i} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-white border border-slate-200/60 shadow-2xs">
-                          <div className="min-w-0 mr-2">
-                            <p className="font-bold text-slate-900 truncate">{s.name}</p>
-                            <p className="text-[10px] text-slate-400">{s.category}</p>
+                        <div
+                          key={i}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-2.5 py-1.5 text-xs dark:border-white/[0.07] dark:bg-white/3"
+                        >
+                          <div className="mr-2 min-w-0">
+                            <p className="truncate font-semibold text-slate-900 dark:text-[#eef1f7]">{s.name}</p>
+                            <p className="text-[10px] text-slate-500 dark:text-[#8a94a8]">{s.category}</p>
                           </div>
-                          <div className="text-right shrink-0">
-                            <span className="inline-block px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-700 font-bold text-[10px]">
+                          <div className="shrink-0 text-right">
+                            <span className="inline-block rounded-full border border-cyan-200 bg-cyan-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-cyan-700 dark:border-[#5ad8ff]/25 dark:bg-[#5ad8ff]/10 dark:text-[#8fe6ff]">
                               {s.orders} orders
                             </span>
-                            <p className="text-[10px] text-slate-500 font-mono mt-0.5">{formatCompactCurrency(s.revenue)}</p>
+                            <p className="mt-0.5 font-mono text-[10px] tabular-nums text-slate-500 dark:text-[#8a94a8]">{formatCompactCurrency(s.revenue)}</p>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 italic py-4 text-center">No service orders logged via API yet.</p>
+                    <p className="py-4 text-center text-xs italic text-slate-400 dark:text-[#6b7386]">No service orders logged via API yet.</p>
                   )}
                 </div>
               </div>
@@ -1372,78 +1223,57 @@ export default function AdminAnalyticsPage() {
         </div>
       )}
 
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
-      {/* TAB 3: VIRTUAL NUMBERS (ZAPOTP) DEEP DIVE                                 */}
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
       {activeTab === 'otp' && (
-        <div className="space-y-6">
-          {/* OTP 4 Bento KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">OTP Gross Revenue</span>
-              <div className="mt-3">
-                <p
-                  className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
-                  title={formatCurrency(data.otp_metrics?.revenue || 0)}
-                >
-                  {formatCompactCurrency(data.otp_metrics?.revenue || 0)}
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Virtual number rentals</p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">OTP Net Margin</span>
-              <div className="mt-3">
-                <p
-                  className="text-2xl sm:text-3xl font-black text-emerald-600 tracking-tight"
-                  title={formatCurrency(data.otp_metrics?.profit || 0)}
-                >
-                  {formatCompactCurrency(data.otp_metrics?.profit || 0)}
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">From hybrid markup</p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Total Rentals</span>
-              <div className="mt-3">
-                <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {(data.otp_metrics?.total_orders || 0).toLocaleString()}
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">Numbers leased</p>
-              </div>
-            </div>
-
-            <div className="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">SMS Delivery Rate</span>
-              <div className="mt-3">
-                <p className="text-2xl sm:text-3xl font-black text-purple-600 tracking-tight">
-                  {data.otp_metrics?.success_rate || 0}%
-                </p>
-                <p className="text-[11px] text-slate-400 font-medium mt-1">{(data.otp_metrics?.received_count || 0).toLocaleString()} codes verified</p>
-              </div>
-            </div>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <AdminStatCard
+              label="OTP gross revenue"
+              value={<span title={formatCurrency(data.otp_metrics?.revenue || 0)}>{formatCompactCurrency(data.otp_metrics?.revenue || 0)}</span>}
+              hint="Virtual number rentals"
+              icon={Smartphone}
+              tone="blue"
+            />
+            <AdminStatCard
+              label="OTP net margin"
+              value={<span title={formatCurrency(data.otp_metrics?.profit || 0)}>{formatCompactCurrency(data.otp_metrics?.profit || 0)}</span>}
+              hint="From hybrid markup"
+              icon={TrendingUp}
+              tone="mint"
+            />
+            <AdminStatCard
+              label="Total rentals"
+              value={(data.otp_metrics?.total_orders || 0).toLocaleString()}
+              hint="Numbers leased"
+              icon={ShoppingBag}
+              tone="violet"
+            />
+            <AdminStatCard
+              label="SMS delivery rate"
+              value={`${data.otp_metrics?.success_rate || 0}%`}
+              hint={`${(data.otp_metrics?.received_count || 0).toLocaleString()} codes verified`}
+              icon={Activity}
+              tone="amber"
+            />
           </div>
 
-          {/* OTP Daily Trend Area Chart */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-sm font-black text-slate-900">Virtual Numbers Daily Trend</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Rental volume, delivered codes, and revenue generation</p>
-              </div>
-              <div className="flex items-center gap-5">
-                <span className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                  OTP Revenue
-                </span>
-                <span className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block" />
-                  OTP Net Margin
-                </span>
-              </div>
-            </div>
+          <div className={`${adminCard} space-y-4 p-5`}>
+            <PanelHeader
+              icon={LineChart}
+              title="Virtual numbers daily trend"
+              subtitle="Rental volume, delivered codes, and revenue generation"
+              right={
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#9aa3b5]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 dark:bg-[#3ee6b4]" />
+                    OTP revenue
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-[#9aa3b5]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-purple-500 dark:bg-[#b9a2ff]" />
+                    OTP net margin
+                  </span>
+                </div>
+              }
+            />
 
             <div className="h-72 w-full">
               {data.otp_metrics?.revenue_chart && data.otp_metrics.revenue_chart.length > 0 ? (
@@ -1451,141 +1281,136 @@ export default function AdminAnalyticsPage() {
                   <AreaChart data={data.otp_metrics.revenue_chart} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="gOtpRev" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stopColor="#10b981" stopOpacity={0.18} />
-                        <stop offset="100%" stopColor="#10b981" stopOpacity={0}    />
+                        <stop offset="0%" stopColor={t.mint} stopOpacity={0.18} />
+                        <stop offset="100%" stopColor={t.mint} stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="gOtpProf" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%"   stopColor="#8b5cf6" stopOpacity={0.16} />
-                        <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0}    />
+                        <stop offset="0%" stopColor={t.violet} stopOpacity={0.16} />
+                        <stop offset="100%" stopColor={t.violet} stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                    <XAxis
-                      dataKey="date"
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => new Date(String(v)).toLocaleDateString('en', { day: 'numeric', month: 'short' })}
-                    />
-                    <YAxis
-                      stroke="#94a3b8"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => formatCompactCurrency(v)}
-                    />
+                    <CartesianGrid strokeDasharray="3 3" stroke={t.grid} vertical={false} />
+                    <XAxis dataKey="date" stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={formatDay} />
+                    <YAxis stroke={t.axis} fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => formatCompactCurrency(Number(v))} />
                     <Tooltip
-                      contentStyle={TT_STYLE}
-                      labelFormatter={v => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
+                      contentStyle={t.tooltip}
+                      labelFormatter={(v) => new Date(String(v)).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}
                       formatter={(value, name) => [
                         formatCurrency(Number(value || 0)),
-                        name === 'revenue' ? 'OTP Revenue' : name === 'profit' ? 'Net Profit' : String(name),
+                        name === 'revenue' ? 'OTP revenue' : name === 'profit' ? 'Net profit' : String(name),
                       ]}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2.5} fill="url(#gOtpRev)" dot={false} />
-                    <Area type="monotone" dataKey="profit"  stroke="#8b5cf6" strokeWidth={2.5} fill="url(#gOtpProf)" dot={false} />
+                    <Area type="monotone" dataKey="revenue" stroke={t.mint} strokeWidth={2.5} fill="url(#gOtpRev)" dot={false} />
+                    <Area type="monotone" dataKey="profit" stroke={t.violet} strokeWidth={2.5} fill="url(#gOtpProf)" dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                <div className="flex h-full items-center justify-center text-xs text-slate-400 dark:text-[#6b7386]">
                   No virtual number rentals fulfilled during this time window
                 </div>
               )}
             </div>
           </div>
 
-          {/* 2-Column: Status Breakdown & Service Guarantee */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Status Breakdown */}
-            <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <h3 className="text-sm font-black text-slate-900">OTP Rental Pipeline</h3>
-                <span className="text-xs font-bold text-slate-500">{(data.otp_metrics?.total_orders || 0).toLocaleString()} total</span>
+          <div className={`${adminCard} space-y-4 p-5`}>
+            <PanelHeader
+              icon={Smartphone}
+              tone="violet"
+              title="OTP rental pipeline"
+              right={
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-[#8a94a8]">
+                  {(data.otp_metrics?.total_orders || 0).toLocaleString()} total
+                </span>
+              }
+            />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-[#3ee6b4]/20 dark:bg-[#3ee6b4]/10">
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-emerald-700 dark:text-[#7ff0cd]">
+                  Received (delivered)
+                </span>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-emerald-800 dark:text-[#3ee6b4]">
+                  {data.otp_metrics?.received_count || 0}
+                </p>
+                <p className="mt-0.5 text-[10px] text-emerald-600/80 dark:text-[#7ff0cd]/70">SMS code received &amp; verified</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-100">
-                  <span className="text-[10px] font-bold text-emerald-700 uppercase">Received (Delivered)</span>
-                  <p className="text-2xl font-black text-emerald-800 mt-1">{data.otp_metrics?.received_count || 0}</p>
-                  <p className="text-[10px] text-emerald-600 mt-0.5">SMS code received & verified</p>
-                </div>
+              <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 dark:border-[#3d6bff]/20 dark:bg-[#3d6bff]/10">
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-blue-700 dark:text-[#9cc2ff]">
+                  Active (listening)
+                </span>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-blue-800 dark:text-[#9cc2ff]">
+                  {data.otp_metrics?.active_listening || 0}
+                </p>
+                <p className="mt-0.5 text-[10px] text-blue-600/80 dark:text-[#9cc2ff]/70">Waiting for incoming SMS</p>
+              </div>
 
-                <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100">
-                  <span className="text-[10px] font-bold text-blue-700 uppercase">Active (Listening)</span>
-                  <p className="text-2xl font-black text-blue-800 mt-1">{data.otp_metrics?.active_listening || 0}</p>
-                  <p className="text-[10px] text-blue-600 mt-0.5">Waiting for incoming SMS</p>
-                </div>
+              <div className="rounded-2xl border border-rose-100 bg-rose-50/70 p-4 dark:border-[#ff5a52]/20 dark:bg-[#ff5a52]/10">
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-rose-700 dark:text-[#ff9c97]">
+                  Expired (auto-refunded)
+                </span>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-rose-800 dark:text-[#ff7f76]">
+                  {data.otp_metrics?.refunded_count || 0}
+                </p>
+                <p className="mt-0.5 text-[10px] text-rose-600/80 dark:text-[#ff9c97]/70">100% credited back to client</p>
+              </div>
 
-                <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-100">
-                  <span className="text-[10px] font-bold text-rose-700 uppercase">Expired (Auto-Refunded)</span>
-                  <p className="text-2xl font-black text-rose-800 mt-1">{data.otp_metrics?.refunded_count || 0}</p>
-                  <p className="text-[10px] text-rose-600 mt-0.5">100% credited back to client</p>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-purple-50/70 border border-purple-100">
-                  <span className="text-[10px] font-bold text-purple-700 uppercase">Success Rate</span>
-                  <p className="text-2xl font-black text-purple-800 mt-1">{data.otp_metrics?.success_rate || 0}%</p>
-                  <p className="text-[10px] text-purple-600 mt-0.5">Carrier delivery reliability</p>
-                </div>
+              <div className="rounded-2xl border border-purple-100 bg-purple-50/70 p-4 dark:border-[#a07aff]/20 dark:bg-[#a07aff]/10">
+                <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-purple-700 dark:text-[#c9b6ff]">
+                  Success rate
+                </span>
+                <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-purple-800 dark:text-[#c9b6ff]">
+                  {data.otp_metrics?.success_rate || 0}%
+                </p>
+                <p className="mt-0.5 text-[10px] text-purple-600/80 dark:text-[#c9b6ff]/70">Carrier delivery reliability</p>
               </div>
             </div>
           </div>
 
-          {/* Top Rented Phone Services Table */}
-          <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center border border-purple-100">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-sm font-black text-slate-900">Top Rented Services & Countries</h3>
-                  <p className="text-[11px] text-slate-400">Ranked by volume of SMS verifications requested</p>
-                </div>
-              </div>
-              <Link
-                href="/admin/orders"
-                className="text-xs font-bold text-primary hover:underline"
-              >
-                View Orders &rarr;
-              </Link>
-            </div>
+          <div className={`${adminCard} space-y-4 p-5`}>
+            <PanelHeader
+              icon={Smartphone}
+              tone="violet"
+              title="Top rented services & countries"
+              subtitle="Ranked by volume of SMS verifications requested"
+              right={
+                <Link href="/admin/orders" className="text-xs font-semibold text-primary hover:underline dark:text-[#8ab4ff]">
+                  View orders &rarr;
+                </Link>
+              }
+            />
 
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
+              <table className="w-full min-w-160 text-left text-xs">
+                <thead className="border-b border-slate-200 dark:border-white/[0.07]">
                   <tr>
-                    <th className="px-4 py-2.5">Service Name</th>
-                    <th className="px-3 py-2.5 text-center">Country</th>
-                    <th className="px-3 py-2.5 text-center">Rentals</th>
-                    <th className="px-3 py-2.5 text-center">Delivered</th>
-                    <th className="px-4 py-2.5 text-right">Revenue</th>
-                    <th className="px-4 py-2.5 text-right">Net Profit</th>
+                    <th className={headCell}>Service name</th>
+                    <th className={`${headCell} text-center`}>Country</th>
+                    <th className={`${headCell} text-center`}>Rentals</th>
+                    <th className={`${headCell} text-center`}>Delivered</th>
+                    <th className={`${headCell} text-right`}>Revenue</th>
+                    <th className={`${headCell} text-right`}>Net profit</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {data.otp_metrics?.popular_services && data.otp_metrics.popular_services.length > 0 ? (
                     data.otp_metrics.popular_services.map((svc, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-4 py-2.5 font-bold text-slate-900 capitalize">{svc.service_name}</td>
-                        <td className="px-3 py-2.5 text-center">
-                          <div className="inline-flex items-center gap-1.5 justify-center">
-                            <CountryFlag code={svc.country} className="w-4 h-3" />
-                            <span className="font-mono font-bold text-slate-700 uppercase text-xs">{svc.country}</span>
+                      <tr key={idx} className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/2">
+                        <td className={`${cell} font-semibold capitalize text-slate-900 dark:text-[#eef1f7]`}>{svc.service_name}</td>
+                        <td className={`${cell} text-center`}>
+                          <div className="inline-flex items-center justify-center gap-1.5">
+                            <CountryFlag code={svc.country} />
+                            <span className="font-mono text-[11px] font-semibold uppercase text-slate-700 dark:text-[#c3cbdb]">{svc.country}</span>
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-center text-slate-700 font-semibold">{svc.orders}</td>
-                        <td className="px-3 py-2.5 text-center font-bold text-emerald-600">{svc.received}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold text-slate-900">{formatCompactCurrency(svc.revenue)}</td>
-                        <td className="px-4 py-2.5 text-right font-black text-emerald-600">+{formatCompactCurrency(svc.profit)}</td>
+                        <td className={`${cell} text-center font-mono tabular-nums text-slate-700 dark:text-[#c3cbdb]`}>{svc.orders}</td>
+                        <td className={`${cell} text-center font-mono font-semibold tabular-nums text-emerald-600 dark:text-[#3ee6b4]`}>{svc.received}</td>
+                        <td className={`${cell} text-right font-mono tabular-nums text-slate-900 dark:text-[#eef1f7]`}>{formatCompactCurrency(svc.revenue)}</td>
+                        <td className={`${cell} text-right font-mono font-semibold tabular-nums text-emerald-600 dark:text-[#3ee6b4]`}>+{formatCompactCurrency(svc.profit)}</td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
+                      <td colSpan={6} className="px-3 py-8 text-center text-xs text-slate-400 dark:text-[#6b7386]">
                         No phone service rentals recorded for this timeframe
                       </td>
                     </tr>
@@ -1596,7 +1421,6 @@ export default function AdminAnalyticsPage() {
           </div>
         </div>
       )}
-
     </div>
   );
 }

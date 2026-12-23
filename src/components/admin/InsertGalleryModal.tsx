@@ -66,8 +66,8 @@ export default function InsertGalleryModal({
             caption: '',
           });
         }
-      } catch (err: any) {
-        setErrorMessage(`Failed to upload ${file.name}: ${err.message}`);
+      } catch (err: unknown) {
+        setErrorMessage(`Failed to upload ${file.name}: ${err instanceof Error ? err.message : 'upload error'}`);
       }
     }
 
@@ -256,7 +256,7 @@ export default function InsertGalleryModal({
                     key={item.id}
                     className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-200 rounded-2xl group hover:border-slate-300 transition-colors"
                   >
-                    <span className="text-xs font-black text-slate-400 w-4 text-center">
+                    <span className="text-xs font-semibold text-slate-400 w-4 text-center">
                       {index + 1}
                     </span>
 
@@ -341,7 +341,7 @@ export default function InsertGalleryModal({
               type="button"
               onClick={handleInsert}
               disabled={items.length < 2 || isUploading}
-              className="px-5 py-2 rounded-xl bg-purple-600 text-white text-xs font-black hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md shadow-purple-600/20 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md shadow-purple-600/20 cursor-pointer"
             >
               Insert ({items.length})
             </button>

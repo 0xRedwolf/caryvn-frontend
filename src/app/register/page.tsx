@@ -187,7 +187,7 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword1(!showPassword1)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg cursor-pointer transition-colors hover:bg-white/[0.06]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg cursor-pointer transition-colors hover:bg-white/6"
                 style={{ color: 'var(--cv-muted)' }}
                 aria-label={showPassword1 ? 'Hide password' : 'Show password'}
               >
@@ -216,7 +216,7 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword2(!showPassword2)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg cursor-pointer transition-colors hover:bg-white/[0.06]"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg cursor-pointer transition-colors hover:bg-white/6"
                 style={{ color: 'var(--cv-muted)' }}
                 aria-label={showPassword2 ? 'Hide password' : 'Show password'}
               >

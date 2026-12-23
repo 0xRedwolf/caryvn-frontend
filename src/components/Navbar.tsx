@@ -100,10 +100,10 @@ export default function Navbar() {
   const navBg = darkChrome
     ? scrolled
       ? 'bg-[#070a12]/92 backdrop-blur-xl border-b border-white/10'
-      : 'bg-[#070a12]/55 backdrop-blur-md border-b border-white/[0.06]'
+      : 'bg-[#070a12]/55 backdrop-blur-md border-b border-white/6'
     : scrolled
       ? 'bg-white/95 dark:bg-[#0a0e19]/95 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 shadow-[0_1px_0_rgba(15,23,42,0.04)]'
-      : 'bg-white/80 dark:bg-[#0a0e19]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-white/[0.06]';
+      : 'bg-white/80 dark:bg-[#0a0e19]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-white/6';
 
   const linkBase = darkChrome
     ? 'text-[13.5px] font-medium tracking-[-0.005em] transition-colors'
@@ -126,7 +126,7 @@ export default function Navbar() {
     >
       {darkChrome && (
         <div
-          className="absolute left-0 top-0 h-[2px] w-full origin-left bg-gradient-to-r from-[#3d6bff] via-[#6fa8ff] to-[#3ee6b4] transition-opacity duration-200"
+          className="absolute left-0 top-0 h-0.5 w-full origin-left bg-linear-to-r from-[#3d6bff] via-[#6fa8ff] to-[#3ee6b4] transition-opacity duration-200"
           style={{ transform: `scaleX(${progress})`, opacity: progress > 0.005 ? 1 : 0 }}
           aria-hidden="true"
         />
@@ -142,64 +142,151 @@ export default function Navbar() {
             aria-label={dropdownOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={dropdownOpen}
             aria-controls="mobile-nav-menu"
-            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+            className={`relative inline-flex items-center justify-center w-10 h-10 rounded-[14px] border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6fa8ff]/60 ${
               darkChrome
-                ? 'text-slate-200 border-white/10 bg-white/5 hover:bg-white/10'
+                ? `text-slate-200 border-white/10 backdrop-blur-md hover:text-white ${
+                    dropdownOpen ? 'bg-white/10 border-white/25 text-white' : 'bg-white/4 hover:bg-white/8 hover:border-white/20'
+                  }`
                 : dropdownOpen
                   ? 'bg-blue-50 text-primary border-blue-200'
                   : 'text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border-slate-200'
             }`}
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              {dropdownOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              )}
-            </svg>
+            <span className="relative block w-4.5 h-3.5" aria-hidden="true">
+              <span
+                className={`absolute left-0 h-0.5 w-full rounded-full bg-current transition-all duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
+                  dropdownOpen ? 'top-1/2 -translate-y-1/2 rotate-45' : 'top-0'
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-1/2 -translate-y-1/2 h-0.5 w-full rounded-full bg-current transition-all duration-200 ${
+                  dropdownOpen ? 'opacity-0 scale-x-50' : 'opacity-100'
+                }`}
+              />
+              <span
+                className={`absolute left-0 h-0.5 w-full rounded-full bg-current transition-all duration-200 ease-[cubic-bezier(.16,1,.3,1)] ${
+                  dropdownOpen ? 'top-1/2 -translate-y-1/2 -rotate-45' : 'bottom-0'
+                }`}
+              />
+            </span>
           </button>
 
           {dropdownOpen && (
             <>
               <div
-                className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] md:hidden"
+                className={`fixed inset-0 z-40 md:hidden animate-in fade-in duration-200 ${
+                  darkChrome ? 'bg-[#04070f]/70 backdrop-blur-sm' : 'bg-slate-950/40 backdrop-blur-[2px]'
+                }`}
                 onClick={() => setDropdownOpen(false)}
                 aria-hidden="true"
               />
               <div
                 id="mobile-nav-menu"
-                className="absolute left-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-[#0d111c] border border-slate-200 dark:border-white/10 shadow-xl py-2 nav-menu-in"
+                className={`absolute left-0 top-12 z-50 w-[min(19rem,calc(100vw-2rem))] max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-[22px] border p-2 nav-menu-in ${
+                  darkChrome
+                    ? 'border-white/9 bg-[#0b101c]/95 backdrop-blur-2xl shadow-[0_28px_70px_-20px_rgba(0,0,0,0.8)]'
+                    : 'border-slate-200 bg-white shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] dark:border-white/10 dark:bg-[#0d111c]'
+                }`}
               >
-                <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
-                  {!darkChrome && <ThemeToggle compact className="border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />}
+                {/* Header / account block */}
+                <div
+                  className={`rounded-2xl border px-3.5 py-3.5 ${
+                    darkChrome
+                      ? 'border-white/[0.07] bg-white/[0.035]'
+                      : 'border-slate-200/80 bg-slate-50/70 dark:border-white/[0.07] dark:bg-white/[0.035]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span
+                      className={`font-mono text-[10px] uppercase tracking-[0.12em] ${
+                        darkChrome ? 'text-[#6b768c]' : 'text-slate-400 dark:text-[#6b768c]'
+                      }`}
+                    >
+                      Menu
+                    </span>
+                    {!darkChrome && (
+                      <ThemeToggle
+                        compact
+                        className="border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/6"
+                      />
+                    )}
+                  </div>
 
-          {isAuthenticated ? (
+                  {isAuthenticated ? (
                     <div>
-                      <p className="text-xs font-bold text-slate-900 truncate">
-                        {user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'My Account'}
-                      </p>
-                      <p className="text-[11px] text-slate-500 truncate mb-2">@{user?.username || 'user'}</p>
-                      <div className="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Balance</span>
-                        <span className="text-xs font-bold text-primary">{formatCurrency(user?.balance || '0')}</span>
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="w-9 h-9 rounded-[11px] bg-primary dark:bg-[#3d6bff] text-white text-xs font-semibold flex items-center justify-center shrink-0"
+                          aria-hidden="true"
+                        >
+                          {(user?.first_name?.[0] || user?.username?.[0] || user?.email?.[0] || 'U').toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <p
+                            className={`text-[13px] font-semibold truncate ${
+                              darkChrome ? 'text-white' : 'text-slate-900 dark:text-white'
+                            }`}
+                          >
+                            {user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'My Account'}
+                          </p>
+                          <p
+                            className={`text-[11px] truncate font-mono ${
+                              darkChrome ? 'text-[#8a94a8]' : 'text-slate-500 dark:text-[#8a94a8]'
+                            }`}
+                          >
+                            @{user?.username || 'user'}
+                          </p>
+                        </div>
+                      </div>
+                      <div
+                        className={`mt-3 flex items-center justify-between rounded-[11px] border px-3 py-2 ${
+                          darkChrome ? 'border-white/[0.07] bg-white/3' : 'border-slate-200 bg-white dark:border-white/[0.07] dark:bg-white/3'
+                        }`}
+                      >
+                        <span
+                          className={`font-mono text-[10px] uppercase tracking-widest ${
+                            darkChrome ? 'text-[#6b768c]' : 'text-slate-500 dark:text-[#8a94a8]'
+                          }`}
+                        >
+                          Balance
+                        </span>
+                        <span className="font-mono text-[12px] font-semibold text-primary dark:text-[#8ab4ff] tabular-nums">
+                          {formatCurrency(user?.balance || '0')}
+                        </span>
                       </div>
                     </div>
                   ) : (
                     <div>
-                      <p className="text-xs font-bold text-slate-900 mb-0.5">Welcome to Caryvn</p>
-                      <p className="text-[11px] text-slate-500 mb-2">Verify accounts & grow socials instantly</p>
+                      <p
+                        className={`text-[13px] font-semibold ${
+                          darkChrome ? 'text-white' : 'text-slate-900 dark:text-white'
+                        }`}
+                      >
+                        Welcome to Caryvn
+                      </p>
+                      <p
+                        className={`text-[11px] mt-0.5 mb-3 ${
+                          darkChrome ? 'text-[#8a94a8]' : 'text-slate-500 dark:text-[#8a94a8]'
+                        }`}
+                      >
+                        Verify accounts &amp; grow socials instantly
+                      </p>
                       <div className="flex gap-2">
                         <Link
                           href="/login"
                           onClick={() => setDropdownOpen(false)}
-                          className="flex-1 py-1.5 text-center rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
+                          className="flex-1 h-9 flex items-center justify-center rounded-[11px] bg-primary dark:bg-[#3d6bff] text-white text-xs font-semibold hover:bg-primary-hover dark:hover:bg-[#4a76ff] transition-colors"
                         >
                           Login
                         </Link>
                         <Link
                           href="/register"
                           onClick={() => setDropdownOpen(false)}
-                          className="flex-1 py-1.5 text-center rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors"
+                          className={`flex-1 h-9 flex items-center justify-center rounded-[11px] border text-xs font-semibold transition-colors ${
+                            darkChrome
+                              ? 'border-white/12 bg-white/4 text-slate-200 hover:bg-white/8 hover:text-white'
+                              : 'border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/6'
+                          }`}
                         >
                           Sign Up
                         </Link>
@@ -208,15 +295,27 @@ export default function Navbar() {
                   )}
                 </div>
 
-                <div className="py-2 px-2 space-y-0.5">
+                {/* Links */}
+                <div className="pt-2 space-y-0.5">
                   {isAuthenticated && (
                     <Link
                       href="/dashboard"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold text-primary bg-blue-50 mb-1"
+                      className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-semibold mb-1 transition-colors ${
+                        darkChrome
+                          ? 'text-white bg-[#3d6bff]/16 ring-1 ring-inset ring-[#6fa8ff]/25 hover:bg-[#3d6bff]/22'
+                          : 'text-primary bg-blue-50 dark:bg-[#3d6bff]/16 dark:text-[#9cc2ff] dark:ring-1 dark:ring-inset dark:ring-[#6fa8ff]/25'
+                      }`}
                     >
-                      <span>Dashboard</span>
-                      <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-primary text-white">ACTIVE</span>
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                        </svg>
+                        <span className="truncate">Dashboard</span>
+                      </span>
+                      <span className="px-1.5 py-0.5 font-mono text-[9px] tracking-[0.08em] font-semibold rounded-md bg-primary dark:bg-[#3d6bff] text-white">
+                        ACTIVE
+                      </span>
                     </Link>
                   )}
                   {allMobileLinks.map((link) => {
@@ -226,13 +325,34 @@ export default function Navbar() {
                         key={link.name}
                         href={link.href}
                         onClick={() => setDropdownOpen(false)}
-                        className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors ${
-                          active ? 'bg-blue-50 text-primary font-bold' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-semibold'
+                        aria-current={active ? 'page' : undefined}
+                        className={`relative flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] transition-colors ${
+                          active
+                            ? darkChrome
+                              ? 'bg-white/6 text-white font-semibold'
+                              : 'bg-blue-50 text-primary font-semibold dark:bg-white/6 dark:text-white'
+                            : darkChrome
+                              ? 'text-[#b6bfd1] hover:bg-white/4.5 hover:text-white font-medium'
+                              : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium dark:text-[#c3cbdb] dark:hover:bg-white/5 dark:hover:text-white'
                         }`}
                       >
-                        <span className="truncate">{link.name}</span>
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors ${
+                              active ? 'bg-[#3ee6b4]' : 'bg-current opacity-25'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{link.name}</span>
+                        </span>
                         {link.badge && (
-                          <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span
+                            className={`px-1.5 py-0.5 font-mono text-[9px] tracking-[0.08em] font-semibold rounded-md border ${
+                              darkChrome
+                                ? 'bg-[#3ee6b4]/10 text-[#3ee6b4] border-[#3ee6b4]/25'
+                                : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4] dark:border-[#3ee6b4]/25'
+                            }`}
+                          >
                             {link.badge}
                           </span>
                         )}
@@ -242,15 +362,22 @@ export default function Navbar() {
                 </div>
 
                 {isAuthenticated && (
-                  <div className="pt-2 border-t border-slate-100 px-2 pb-1">
+                  <div
+                    className={`mt-2 pt-2 border-t px-1 pb-0.5 ${
+                      darkChrome ? 'border-white/[0.07]' : 'border-slate-100 dark:border-white/[0.07]'
+                    }`}
+                  >
                     <button
                       onClick={async () => {
                         setDropdownOpen(false);
                         await logout();
                       }}
                       type="button"
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                      className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl text-[13px] font-medium text-rose-600 dark:text-[#ff8c84] hover:bg-rose-50 dark:hover:bg-[#ff5a52]/10 transition-colors cursor-pointer"
                     >
+                      <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                      </svg>
                       <span>Log out</span>
                     </button>
                   </div>
@@ -298,7 +425,7 @@ export default function Navbar() {
                   </span>
                 )}
                 <span
-                  className={`absolute -bottom-[22px] left-0 h-[2px] w-full rounded-full origin-left transition-transform duration-300 ${
+                  className={`absolute -bottom-5.5 left-0 h-0.5 w-full rounded-full origin-left transition-transform duration-300 ${
                     active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
                   } ${darkChrome ? 'bg-[#6fa8ff]' : 'bg-primary'}`}
                   aria-hidden="true"
@@ -319,7 +446,7 @@ export default function Navbar() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
             </button>
-            <div className="absolute left-1/2 top-full -translate-x-1/2 pt-5 opacity-0 invisible translate-y-[-6px] scale-[.96] group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:scale-100 transition-all duration-150 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+            <div className="absolute left-1/2 top-full -translate-x-1/2 pt-5 opacity-0 invisible -translate-y-1.5 scale-[.96] group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:scale-100 transition-all duration-150 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
               <div
                 className={`w-44 rounded-[14px] border p-1.5 ${
                   darkChrome
@@ -332,7 +459,7 @@ export default function Navbar() {
                     key={link.name}
                     href={link.href}
                     className={`block px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
-                      darkChrome ? 'text-slate-200 hover:bg-white/[0.07] hover:text-white' : 'text-slate-700 hover:bg-slate-50 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]'
+                      darkChrome ? 'text-slate-200 hover:bg-white/[0.07] hover:text-white' : 'text-slate-700 hover:bg-slate-50 dark:text-[#c3cbdb] dark:hover:bg-white/6'
                     }`}
                   >
                     {link.name}
@@ -361,7 +488,7 @@ export default function Navbar() {
               className={`hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-full border text-[11px] font-mono tracking-[0.02em] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                 paused
                   ? 'border-white/25 bg-white/10 text-white'
-                  : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white'
+                  : 'border-white/10 bg-white/3 text-slate-300 hover:border-white/25 hover:text-white'
               }`}
             >
               <span
@@ -372,7 +499,7 @@ export default function Navbar() {
             </button>
           )}
 
-          {!darkChrome && <ThemeToggle compact className="border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />}
+          {!darkChrome && <ThemeToggle compact className="border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/6" />}
 
           {isAuthenticated ? (
             <>

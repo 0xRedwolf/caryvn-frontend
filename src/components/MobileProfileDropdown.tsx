@@ -23,20 +23,22 @@ interface MobileProfileDropdownProps {
 }
 
 export default function MobileProfileDropdown({ user, logout, isAdmin = false }: MobileProfileDropdownProps) {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [lastPathname, setLastPathname] = useState(pathname);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
 
   const close = useCallback(() => {
     setIsOpen(false);
     triggerRef.current?.focus();
   }, []);
 
-  // Close when route changes
-  useEffect(() => {
-    setIsOpen(false);
-  }, [pathname]);
+  // Close when route changes (adjust state during render, no effect needed).
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname);
+    if (isOpen) setIsOpen(false);
+  }
 
   // Close on outside click / Escape; lock document scroll while open.
   useEffect(() => {
@@ -224,16 +226,18 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls="profile-menu"
-        className="relative flex items-center justify-center w-9 h-9 rounded-full bg-linear-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs shadow-sm ring-2 ring-primary/20 hover:ring-primary transition-all active:scale-95"
+        className={`relative flex items-center justify-center w-9 h-9 rounded-full bg-primary dark:bg-[#3d6bff] text-white font-semibold text-xs shadow-sm ring-2 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#6fa8ff]/40 ${
+          isOpen ? 'ring-[#6fa8ff]/70' : 'ring-white/80 dark:ring-white/15 hover:ring-[#6fa8ff]/50'
+        }`}
       >
         <span>{initials}</span>
-        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-[#0a0e19] rounded-full"></span>
+        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-[#3ee6b4] border-2 border-white dark:border-[#0a0e19] rounded-full" aria-hidden="true" />
       </button>
 
       {/* Backdrop for mobile */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden animate-in fade-in duration-200"
+          className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-sm lg:hidden animate-in fade-in duration-200"
           onClick={() => setIsOpen(false)}
           aria-hidden="true"
         />
@@ -245,32 +249,35 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
           id="profile-menu"
           role="menu"
           aria-label="Profile and account"
-          className="absolute right-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-[#0d111c] border border-slate-200 dark:border-white/10 shadow-xl py-2 animate-in fade-in slide-in-from-top-2 duration-150"
+          className="absolute right-0 top-12 z-50 w-[min(19rem,calc(100vw-2.5rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain rounded-[22px] border border-slate-200 bg-white p-2 shadow-[0_24px_64px_-16px_rgba(15,23,42,0.28)] animate-in fade-in slide-in-from-top-2 duration-150 dark:border-white/9 dark:bg-[#0b101c]/95 dark:shadow-[0_28px_70px_-20px_rgba(0,0,0,0.8)] dark:backdrop-blur-2xl"
         >
           {/* User Profile Card */}
-          <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3.5 dark:border-white/[0.07] dark:bg-white/[0.035]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-linear-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0">
+              <div
+                className="w-10 h-10 rounded-[13px] bg-primary dark:bg-[#3d6bff] text-white font-semibold flex items-center justify-center text-sm shadow-sm shrink-0"
+                aria-hidden="true"
+              >
                 {initials}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-slate-900 truncate">{displayName}</p>
-                <p className="text-xs text-slate-500 truncate">
+                <p className="text-[13px] font-semibold text-slate-900 dark:text-white truncate">{displayName}</p>
+                <p className="text-[11px] font-mono text-slate-500 dark:text-[#8a94a8] truncate">
                   @{user?.username || 'user'}
                 </p>
                 {user?.email && (
-                  <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
+                  <p className="text-[11px] text-slate-400 dark:text-[#6b768c] truncate">{user.email}</p>
                 )}
               </div>
             </div>
 
             {/* Wallet Balance Badge */}
             {!isAdmin && user?.balance !== undefined && (
-              <div className="mt-3 p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between shadow-2xs">
-                <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
+              <div className="mt-3 flex items-center justify-between rounded-[11px] border border-slate-200 bg-white px-3 py-2 dark:border-white/[0.07] dark:bg-white/3">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-slate-500 dark:text-[#6b768c]">
                   Balance
                 </span>
-                <span className="text-xs font-bold text-primary">
+                <span className="font-mono text-[12px] font-semibold text-primary dark:text-[#8ab4ff] tabular-nums">
                   {formatCurrency(user.balance)}
                 </span>
               </div>
@@ -278,28 +285,37 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
           </div>
 
           {/* Links Section */}
-          <div className="py-2 px-2 space-y-0.5">
+          <div className="pt-2 space-y-0.5">
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               return (
                 <Link
                   key={item.name}
                   href={item.href}
+                  role="menuitem"
                   onClick={() => setIsOpen(false)}
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-[13px] transition-colors ${
                     isActive
-                      ? 'bg-blue-50 text-primary font-bold'
-                      : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                      ? 'bg-blue-50 text-primary font-semibold ring-1 ring-inset ring-primary/15 dark:bg-[#3d6bff]/16 dark:text-[#9cc2ff] dark:ring-[#6fa8ff]/25'
+                      : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium dark:text-[#c3cbdb] dark:hover:bg-white/5 dark:hover:text-white'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className={isActive ? 'text-primary' : 'text-slate-400'}>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`w-7 h-7 rounded-[9px] flex items-center justify-center shrink-0 transition-colors ${
+                        isActive
+                          ? 'bg-primary/10 text-primary dark:bg-[#3d6bff]/20 dark:text-[#9cc2ff]'
+                          : 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-[#8a94a8]'
+                      }`}
+                      aria-hidden="true"
+                    >
                       {item.icon}
                     </span>
                     <span className="truncate">{item.name}</span>
                   </div>
                   {item.badge && (
-                    <span className="px-1.5 py-0.5 text-[9px] font-black rounded-md bg-blue-100 text-blue-700">
+                    <span className="px-1.5 py-0.5 font-mono text-[9px] tracking-[0.08em] font-semibold rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-[#3ee6b4]/25 dark:bg-[#3ee6b4]/10 dark:text-[#3ee6b4]">
                       {item.badge}
                     </span>
                   )}
@@ -309,9 +325,9 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
           </div>
 
           {/* Preferences + Logout Section */}
-          <div className="pt-2 border-t border-slate-100 dark:border-white/10 px-2 pb-1 space-y-0.5">
+          <div className="mt-2 pt-2 border-t border-slate-100 dark:border-white/[0.07] space-y-0.5">
             <div className="px-1 pb-1">
-              <ThemeToggle className="w-full justify-between border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />
+              <ThemeToggle className="w-full justify-between border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/6" />
             </div>
             <button
               onClick={async () => {
@@ -320,11 +336,13 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
               }}
               type="button"
               role="menuitem"
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors"
+              className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-[13px] font-medium text-rose-600 dark:text-[#ff8c84] hover:bg-rose-50 dark:hover:bg-[#ff5a52]/10 transition-colors cursor-pointer"
             >
-              <svg className="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
+              <span className="w-7 h-7 rounded-[9px] bg-rose-50 dark:bg-[#ff5a52]/10 flex items-center justify-center shrink-0" aria-hidden="true">
+                <svg className="w-4 h-4 text-rose-500 dark:text-[#ff8c84]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </span>
               <span>Log out</span>
             </button>
           </div>

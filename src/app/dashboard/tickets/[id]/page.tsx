@@ -153,7 +153,7 @@ export default function TicketDetailPage() {
       </div>
 
       {/* Conversation Thread */}
-      <div className="bg-surface-dark rounded-xl border border-border-dark flex flex-col h-[600px]">
+      <div className="bg-surface-dark rounded-xl border border-border-dark flex flex-col h-150">
         {/* Messages space */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           
@@ -222,14 +222,14 @@ export default function TicketDetailPage() {
                 value={replyMessage}
                 onChange={(e) => setReplyMessage(e.target.value)}
                 placeholder="Type your reply here..."
-                className="input flex-1 min-h-[50px] max-h-[150px] resize-y py-3"
+                className="input flex-1 min-h-12.5 max-h-37.5 resize-y py-3"
                 rows={2}
                 disabled={submitting}
               />
               <button
                 type="submit"
                 disabled={submitting || !replyMessage.trim()}
-                className="btn-primary shrink-0 self-end px-6 min-w-[120px] w-full sm:w-auto mt-2 sm:mt-0"
+                className="btn-primary shrink-0 self-end px-6 min-w-30 w-full sm:w-auto mt-2 sm:mt-0"
               >
                 {submitting ? 'Sending...' : 'Send Reply'}
               </button>

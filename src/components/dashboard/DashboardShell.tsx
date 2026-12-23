@@ -131,7 +131,7 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
             <button
               type="button"
               onClick={closeSidebar}
-              className="lg:hidden p-2 rounded-lg text-slate-500 dark:text-[#9aa3b5] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+              className="lg:hidden p-2 rounded-lg text-slate-500 dark:text-[#9aa3b5] hover:bg-slate-100 dark:hover:bg-white/6 transition-colors"
               aria-label="Close navigation"
             >
               <X size={18} strokeWidth={2} />
@@ -140,7 +140,7 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
 
           {/* Balance block */}
           <div className="shrink-0 p-4 border-b border-slate-200 dark:border-white/[0.07]">
-            <div className="rounded-[14px] p-4 bg-slate-50 border border-slate-200 dark:bg-[#121828] dark:border-white/[0.08]">
+            <div className="rounded-[14px] p-4 bg-slate-50 border border-slate-200 dark:bg-[#121828] dark:border-white/8">
               <div className="flex items-center justify-between mb-1">
                 <p className="text-[10px] font-mono uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
                   Available balance
@@ -156,13 +156,13 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
                   <RefreshCw size={14} strokeWidth={2} className={isRefreshing ? 'animate-spin' : ''} />
                 </button>
               </div>
-              <p className="text-[#2563eb] dark:text-[#8ab4ff] text-2xl font-bold tracking-tight tabular-nums">
+              <p className="text-primary dark:text-[#8ab4ff] text-2xl font-bold tracking-tight tabular-nums">
                 <CountUpBalance value={user?.balance || '0'} />
               </p>
               <Link
                 href="/dashboard/wallet"
                 onClick={closeSidebar}
-                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563eb] dark:text-[#8ab4ff] hover:underline"
+                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary dark:text-[#8ab4ff] hover:underline"
               >
                 <span>Add funds</span>
                 <ArrowUpRight size={13} strokeWidth={2.2} />
@@ -183,7 +183,7 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
                   className={`flex items-center justify-between px-3 py-2.5 rounded-[10px] text-[13px] transition-colors ${
                     active
                       ? 'drawer-active-pill'
-                      : 'text-slate-600 dark:text-[#9aa3b5] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] font-medium'
+                      : 'text-slate-600 dark:text-[#9aa3b5] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 font-medium'
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -203,7 +203,7 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
           {/* Footer */}
           <div className="shrink-0 p-3 border-t border-slate-200 dark:border-white/[0.07] space-y-2">
             <div className="flex items-center gap-3 px-1 pb-2">
-              <div className="w-9 h-9 rounded-[10px] bg-blue-50 dark:bg-[#3d6bff]/15 text-[#2563eb] dark:text-[#8ab4ff] font-semibold text-xs flex items-center justify-center border border-blue-100 dark:border-[#3d6bff]/25 shrink-0">
+              <div className="w-9 h-9 rounded-[10px] bg-blue-50 dark:bg-[#3d6bff]/15 text-primary dark:text-[#8ab4ff] font-semibold text-xs flex items-center justify-center border border-blue-100 dark:border-[#3d6bff]/25 shrink-0">
                 {user?.first_name?.[0] || user?.email?.[0]?.toUpperCase() || '?'}
               </div>
               <div className="flex-1 min-w-0">
@@ -217,7 +217,7 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
             </div>
 
             <div className="flex items-center gap-2">
-              <ThemeToggle className="flex-1 border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />
+              <ThemeToggle className="flex-1 border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/6" />
               <button
                 type="button"
                 onClick={logout}
@@ -241,7 +241,7 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
               aria-label="Open dashboard navigation"
               aria-expanded={sidebarOpen}
               aria-controls="user-sidebar"
-              className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-[#c3cbdb] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+              className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-[#c3cbdb] hover:bg-slate-100 dark:hover:bg-white/6 transition-colors"
             >
               <Menu size={22} strokeWidth={2} />
             </button>

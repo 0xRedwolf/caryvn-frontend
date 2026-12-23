@@ -27,19 +27,23 @@ export default function CountUpBalance({
     const endValue = target;
 
     if (startValue === endValue) {
-      setDisplayValue(endValue);
       return;
     }
 
     let pulseTimer: NodeJS.Timeout | undefined;
-    if (endValue > startValue) {
-      setIsIncreased(true);
+    const shouldPulse = endValue > startValue;
+    let pulsed = false;
+    if (shouldPulse) {
       pulseTimer = setTimeout(() => setIsIncreased(false), durationMs + 800);
     }
 
     const startTime = performance.now();
 
     const animate = (currentTime: number) => {
+      if (shouldPulse && !pulsed) {
+        pulsed = true;
+        setIsIncreased(true);
+      }
       const elapsed = currentTime - startTime;
       const progress = Math.min(1, elapsed / durationMs);
 
