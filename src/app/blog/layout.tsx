@@ -1,27 +1,28 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Official Blog - Social Media Marketing Tips & Tricks | Caryvn',
+  title: 'Blog — SMS Verification, Virtual Numbers & Social Growth Guides | Caryvn',
   description:
-    'Stay ahead of the curve with the Caryvn blog. Expert insights on TikTok algorithms, Instagram strategies, and the best SMM tools for 2026.',
+    'Practical guides from Caryvn on virtual numbers, SMS OTP verification, keeping accounts verified, and growing Instagram, TikTok and YouTube profiles in 2026.',
   keywords: [
+    'Virtual Number Guide',
+    'SMS OTP Verification Guide',
+    'Receive SMS Online Tips',
+    'OTP Verification Apps',
     'Social Media Blog',
     'How to grow your account fast 2026',
-    'How to get more followers 2026',
-    'How to get more likes 2026',
-    'How to get more views 2026',
     'SMM Tips',
     'TikTok Algorithm 2026',
     'Instagram Marketing',
-    'Growth Hacking',
+    'Caryvn Blog',
   ],
   alternates: {
     canonical: 'https://www.caryvn.com/blog',
   },
   openGraph: {
-    title: 'Caryvn Official Blog - Grow Your Social Media Presence',
+    title: 'Caryvn Blog — SMS Verification & Social Growth Guides',
     description:
-      'Expert tips and latest social media trends to help you dominate the digital landscape in 2026.',
+      'Guides on virtual numbers, SMS OTP verification and growing social profiles in 2026.',
     url: 'https://www.caryvn.com/blog',
     type: 'website',
     images: [
@@ -35,9 +36,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Caryvn Official Blog - Social Media Insights',
+    title: 'Caryvn Blog — SMS Verification & Social Growth Guides',
     description:
-      'Expert tips and latest social media trends to help you dominate the digital landscape in 2026.',
+      'Guides on virtual numbers, SMS OTP verification and growing social profiles in 2026.',
     images: ['https://www.caryvn.com/logo-full.png'],
   },
 };

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ArrowLeft, BadgeCheck, ShieldCheck, Zap } from 'lucide-react';
 import Logo from '@/components/Logo';
 import HeroOtpCard from '@/components/landing/HeroOtpCard';
+import OrbitField from '@/components/landing/OrbitField';
+import ConfettiCanvas from '@/components/landing/ConfettiCanvas';
 
 interface AuthShellProps {
   children: ReactNode;
@@ -22,6 +24,8 @@ export default function AuthShell({ children, footer }: AuthShellProps) {
       <div className="cv-auth-bg" aria-hidden="true">
         <div className="cv-auth-horizon" />
         <div className="cv-auth-grid" />
+        <OrbitField variant="hero" idPrefix="auth" className="cv-auth-orbit" />
+        <ConfettiCanvas className="cv-auth-confetti" />
       </div>
 
       <div className="cv-auth-inner">

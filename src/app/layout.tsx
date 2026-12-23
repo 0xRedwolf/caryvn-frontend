@@ -26,12 +26,31 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
-  title: "Caryvn - SMM Panel & Instant Virtual Numbers (SMS OTP Verification)",
-  description: "Boost your social media growth and receive instant SMS OTP verification online with Caryvn. Buy real Instagram & TikTok followers, views, likes, and rent temporary virtual phone numbers for WhatsApp, Telegram, Google, OpenAI & 500+ services with 100% auto-refund guarantee.",
+  title: "Caryvn — Instant Virtual Numbers & SMS OTP Verification | SMM Panel",
+  description:
+    "Rent a private virtual number and receive SMS OTP codes online in seconds for WhatsApp, Telegram, Google, OpenAI & 500+ apps across 180+ countries — with 100% auto-refund if no code arrives. One wallet also covers social media growth services for Instagram, TikTok and YouTube.",
   keywords: [
-    "SMM Panel", 
-    "Social Media Marketing", 
-    "Instagram Followers", 
+    "Virtual Numbers",
+    "Virtual Phone Number",
+    "Temporary Phone Number",
+    "Receive SMS Online",
+    "SMS Verification",
+    "OTP Verification",
+    "Buy OTP Online",
+    "Virtual SMS Number",
+    "Rent a Virtual Number",
+    "Disposable Phone Number",
+    "WhatsApp Virtual Number",
+    "Telegram OTP Verification",
+    "Google Verification Number",
+    "OpenAI SMS Verification",
+    "Instagram Verification Number",
+    "Virtual Number Nigeria",
+    "ZapOTP Alternative",
+    "SMS Activate Alternative",
+    "SMM Panel",
+    "Social Media Marketing",
+    "Instagram Followers",
     "TikTok Views",
     "TikTok Followers",
     "TikTok Likes",
@@ -41,25 +60,14 @@ export const metadata: Metadata = {
     "Cheap SMM Services",
     "Social Media Boosting",
     "Social Media Growth",
-    "Twitter likes",
-    "Twitter followers",
     "Buy Followers",
     "Digital Marketing",
-    "Virtual Numbers",
-    "Receive SMS Online",
-    "SMS Verification",
-    "OTP Verification",
-    "Temporary Phone Numbers",
-    "Virtual SMS Number",
-    "Buy OTP Online",
-    "WhatsApp Virtual Number",
-    "Telegram OTP Verification",
-    "ZapOTP Alternative",
     "Caryvn"
   ],
   openGraph: {
-    title: "Caryvn - SMM Panel & Instant Virtual Numbers (SMS OTP Verification)",
-    description: "Boost social media accounts and receive instant SMS OTP codes for WhatsApp, Telegram, Google, OpenAI & 500+ services with 100% auto-refund guarantee.",
+    title: "Caryvn — Instant Virtual Numbers & SMS OTP Verification",
+    description:
+      "Rent a private number for SMS verification in seconds — WhatsApp, Telegram, Google, OpenAI & 500+ apps. One wallet for virtual numbers and social growth.",
     url: "https://www.caryvn.com",
     siteName: "Caryvn",
     images: [
@@ -67,7 +75,7 @@ export const metadata: Metadata = {
         url: "/logo-full.png",
         width: 1200,
         height: 630,
-        alt: "Caryvn Logo",
+        alt: "Caryvn — virtual numbers and SMS OTP verification",
       },
     ],
     locale: "en_US",
@@ -75,8 +83,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Caryvn - SMM Panel & Instant Virtual Numbers (SMS OTP Verification)",
-    description: "Boost social media accounts and receive instant SMS OTP codes for WhatsApp, Telegram, Google, OpenAI & 500+ services with 100% auto-refund guarantee.",
+    title: "Caryvn — Instant Virtual Numbers & SMS OTP Verification",
+    description:
+      "Rent a private number for SMS verification in seconds — WhatsApp, Telegram, Google, OpenAI & 500+ apps. One wallet for virtual numbers and social growth.",
     images: ["/logo-full.png"],
   },
   icons: {
@@ -90,6 +99,71 @@ export const metadata: Metadata = {
     ],
   },
   manifest: "/site.webmanifest",
+};
+
+const siteJsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://www.caryvn.com/#organization',
+      name: 'Caryvn',
+      url: 'https://www.caryvn.com',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://www.caryvn.com/svg-logo-light.svg',
+      },
+      email: 'support@caryvn.com',
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: 'support@caryvn.com',
+        availableLanguage: ['en'],
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://www.caryvn.com/#website',
+      url: 'https://www.caryvn.com',
+      name: 'Caryvn',
+      publisher: { '@id': 'https://www.caryvn.com/#organization' },
+      inLanguage: 'en',
+    },
+    {
+      '@type': 'Service',
+      '@id': 'https://www.caryvn.com/#service',
+      name: 'Caryvn — Virtual Numbers & Social Media Growth',
+      provider: { '@id': 'https://www.caryvn.com/#organization' },
+      url: 'https://www.caryvn.com',
+      description:
+        'Private one-time virtual numbers for SMS OTP verification across WhatsApp, Telegram, Google, OpenAI and 500+ apps in 180+ countries, plus social media growth services for Instagram, TikTok and YouTube from one wallet.',
+      areaServed: 'Worldwide',
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'Caryvn services',
+        itemListElement: [
+          {
+            '@type': 'Offer',
+            itemOffered: {
+              '@type': 'Service',
+              name: 'Virtual numbers for SMS OTP verification',
+              description:
+                'Rent a private temporary phone number and read the SMS verification code on screen. Automatic refund if no SMS arrives before the activation window closes.',
+            },
+          },
+          {
+            '@type': 'Offer',
+            itemOffered: {
+              '@type': 'Service',
+              name: 'Social media growth services',
+              description:
+                'Followers, likes, views and watch time for Instagram, TikTok and YouTube, ordered from the same wallet as virtual numbers.',
+            },
+          },
+        ],
+      },
+    },
+  ],
 };
 
 export const viewport = {
@@ -109,6 +183,10 @@ export default function RootLayout({
     <html lang="en" className={`light ${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+        />
       </head>
       <body className={`${inter.variable} font-display antialiased bg-slate-50 text-slate-900 dark:bg-[#070a12] dark:text-[#eef1f7]`}>
         <ThemeProvider>

@@ -1,12 +1,15 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Frequently Asked Questions - Caryvn SMM Panel',
-  description: 'Got questions about our SMM services? Find answers about delivery speed, safety, refills, payment methods, and reselling on the Caryvn FAQ page.',
-  keywords: ['SMM FAQ', 'Social Media Marketing Questions', 'Caryvn Support', 'SMM Safety', 'SMM Refills'],
+  title: 'FAQ — Virtual Numbers, SMS OTP Verification & Social Growth | Caryvn',
+  description: 'Answers about Caryvn virtual numbers, SMS OTP verification, automatic refunds, 180+ countries, supported apps and social media growth services — all paid from one wallet.',
+  keywords: ['Virtual Number FAQ', 'SMS OTP Verification FAQ', 'Caryvn Support', 'Virtual Number Refund', 'Virtual Number Countries', 'SMM FAQ', 'Caryvn Virtual Numbers'],
+  alternates: {
+    canonical: 'https://www.caryvn.com/faq',
+  },
   openGraph: {
-    title: 'Frequently Asked Questions - Caryvn SMM Panel',
-    description: 'Find answers to all your questions about Caryvn SMM services, from delivery speed to payment security.',
+    title: 'Caryvn FAQ — Virtual Numbers, SMS OTP Verification & Social Growth',
+    description: 'Answers about virtual numbers, SMS OTP verification, automatic refunds and social media growth services on Caryvn.',
     url: 'https://www.caryvn.com/faq',
     type: 'website',
   },

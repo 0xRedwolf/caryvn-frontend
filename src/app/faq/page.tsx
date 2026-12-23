@@ -6,43 +6,58 @@ import FaqAccordion from '@/components/ui/FaqAccordion';
 
 const FAQS = [
   {
-    q: 'How fast is delivery?',
-    a: 'Most services start within 0-15 minutes of payment. Delivery speed varies by the specific service type and quantity ordered, but we pride ourselves on having some of the fastest turnaround times in the industry.',
+    q: 'How do virtual numbers work on Caryvn?',
+    a: 'Pick the app you are verifying and a country, and Caryvn issues a private one-time number from that pool. The app sends its SMS to the number, and the verification code is shown on your order screen. You do not need a SIM card and the number cannot be used for calls.',
+    category: 'Virtual Numbers',
+  },
+  {
+    q: 'How fast is a virtual number issued?',
+    a: 'Numbers are issued the moment you confirm an order — usually within seconds. Availability depends on the live pool for that country and app, so the dashboard shows what is in stock before you pay.',
+    category: 'Virtual Numbers',
+  },
+  {
+    q: 'What happens if the SMS code never arrives?',
+    a: 'Every activation has a window. If no SMS arrives before it closes — or if you cancel while the order is still pending — the full charge is returned to your Caryvn wallet automatically. There is no ticket to open.',
+    category: 'Refunds',
+  },
+  {
+    q: 'Which apps and countries can I verify with a virtual number?',
+    a: 'WhatsApp, Telegram, Google, OpenAI, Instagram, TikTok, Discord, X, Steam and hundreds of other services across 180+ countries. Live availability per country and app is shown in the dashboard before you buy, because pools change through the day.',
+    category: 'Virtual Numbers',
+  },
+  {
+    q: 'Can I reuse a number after a code arrives?',
+    a: 'No. Each activation is a private, one-time number that is retired once the SMS is delivered. For a second account, start a new activation.',
+    category: 'Virtual Numbers',
+  },
+  {
+    q: 'How do social media growth orders work?',
+    a: 'Choose a platform, category and package, paste the public profile or post link and confirm. Orders enter the queue instantly and most start within minutes. You can verify every order by its own status in the dashboard.',
     category: 'Orders',
   },
   {
-    q: 'Is it safe to use?',
-    a: 'We never ask for your account password. All our services are delivered using official APIs and safe, organic-style methods that comply with social media platform guidelines to ensure your account remains secure.',
-    category: 'Safety',
+    q: 'Do social orders include refills?',
+    a: 'Many of our high-quality services include a refill guarantee. If a supported count drops inside the guarantee window, the refill can be triggered from the order in your dashboard at no extra cost.',
+    category: 'Refills',
   },
   {
-    q: 'Do you offer refills?',
-    a: 'Yes, many of our high-quality services include a refill guarantee. If you experience any drops, simply contact our support team or use the "Refill" button in your dashboard to have the lost engagement restored for free.',
-    category: 'Warranty',
+    q: 'Is it safe to use Caryvn?',
+    a: 'Yes. We never ask for your account password — social orders only need the public link, and virtual numbers are private and one-time. Checkout runs over an encrypted connection and all payments go through established gateways.',
+    category: 'Safety',
   },
   {
     q: 'What payment methods do you accept?',
-    a: 'We accept a wide range of secure payment methods, including major credit cards (Visa, Mastercard, Amex), PayPal, and various cryptocurrencies to ensure a smooth and flexible checkout experience.',
+    a: 'Instant bank transfers, debit cards (Visa, Mastercard) and crypto through automated gateways. Your wallet is credited as soon as the gateway confirms, and the same balance pays for virtual numbers and social orders.',
     category: 'Payments',
   },
   {
-    q: 'Can I resell your services?',
-    a: 'Yes. We offer a dedicated API for resellers and provide competitive wholesale pricing. You can integrate our services into your own platform and run your own SMM business.',
+    q: 'Can I resell virtual numbers and social services?',
+    a: 'Yes. The same REST API key and wholesale tiers cover virtual-number activations and SMM orders, so agencies can automate SMS verification and social growth inside their own platforms.',
     category: 'Reselling',
   },
   {
-    q: 'Do I need to give you my password?',
-    a: 'No, we will never ask for your social media account password. We only need the public link to the profile or post where you want the services delivered.',
-    category: 'Safety',
-  },
-  {
-    q: 'Will your service get my account banned?',
-    a: 'Our methods are optimised for safety and we have had zero reports of account bans following the use of our services.',
-    category: 'Safety',
-  },
-  {
-    q: 'Is it safe to purchase from you?',
-    a: 'Yes, your safety is our top priority. Our website uses industry-standard SSL encryption to protect your data, and we use established, secure payment gateways for all transactions.',
+    q: 'Do I need a separate wallet for social growth and virtual numbers?',
+    a: 'No. One account and one wallet cover both. Verify a new account with a virtual number, then push the first social order for the same profile with the same balance. Auto-refill applies to supported social services only.',
     category: 'Payments',
   },
 ];

@@ -1,12 +1,15 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Our SMM Services - Instagram, TikTok, YouTube & More | Caryvn',
-  description: 'Explore our wide range of social media growth services. We offer high-quality followers, likes, views, and comments for all major platforms with instant delivery.',
-  keywords: ['Instagram Services', 'TikTok Services', 'YouTube Services', 'Buy Followers', 'Buy Likes', 'Buy Views', 'SMM Panel Services'],
+  title: 'Social Media Growth Services — Instagram, TikTok & YouTube | Caryvn',
+  description: 'Buy social media growth services from Caryvn — Instagram and TikTok followers, likes and views, plus YouTube subscribers and watch hours. Rates per 1,000 units in NGN, paid from the same wallet you use for virtual numbers.',
+  keywords: ['Instagram Services', 'TikTok Services', 'YouTube Services', 'Buy Followers', 'Buy Likes', 'Buy Views', 'SMM Panel Services', 'Social Media Growth Services', 'Caryvn SMM'],
+  alternates: {
+    canonical: 'https://www.caryvn.com/services',
+  },
   openGraph: {
-    title: 'All Social Media Marketing Services - Caryvn',
-    description: 'Boost your social media presence with Caryvn. High-quality services for Instagram, TikTok, YouTube, and more.',
+    title: 'Social Media Growth Services — Instagram, TikTok & YouTube | Caryvn',
+    description: 'Instagram, TikTok and YouTube growth services from the same wallet you use for virtual numbers and SMS verification.',
     url: 'https://www.caryvn.com/services',
     type: 'website',
   },

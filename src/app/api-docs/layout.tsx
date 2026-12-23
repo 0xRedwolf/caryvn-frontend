@@ -1,25 +1,25 @@
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'API Documentation | Caryvn Developer & Reseller REST API v2',
+  title: 'API Documentation — Virtual Numbers & SMM REST API v2 | Caryvn',
   description:
-    'Complete SMM Panel v2 REST API documentation for Caryvn. Automate social media orders, query 800+ services, check NGN wallet balance, and track order & refill status programmatically.',
+    'Caryvn v2 REST API documentation: rent virtual numbers for SMS OTP verification, read incoming codes by polling or webhook, query 800+ social services and track orders from one key and one wallet.',
   keywords: [
-    'SMM panel API', 'reseller API', 'SMM API documentation', 'social media panel API',
-    'Caryvn API', 'SMM v2 API', 'order automation API', 'Instagram reseller API',
-    'TikTok API SMM', 'Nigeria SMM API', 'Caryvn developer docs'
+    'Virtual number API', 'SMS OTP API', 'OTP verification API', 'SMM panel API', 'reseller API',
+    'SMM API documentation', 'social media panel API', 'Caryvn API', 'SMM v2 API',
+    'OTP automation API', 'Caryvn developer docs'
   ],
   openGraph: {
-    title: 'Developer & Reseller API Documentation | Caryvn',
-    description: 'Automate social media orders, query live rates in NGN, and track status with the Caryvn SMM v2 REST API.',
+    title: 'API Documentation — Virtual Numbers & SMM REST API v2 | Caryvn',
+    description: 'Automate SMS verification with virtual numbers and social orders from one key and one wallet using the Caryvn v2 REST API.',
     url: 'https://www.caryvn.com/api-docs',
     siteName: 'Caryvn',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Developer & Reseller API Documentation | Caryvn',
-    description: 'Automate social media orders, query live rates in NGN, and track status with the Caryvn SMM v2 REST API.',
+    title: 'API Documentation — Virtual Numbers & SMM REST API v2 | Caryvn',
+    description: 'Automate SMS verification with virtual numbers and social orders from one key and one wallet using the Caryvn v2 REST API.',
   },
   alternates: {
     canonical: 'https://www.caryvn.com/api-docs',
