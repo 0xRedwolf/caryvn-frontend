@@ -8,11 +8,20 @@ import { formatCurrency } from '@/lib/utils';
 import Logo from '@/components/Logo';
 import MobileProfileDropdown from '@/components/MobileProfileDropdown';
 import { useMotionPreference } from '@/components/landing/MotionContext';
+import { ThemeToggle } from '@/contexts/ThemeContext';
 
 interface MobileNavItem {
   name: string;
   href: string;
   badge?: string;
+}
+
+/** Routes that render the dark "Night Signal" public chrome. */
+const PUBLIC_ROUTES = ['/', '/services', '/blog', '/api-docs', '/about', '/faq', '/privacy', '/terms'];
+
+function isPublicPath(pathname: string | null) {
+  if (!pathname) return false;
+  return PUBLIC_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
 export default function Navbar() {
@@ -24,7 +33,8 @@ export default function Navbar() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const { paused, reducedMotion, toggle } = useMotionPreference();
-  const isLanding = pathname === '/';
+  const isPublic = isPublicPath(pathname);
+  const darkChrome = isPublic;
 
   // Dropdown is closed automatically on route change via the `key` on the
   // mobile nav panel; no effect needed for that.
@@ -87,23 +97,23 @@ export default function Navbar() {
 
   const allMobileLinks = [...primaryLinks, ...moreLinks];
 
-  const navBg = isLanding
+  const navBg = darkChrome
     ? scrolled
       ? 'bg-[#070a12]/92 backdrop-blur-xl border-b border-white/10'
       : 'bg-[#070a12]/55 backdrop-blur-md border-b border-white/[0.06]'
     : scrolled
-      ? 'bg-white/95 backdrop-blur-xl border-b border-slate-200 shadow-[0_1px_0_rgba(15,23,42,0.04)]'
-      : 'bg-white/80 backdrop-blur-md border-b border-slate-200/70';
+      ? 'bg-white/95 dark:bg-[#0a0e19]/95 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 shadow-[0_1px_0_rgba(15,23,42,0.04)]'
+      : 'bg-white/80 dark:bg-[#0a0e19]/80 backdrop-blur-md border-b border-slate-200/70 dark:border-white/[0.06]';
 
-  const linkBase = isLanding
+  const linkBase = darkChrome
     ? 'text-[13.5px] font-medium tracking-[-0.005em] transition-colors'
     : 'text-[13.5px] font-semibold tracking-[-0.005em] transition-colors';
 
   const getLinkClass = (href: string, active: boolean) => {
-    if (isLanding) {
+    if (darkChrome) {
       return `${linkBase} ${active ? 'text-white' : 'text-slate-300 hover:text-white'}`;
     }
-    return `${linkBase} ${active ? 'text-primary font-bold' : 'text-slate-600 hover:text-slate-900'}`;
+    return `${linkBase} ${active ? 'text-primary font-bold' : 'text-slate-600 dark:text-[#c3cbdb] hover:text-slate-900 dark:hover:text-white'}`;
   };
 
   const isActive = (href: string) =>
@@ -114,7 +124,7 @@ export default function Navbar() {
       className={`fixed top-0 left-0 right-0 z-40 h-16 flex items-center transition-[background-color,border-color,box-shadow] duration-300 ${navBg}`}
       aria-label="Main"
     >
-      {isLanding && (
+      {darkChrome && (
         <div
           className="absolute left-0 top-0 h-[2px] w-full origin-left bg-gradient-to-r from-[#3d6bff] via-[#6fa8ff] to-[#3ee6b4] transition-opacity duration-200"
           style={{ transform: `scaleX(${progress})`, opacity: progress > 0.005 ? 1 : 0 }}
@@ -133,7 +143,7 @@ export default function Navbar() {
             aria-expanded={dropdownOpen}
             aria-controls="mobile-nav-menu"
             className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-              isLanding
+              darkChrome
                 ? 'text-slate-200 border-white/10 bg-white/5 hover:bg-white/10'
                 : dropdownOpen
                   ? 'bg-blue-50 text-primary border-blue-200'
@@ -158,10 +168,12 @@ export default function Navbar() {
               />
               <div
                 id="mobile-nav-menu"
-                className="absolute left-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl py-2 nav-menu-in"
+                className="absolute left-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-[#0d111c] border border-slate-200 dark:border-white/10 shadow-xl py-2 nav-menu-in"
               >
                 <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
-                  {isAuthenticated ? (
+                  {!darkChrome && <ThemeToggle compact className="border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />}
+
+          {isAuthenticated ? (
                     <div>
                       <p className="text-xs font-bold text-slate-900 truncate">
                         {user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : user?.username || 'My Account'}
@@ -251,7 +263,14 @@ export default function Navbar() {
         {/* Logo */}
         <div className="flex-1 md:flex-none flex items-center justify-center md:justify-start">
           <Link href="/" className="flex items-center cursor-pointer" aria-label="Caryvn home">
-            <Logo width={140} height={36} />
+            {darkChrome ? (
+              <Logo width={140} height={36} variant="dark" />
+            ) : (
+              <>
+                <Logo width={140} height={36} className="dark:hidden" />
+                <Logo width={140} height={36} variant="dark" className="hidden dark:block" />
+              </>
+            )}
           </Link>
         </div>
 
@@ -270,7 +289,7 @@ export default function Navbar() {
                 {link.badge && (
                   <span
                     className={`px-1.5 py-0.5 rounded text-[9px] font-black border transition-colors ${
-                      isLanding
+                      darkChrome
                         ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/25'
                         : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     }`}
@@ -281,7 +300,7 @@ export default function Navbar() {
                 <span
                   className={`absolute -bottom-[22px] left-0 h-[2px] w-full rounded-full origin-left transition-transform duration-300 ${
                     active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
-                  } ${isLanding ? 'bg-[#6fa8ff]' : 'bg-primary'}`}
+                  } ${darkChrome ? 'bg-[#6fa8ff]' : 'bg-primary'}`}
                   aria-hidden="true"
                 />
               </Link>
@@ -292,7 +311,7 @@ export default function Navbar() {
           <div className="relative group">
             <button
               type="button"
-              className={`${linkBase} ${isLanding ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'} inline-flex items-center gap-1`}
+              className={`${linkBase} ${darkChrome ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'} inline-flex items-center gap-1`}
               aria-haspopup="true"
             >
               More
@@ -303,7 +322,7 @@ export default function Navbar() {
             <div className="absolute left-1/2 top-full -translate-x-1/2 pt-5 opacity-0 invisible translate-y-[-6px] scale-[.96] group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:scale-100 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:scale-100 transition-all duration-150 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
               <div
                 className={`w-44 rounded-[14px] border p-1.5 ${
-                  isLanding
+                  darkChrome
                     ? 'border-white/10 bg-[#0c1220] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.6)]'
                     : 'border-slate-200 bg-white shadow-[0_16px_40px_-12px_rgba(15,23,42,0.18)]'
                 }`}
@@ -313,7 +332,7 @@ export default function Navbar() {
                     key={link.name}
                     href={link.href}
                     className={`block px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
-                      isLanding ? 'text-slate-200 hover:bg-white/[0.07] hover:text-white' : 'text-slate-700 hover:bg-slate-50'
+                      darkChrome ? 'text-slate-200 hover:bg-white/[0.07] hover:text-white' : 'text-slate-700 hover:bg-slate-50 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]'
                     }`}
                   >
                     {link.name}
@@ -326,7 +345,7 @@ export default function Navbar() {
 
         {/* Right Section */}
         <div className="flex items-center gap-2.5">
-          {isLanding && (
+          {darkChrome && (
             <button
               type="button"
               onClick={toggle}
@@ -353,15 +372,17 @@ export default function Navbar() {
             </button>
           )}
 
+          {!darkChrome && <ThemeToggle compact className="border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />}
+
           {isAuthenticated ? (
             <>
               <div
                 className={`hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs ${
-                  isLanding ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'
+                  darkChrome ? 'bg-white/5 border-white/10' : 'bg-slate-50 border-slate-200'
                 }`}
               >
-                <span className={isLanding ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium'}>Balance</span>
-                <span className={`font-mono font-semibold ${isLanding ? 'text-white' : 'text-primary'}`}>
+                <span className={darkChrome ? 'text-slate-400 font-medium' : 'text-slate-500 font-medium'}>Balance</span>
+                <span className={`font-mono font-semibold ${darkChrome ? 'text-white' : 'text-primary'}`}>
                   {formatCurrency(user?.balance || '0')}
                 </span>
               </div>
@@ -382,7 +403,7 @@ export default function Navbar() {
               <Link
                 href="/login"
                 className={`hidden sm:inline-flex h-9 px-3 items-center justify-center text-xs font-semibold rounded-full transition-colors ${
-                  isLanding ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
+                  darkChrome ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Log in

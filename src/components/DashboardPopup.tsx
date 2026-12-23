@@ -81,14 +81,32 @@ export default function DashboardPopup() {
     popupsApi.trackClick(popupId).catch(() => {});
   };
 
+  // Escape closes the announcement
+  useEffect(() => {
+    if (!isVisible) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handleClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isVisible, handleClose]);
+
   if (!isVisible || popups.length === 0) return null;
 
   const currentPopup = popups[currentIndex] || popups[0];
   const isExternalUrl = currentPopup.action_url?.startsWith('http');
 
   return (
-    <div className="fixed inset-0 z-120 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-120 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) handleClose();
+      }}
+    >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={currentPopup.title || 'Announcement'}
         className="relative w-full max-w-sm sm:max-w-md bg-white border border-slate-200 rounded-4xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200"
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}

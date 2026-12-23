@@ -7,170 +7,133 @@ interface NavItem {
   name: string;
   href: string;
   icon: React.ReactNode;
+  /** Renders as the raised centre FAB. */
+  fab?: boolean;
+  /** Dispatches the shared chat-sheet event instead of navigating. */
+  action?: 'chat';
 }
 
 interface MobileBottomNavProps {
   isAdmin?: boolean;
+  /** Pending manual deposits for the admin centre FAB badge. */
+  badgeCount?: number;
 }
 
-export default function MobileBottomNav({ isAdmin = false }: MobileBottomNavProps) {
+function Icon({ d, fill = false }: { d: string; fill?: boolean }) {
+  return (
+    <svg
+      className="w-5 h-5"
+      viewBox="0 0 24 24"
+      fill={fill ? 'currentColor' : 'none'}
+      stroke={fill ? 'none' : 'currentColor'}
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
+const ICONS = {
+  grid: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z',
+  orders: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6 4h6',
+  layers: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+  wallet: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z',
+  headset: 'M3 18v-6a9 9 0 0118 0v6M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z',
+  plus: 'M12 5v14M5 12h14',
+  users: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
+  settings:
+    'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z',
+  deposits: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+};
+
+/** Fire the shared chat-sheet event listened to by FloatingChatMenu. */
+export function openChatSheet() {
+  window.dispatchEvent(new CustomEvent('caryvn:open-chat'));
+}
+
+export default function MobileBottomNav({ isAdmin = false, badgeCount = 0 }: MobileBottomNavProps) {
   const pathname = usePathname();
 
-  // User nav without Tickets so it doesn't collide with Tawk.to widget
   const userItems: NavItem[] = [
-    {
-      name: 'Dashboard',
-      href: '/dashboard',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'New Order',
-      href: '/dashboard/new-order',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Orders',
-      href: '/dashboard/orders',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Wallet',
-      href: '/dashboard/wallet',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-          />
-        </svg>
-      ),
-    },
+    { name: 'Services', href: '/services', icon: <Icon d={ICONS.grid} /> },
+    { name: 'Orders', href: '/dashboard/orders', icon: <Icon d={ICONS.layers} /> },
+    { name: 'New Order', href: '/dashboard/new-order', icon: <Icon d={ICONS.plus} />, fab: true },
+    { name: 'Add Funds', href: '/dashboard/wallet', icon: <Icon d={ICONS.wallet} /> },
+    { name: 'Support', href: '#', icon: <Icon d={ICONS.headset} />, action: 'chat' },
   ];
 
   const adminItems: NavItem[] = [
-    {
-      name: 'Dashboard',
-      href: '/admin',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Users',
-      href: '/admin/users',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Blog CMS',
-      href: '/admin/blog',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Audit Hub',
-      href: '/admin/audit',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: 'Settings',
-      href: '/admin/settings',
-      icon: (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-          />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      ),
-    },
+    { name: 'Overview', href: '/admin', icon: <Icon d={ICONS.grid} /> },
+    { name: 'Orders', href: '/admin/orders', icon: <Icon d={ICONS.layers} /> },
+    { name: 'Deposits', href: '/admin/deposits', icon: <Icon d={ICONS.deposits} />, fab: true },
+    { name: 'Users', href: '/admin/users', icon: <Icon d={ICONS.users} /> },
+    { name: 'Settings', href: '/admin/settings', icon: <Icon d={ICONS.settings} /> },
   ];
 
   const items = isAdmin ? adminItems : userItems;
 
+  const isActive = (href: string) => {
+    if (href === '/admin') return pathname === '/admin';
+    if (href === '/services') return pathname === '/services' || pathname === '/dashboard/new-order';
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   return (
-    <nav className="md:hidden mobile-bottom-nav">
-      <div className="flex items-center justify-around h-full px-4 max-w-md mx-auto">
+    <nav className="cv-dock lg:hidden" aria-label={isAdmin ? 'Admin quick navigation' : 'Quick navigation'}>
+      <div className="cv-dock-pill">
         {items.map((item) => {
-          const isActive = pathname === item.href;
+          const active = isActive(item.href);
+          const showBadge = isAdmin && item.name === 'Deposits' && badgeCount > 0;
+
+          if (item.fab) {
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                className="cv-dock-slot cv-dock-fab-slot"
+                aria-label={item.name}
+                aria-current={active ? 'page' : undefined}
+              >
+                <span className={`cv-dock-fab ${active ? 'is-active' : ''}`}>
+                  {item.icon}
+                  {showBadge && (
+                    <span className="cv-dock-badge" aria-label={`${badgeCount} pending`}>
+                      {badgeCount > 99 ? '99+' : badgeCount}
+                    </span>
+                  )}
+                </span>
+                <span className={`cv-dock-label cv-dock-fab-label ${active ? 'is-active' : ''}`}>{item.name}</span>
+              </Link>
+            );
+          }
+
+          if (item.action === 'chat') {
+            return (
+              <button
+                key={item.name}
+                type="button"
+                onClick={openChatSheet}
+                className="cv-dock-slot"
+                aria-label="Open support chat"
+              >
+                <span className="cv-dock-icon">{item.icon}</span>
+                <span className="cv-dock-label">{item.name}</span>
+              </button>
+            );
+          }
+
           return (
             <Link
               key={item.name}
               href={item.href}
-              className={`flex flex-col items-center justify-center w-16 h-12 rounded-xl transition-all duration-200 ${
-                isActive
-                  ? 'text-primary font-bold scale-105'
-                  : 'text-text-secondary hover:text-text-primary'
-              }`}
+              className={`cv-dock-slot ${active ? 'is-active' : ''}`}
+              aria-current={active ? 'page' : undefined}
             >
-              <div className={`p-1 rounded-lg ${isActive ? 'bg-primary/15 text-primary' : ''}`}>
-                {item.icon}
-              </div>
-              <span className="text-[10px] tracking-tight mt-0.5">{item.name}</span>
+              <span className="cv-dock-icon">{item.icon}</span>
+              <span className="cv-dock-label">{item.name}</span>
             </Link>
           );
         })}

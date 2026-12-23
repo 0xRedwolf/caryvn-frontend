@@ -6,11 +6,16 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   ReactNode,
 } from 'react';
 
 export type Theme = 'light' | 'dark' | 'system';
+
+interface ThemeSnapshot {
+  theme: Theme;
+  resolved: 'light' | 'dark';
+}
 
 interface ThemeContextType {
   theme: Theme;
@@ -21,6 +26,7 @@ interface ThemeContextType {
 
 const STORAGE_KEY = 'caryvn_theme';
 const THEME_EVENT = 'caryvn-theme-change';
+const SERVER_SNAPSHOT: ThemeSnapshot = { theme: 'system', resolved: 'light' };
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'system',
@@ -51,56 +57,75 @@ export function applyThemeToDocument(resolved: 'light' | 'dark') {
   root.style.colorScheme = resolved;
 }
 
+// External store so theme reads are tear-free and updates from other tabs or
+// OS preference changes flow through useSyncExternalStore without setState in
+// an effect.
+const listeners = new Set<() => void>();
+let cachedKey = '';
+let cachedSnapshot: ThemeSnapshot = SERVER_SNAPSHOT;
+
+function getSnapshot(): ThemeSnapshot {
+  const theme = readStoredTheme();
+  const resolved = resolveTheme(theme);
+  const key = `${theme}:${resolved}`;
+  if (key !== cachedKey) {
+    cachedKey = key;
+    cachedSnapshot = { theme, resolved };
+  }
+  return cachedSnapshot;
+}
+
+function getServerSnapshot(): ThemeSnapshot {
+  return SERVER_SNAPSHOT;
+}
+
+function notify() {
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onSystemChange = () => {
+    if (readStoredTheme() === 'system') notify();
+  };
+  mq.addEventListener('change', onSystemChange);
+  window.addEventListener(THEME_EVENT, notify);
+  window.addEventListener('storage', notify);
+  return () => {
+    listeners.delete(listener);
+    mq.removeEventListener('change', onSystemChange);
+    window.removeEventListener(THEME_EVENT, notify);
+    window.removeEventListener('storage', notify);
+  };
+}
+
+function writeTheme(next: Theme) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    /* storage unavailable */
+  }
+  applyThemeToDocument(resolveTheme(next));
+  notify();
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('system');
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light');
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { theme, resolved: resolvedTheme } = snapshot;
 
-  const sync = useCallback((next: Theme) => {
-    const resolved = resolveTheme(next);
-    setResolvedTheme(resolved);
-    applyThemeToDocument(resolved);
-  }, []);
-
+  // Keep the document in sync with the resolved theme (system changes, other
+  // tabs, first mount after the inline no-flash script).
   useEffect(() => {
-    sync(readStoredTheme());
+    applyThemeToDocument(resolvedTheme);
+  }, [resolvedTheme]);
 
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemChange = () => {
-      if (readStoredTheme() === 'system') sync('system');
-    };
-    const onExternalChange = () => {
-      const stored = readStoredTheme();
-      setThemeState(stored);
-      sync(stored);
-    };
-
-    mq.addEventListener('change', onSystemChange);
-    window.addEventListener(THEME_EVENT, onExternalChange);
-    window.addEventListener('storage', onExternalChange);
-    return () => {
-      mq.removeEventListener('change', onSystemChange);
-      window.removeEventListener(THEME_EVENT, onExternalChange);
-      window.removeEventListener('storage', onExternalChange);
-    };
-  }, [sync]);
-
-  const setTheme = useCallback(
-    (next: Theme) => {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, next);
-      } catch {
-        /* storage unavailable */
-      }
-      setThemeState(next);
-      sync(next);
-      window.dispatchEvent(new Event(THEME_EVENT));
-    },
-    [sync]
-  );
+  const setTheme = useCallback((next: Theme) => writeTheme(next), []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
-  }, [resolvedTheme, setTheme]);
+    writeTheme(resolvedTheme === 'dark' ? 'light' : 'dark');
+  }, [resolvedTheme]);
 
   const value = useMemo(
     () => ({ theme, resolvedTheme, setTheme, toggleTheme }),

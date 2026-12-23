@@ -884,8 +884,8 @@ export default function AdminOrdersPage() {
               </div>
 
               {/* Desktop: Table */}
-              <div className="hidden sm:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <table className="w-full text-sm">
+              <div className="hidden sm:block bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+                <table className="w-full min-w-[1080px] text-sm">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50">
                       <th className="py-3 px-4 w-12">
@@ -988,7 +988,7 @@ export default function AdminOrdersPage() {
                           )}
                         </td>
                         <td className="py-3.5 px-4">
-                          <span className="text-xs text-slate-500">{formatDate(order.created_at)}</span>
+                          <span className="text-xs text-slate-500 whitespace-nowrap">{formatDate(order.created_at)}</span>
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex items-center justify-end gap-1">
@@ -1244,8 +1244,8 @@ export default function AdminOrdersPage() {
               </div>
 
               {/* Desktop: Table */}
-              <div className="hidden sm:block bento-card bg-white border border-slate-200 overflow-hidden shadow-xs">
-                <table className="w-full text-sm">
+              <div className="hidden sm:block bento-card bg-white border border-slate-200 overflow-x-auto shadow-xs">
+                <table className="w-full min-w-[1100px] text-sm">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50">
                       <th className="text-left px-4 py-3 text-xs font-bold text-slate-500 uppercase tracking-wide">Order ID</th>

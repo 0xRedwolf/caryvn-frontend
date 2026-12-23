@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { OTPOrder, OTPServiceItem, otpApi } from '@/lib/api';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { getToken } from '@/lib/tokenStore';
+import { formatCurrency } from '@/lib/utils';
 import OtpVerificationModal from '@/components/OtpVerificationModal';
 import DashboardPromoBanner from '@/components/DashboardPromoBanner';
 
@@ -653,8 +654,6 @@ export default function VirtualNumbersPage() {
   // Active Session and Modal state
   const [modalOrder, setModalOrder] = useState<OTPOrder | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [ordersHistory, setOrdersHistory] = useState<OTPOrder[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
   const [isRenting, setIsRenting] = useState(false);
   const [rentError, setRentError] = useState<string | null>(null);
 
@@ -688,7 +687,7 @@ export default function VirtualNumbersPage() {
       setSelectedService(null); // Reset service when country changes so user explicitly selects
       setRentError(null);
       try {
-        const token = localStorage.getItem('caryvn_token') || undefined;
+        const token = getToken() || undefined;
         const res = await otpApi.getServices(selectedCountry, 'global', undefined, token);
         if (isMounted && res.data?.services) {
           const list = Array.isArray(res.data.services) ? res.data.services : [];
@@ -706,26 +705,6 @@ export default function VirtualNumbersPage() {
       isMounted = false;
     };
   }, [selectedCountry, isServiceActive]);
-
-  // Fetch Order History
-  const loadOrderHistory = async () => {
-    setLoadingHistory(true);
-    try {
-      const token = localStorage.getItem('caryvn_token') || undefined;
-      const res = await otpApi.getOrders({ page: 1 }, token);
-      if (res.data?.results) {
-        setOrdersHistory(res.data.results);
-      }
-    } catch (err) {
-      console.error('Error loading OTP order history:', err);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
-
-  useEffect(() => {
-    loadOrderHistory();
-  }, []);
 
   // Toggle or select popular platform
   const handlePopularClick = (pId: string) => {
@@ -761,30 +740,31 @@ export default function VirtualNumbersPage() {
       setSelectedOption(null);
       return;
     }
+    const service = selectedService;
     let isMounted = true;
     const loadOptions = async () => {
       setLoadingOptions(true);
       try {
-        const token = localStorage.getItem('caryvn_token') || undefined;
-        const res = await otpApi.getServices(selectedCountry, 'global', String(selectedService.service_id), token);
+        const token = getToken() || undefined;
+        const res = await otpApi.getServices(selectedCountry, 'global', String(service.service_id), token);
         if (isMounted && res.data?.services) {
           const list = Array.isArray(res.data.services) ? res.data.services : [];
           if (list.length > 0) {
             setOptions(list);
             setSelectedOption(list[0]);
           } else {
-            setOptions([selectedService]);
-            setSelectedOption(selectedService);
+            setOptions([service]);
+            setSelectedOption(service);
           }
         } else if (isMounted) {
-          setOptions([selectedService]);
-          setSelectedOption(selectedService);
+          setOptions([service]);
+          setSelectedOption(service);
         }
       } catch (err) {
         console.error('Error fetching service options:', err);
         if (isMounted) {
-          setOptions([selectedService]);
-          setSelectedOption(selectedService);
+          setOptions([service]);
+          setSelectedOption(service);
         }
       } finally {
         if (isMounted) setLoadingOptions(false);
@@ -794,7 +774,7 @@ export default function VirtualNumbersPage() {
     return () => {
       isMounted = false;
     };
-  }, [selectedCountry, selectedService?.service_id]);
+  }, [selectedCountry, selectedService]);
 
   const activeItem = selectedOption || selectedService;
   const currentPrice = activeItem ? Number(activeItem.price) : 0;
@@ -810,7 +790,7 @@ export default function VirtualNumbersPage() {
     const activeProvider = selectedOption?.provider || 'global';
 
     try {
-      const token = localStorage.getItem('caryvn_token') || undefined;
+      const token = getToken() || undefined;
       const res = await otpApi.rentNumber(
         {
           country: selectedCountry,
@@ -827,11 +807,10 @@ export default function VirtualNumbersPage() {
       } else if (res.data?.order) {
         setModalOrder(res.data.order);
         setIsModalOpen(true);
-        setOrdersHistory((prev) => [res.data!.order, ...prev]);
         refreshUser();
       }
-    } catch (err: any) {
-      setRentError(err.message || 'Failed to buy virtual number.');
+    } catch (err: unknown) {
+      setRentError((err as { message?: string })?.message || 'Failed to buy virtual number.');
     } finally {
       isSubmittingRef.current = false;
       setIsRenting(false);
@@ -840,9 +819,6 @@ export default function VirtualNumbersPage() {
 
   const handleOrderUpdated = (updated: OTPOrder) => {
     setModalOrder(updated);
-    setOrdersHistory((prev) =>
-      prev.map((o) => (o.id === updated.id ? updated : o))
-    );
     if (updated.status !== 'PENDING') {
       refreshUser();
     }

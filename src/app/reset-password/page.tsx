@@ -3,8 +3,9 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { authApi } from '@/lib/api';
-import Logo from '@/components/Logo';
+import AuthShell from '@/components/auth/AuthShell';
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -16,12 +17,13 @@ function ResetPasswordContent() {
 
   const uid = searchParams.get('uid');
   const token = searchParams.get('token');
+  const hasLink = Boolean(uid && token);
 
   useEffect(() => {
-    if (!uid || !token) {
+    if (!hasLink) {
       setMessage({ type: 'error', text: 'Invalid reset link. Please request a new one.' });
     }
-  }, [uid, token]);
+  }, [hasLink]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +46,7 @@ function ResetPasswordContent() {
       const result = await authApi.confirmPasswordReset({
         uid,
         token,
-        new_password: password
+        new_password: password,
       });
 
       if (result.error) {
@@ -63,88 +65,85 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <div className="inline-block mb-6">
-            <Link href="/" className="cursor-pointer">
-              <Logo width={160} height={32} />
-            </Link>
+    <AuthShell footer={<span className="cv-mono text-[10px] uppercase tracking-[0.08em]">Secure password reset</span>}>
+      <h1>Set new password</h1>
+      <p className="cv-auth-sub">Please enter and confirm your new password below.</p>
+
+      {message && (
+        <div
+          className={`cv-notice mb-5 ${message.type === 'success' ? 'cv-notice-success' : 'cv-notice-error'}`}
+          role={message.type === 'error' ? 'alert' : 'status'}
+        >
+          <span>{message.text}</span>
+        </div>
+      )}
+
+      {hasLink ? (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="password" className="cv-field-label">
+              New password
+            </label>
+            <input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              required
+              autoComplete="new-password"
+              className="cv-field"
+            />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Set New Password</h1>
-          <p className="text-slate-600 text-sm">
-            Please enter and confirm your new password below.
-          </p>
-        </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-xl">
-          {message && (
-            <div className={`mb-6 p-4 rounded-xl text-sm font-medium ${
-              message.type === 'success' 
-                ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600' 
-                : 'bg-red-500/10 border border-red-500/20 text-red-600'
-            }`}>
-              {message.text}
-            </div>
-          )}
+          <div>
+            <label htmlFor="confirmPassword" className="cv-field-label">
+              Confirm new password
+            </label>
+            <input
+              id="confirmPassword"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Repeat new password"
+              required
+              autoComplete="new-password"
+              className="cv-field"
+            />
+          </div>
 
-          {uid && token ? (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-2">
-                  New Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  required
-                  className="input"
+          <button
+            type="submit"
+            disabled={loading}
+            className="cv-btn cv-btn-primary w-full disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {loading ? (
+              <>
+                <span
+                  className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
+                  aria-hidden="true"
                 />
-              </div>
+                <span>Resetting...</span>
+              </>
+            ) : (
+              <>
+                <span>Reset password</span>
+                <ArrowRight size={17} strokeWidth={2.2} aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </form>
+      ) : (
+        <Link href="/forgot-password" className="cv-btn cv-btn-primary w-full">
+          Request new link
+          <ArrowRight size={17} strokeWidth={2.2} aria-hidden="true" />
+        </Link>
+      )}
 
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-700 mb-2">
-                  Confirm New Password
-                </label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repeat new password"
-                  required
-                  className="input"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn btn-primary w-full py-3 flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  'Reset Password'
-                )}
-              </button>
-            </form>
-          ) : (
-            <div className="text-center">
-              <Link 
-                href="/forgot-password" 
-                className="btn btn-primary inline-block"
-              >
-                Request New Link
-              </Link>
-            </div>
-          )}
-        </div>
+      <div className="cv-auth-switch">
+        <Link href="/login">Back to login</Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -152,8 +151,8 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="cv-landing min-h-screen flex items-center justify-center">
+          <div className="w-8 h-8 border-2 border-[#3d6bff] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

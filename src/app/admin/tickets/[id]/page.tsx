@@ -150,7 +150,7 @@ export default function AdminTicketDetailPage() {
       <div className="flex items-center gap-4">
         <Link 
           href="/admin/tickets"
-          className="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-dark border border-border-dark text-text-secondary hover:text-white hover:border-text-secondary transition-colors"
+          className="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-dark border border-border-dark text-text-secondary hover:text-slate-900 dark:hover:text-white hover:border-text-secondary transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -158,7 +158,7 @@ export default function AdminTicketDetailPage() {
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold text-white truncate">{ticket.subject}</h1>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-[#eef1f7] truncate">{ticket.subject}</h1>
             <span className={`px-2.5 py-1 rounded-full text-xs font-medium capitalize shrink-0 ${getStatusBadge(ticket.status)}`}>
               {ticket.status}
             </span>
@@ -196,7 +196,7 @@ export default function AdminTicketDetailPage() {
             </div>
             <div>
               <div className="flex items-baseline gap-2 mb-1">
-                <span className="text-white font-medium">{ticket.user_email}</span>
+                <span className="text-slate-900 dark:text-[#eef1f7] font-medium">{ticket.user_email}</span>
                 <span className="text-text-secondary text-xs">{formatDate(ticket.created_at)}</span>
               </div>
               <div className="bg-surface-darker rounded-2xl p-4 text-text-secondary border border-border-dark whitespace-pre-wrap">
@@ -225,7 +225,7 @@ export default function AdminTicketDetailPage() {
               
               <div className={reply.is_admin ? 'items-end flex flex-col' : ''}>
                 <div className={`flex items-baseline gap-2 mb-1 ${reply.is_admin ? 'justify-end' : ''}`}>
-                  <span className="text-white font-medium">
+                  <span className="text-slate-900 dark:text-[#eef1f7] font-medium">
                     {reply.is_admin ? 'Support Admin' : reply.user_email}
                   </span>
                   <span className="text-text-secondary text-xs">{formatDate(reply.created_at)}</span>

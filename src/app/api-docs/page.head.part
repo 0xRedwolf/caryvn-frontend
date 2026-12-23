@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight, Check, Copy, KeyRound, Terminal, Eye, EyeOff } from 'lucide-react';
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
+import { useAuth } from '@/contexts/AuthContext';
+import DashboardShell from '@/components/dashboard/DashboardShell';
+
+const API_ENDPOINT = 'https://www.caryvn.com/api/v2/';
+
+// Supported actions
+type Action =
+  | 'services'
+  | 'add'
+  | 'status'
+  | 'balance'
+  | 'refill'
+  | 'refill_status'
+  | 'otp_services'
+  | 'otp_rent'
+  | 'otp_status'
+  | 'otp_cancel';
+type CodeLang = 'curl' | 'python' | 'javascript' | 'php';
+type Group = 'smm' | 'otp';
+
+interface ParamDef {
+  name: string;
+  type: string;
+  required: boolean;
+  desc: string;
+  notes?: string;
+}
+
+interface ActionDoc {
+  id: Action;
+  label: string;
+  shortDesc: string;
+  fullDesc: string;
+  method: 'POST';
+  params: ParamDef[];
+  response: string;
+  curl: string;
+  python: string;
+  javascript: string;
+  php: string;
+}

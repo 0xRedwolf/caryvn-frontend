@@ -120,8 +120,8 @@ export default function TicketDetailPage() {
     return (
       <div className="text-center py-12 bg-surface-dark rounded-xl border border-border-dark">
         <p className="text-text-secondary text-lg">Ticket not found.</p>
-        <Link href="/dashboard/tickets" className="text-primary hover:underline mt-4 inline-block">
-          ← Back to Tickets
+        <Link href="/dashboard/settings" className="text-primary hover:underline mt-4 inline-block">
+          ← Back to dashboard
         </Link>
       </div>
     );
@@ -132,7 +132,7 @@ export default function TicketDetailPage() {
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link 
-          href="/dashboard/tickets"
+          href="/dashboard/settings"
           className="w-10 h-10 flex items-center justify-center rounded-lg bg-surface-dark border border-border-dark text-text-secondary hover:text-white hover:border-text-secondary transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

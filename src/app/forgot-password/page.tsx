@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ArrowRight, Mail } from 'lucide-react';
 import { authApi } from '@/lib/api';
-import Logo from '@/components/Logo';
+import AuthShell from '@/components/auth/AuthShell';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -22,9 +23,9 @@ export default function ForgotPasswordPage() {
       if (result.error) {
         setMessage({ type: 'error', text: result.error });
       } else {
-        setMessage({ 
-          type: 'success', 
-          text: 'If that email exists, a reset link has been sent. Please check your inbox.' 
+        setMessage({
+          type: 'success',
+          text: 'If that email exists, a reset link has been sent. Please check your inbox.',
         });
         setEmail('');
       }
@@ -36,70 +37,73 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        <div className="text-center mb-8">
-          <div className="inline-block mb-6">
-            <Link href="/" className="cursor-pointer">
-              <Logo width={160} height={32} />
-            </Link>
+    <AuthShell footer={<span className="cv-mono text-[10px] uppercase tracking-[0.08em]">Secure password reset</span>}>
+      <h1>Forgot password</h1>
+      <p className="cv-auth-sub">
+        Enter your email address and we&apos;ll send you a link to reset your password.
+      </p>
+
+      {message && (
+        <div
+          className={`cv-notice mb-5 ${message.type === 'success' ? 'cv-notice-success' : 'cv-notice-error'}`}
+          role={message.type === 'error' ? 'alert' : 'status'}
+        >
+          <span>{message.text}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="email" className="cv-field-label">
+            Email address
+          </label>
+          <div className="relative">
+            <Mail
+              size={16}
+              strokeWidth={2}
+              aria-hidden="true"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--cv-faint)' }}
+            />
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              required
+              autoComplete="email"
+              className="cv-field"
+              style={{ paddingLeft: 40 }}
+            />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">Forgot Password</h1>
-          <p className="text-slate-600 text-sm">
-            Enter your email address and we&apos;ll send you a link to reset your password.
-          </p>
         </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-xl">
-          {message && (
-            <div className={`mb-6 p-4 rounded-xl text-sm font-medium ${
-              message.type === 'success' 
-                ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600' 
-                : 'bg-red-500/10 border border-red-500/20 text-red-600'
-            }`}>
-              {message.text}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
-                Email Address
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                required
-                className="input"
+        <button
+          type="submit"
+          disabled={loading}
+          className="cv-btn cv-btn-primary w-full disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          {loading ? (
+            <>
+              <span
+                className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
+                aria-hidden="true"
               />
-            </div>
+              <span>Sending...</span>
+            </>
+          ) : (
+            <>
+              <span>Send reset link</span>
+              <ArrowRight size={17} strokeWidth={2.2} aria-hidden="true" />
+            </>
+          )}
+        </button>
+      </form>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn btn-primary w-full py-3 flex items-center justify-center gap-2"
-            >
-              {loading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                'Send Reset Link'
-              )}
-            </button>
-          </form>
-
-          <div className="mt-8 text-center pt-6 border-t border-slate-200">
-            <Link 
-              href="/login" 
-              className="text-sm text-slate-600 hover:text-primary transition-colors font-medium"
-            >
-              Back to Login
-            </Link>
-          </div>
-        </div>
+      <div className="cv-auth-switch">
+        Remembered it? <Link href="/login">Back to login</Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }

@@ -69,7 +69,7 @@ function CryptoApprovalModal({
             </svg>
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">Approve Crypto Deposit</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-[#eef1f7]">Approve Crypto Deposit</h3>
             <p className="text-text-secondary text-sm">{deposit.user_email}</p>
           </div>
         </div>
@@ -82,14 +82,14 @@ function CryptoApprovalModal({
           </div>
           <div className="flex items-center justify-between">
             <span className="text-text-secondary text-sm">Deposited (USD)</span>
-            <span className="text-white font-semibold font-mono">${usdAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</span>
+            <span className="text-slate-900 dark:text-[#eef1f7] font-semibold font-mono">${usdAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDT</span>
           </div>
           {deposit.payment_reference && (
             <div className="flex items-start justify-between gap-3">
               <span className="text-text-secondary text-sm flex-shrink-0">
                 {deposit.payment_gateway === 'binance_pay' ? 'Order ID' : 'TXID'}
               </span>
-              <span className="text-white text-xs font-mono bg-surface-dark rounded px-2 py-1 truncate max-w-[170px]" title={deposit.payment_reference}>
+              <span className="text-slate-900 dark:text-[#eef1f7] text-xs font-mono bg-surface-dark rounded px-2 py-1 truncate max-w-[170px]" title={deposit.payment_reference}>
                 {deposit.payment_reference}
               </span>
             </div>
@@ -98,7 +98,7 @@ function CryptoApprovalModal({
 
         {/* Naira credit input */}
         <div className="mb-4">
-          <label className="block text-sm font-medium text-white mb-1.5">
+          <label className="block text-sm font-medium text-slate-900 dark:text-[#eef1f7] mb-1.5">
             Amount to Credit <span className="text-text-secondary font-normal">(₦)</span>
           </label>
           <div className="relative">
@@ -131,7 +131,7 @@ function CryptoApprovalModal({
           <button
             onClick={onCancel}
             disabled={loading}
-            className="flex-1 px-4 py-2.5 rounded-xl border border-border-dark text-text-secondary hover:text-white text-sm transition-colors disabled:opacity-50"
+            className="flex-1 px-4 py-2.5 rounded-xl border border-border-dark text-text-secondary hover:text-slate-900 dark:hover:text-white text-sm transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
@@ -218,7 +218,7 @@ export default function AdminPendingDepositsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Manual Deposits</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#eef1f7] mb-1">Manual Deposits</h1>
           <p className="text-text-secondary">Verify and approve manual user top-ups</p>
         </div>
         <button onClick={loadDeposits} className="btn-secondary flex items-center">
@@ -234,7 +234,7 @@ export default function AdminPendingDepositsPage() {
           <svg className="w-12 h-12 text-text-secondary mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <h3 className="text-lg font-medium text-white mb-1">No Pending Deposits</h3>
+          <h3 className="text-lg font-medium text-slate-900 dark:text-[#eef1f7] mb-1">No Pending Deposits</h3>
           <p className="text-text-secondary text-sm">All manual top-ups have been processed.</p>
         </div>
       ) : (
@@ -254,7 +254,7 @@ export default function AdminPendingDepositsPage() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={deposit.payment_proof} alt="Payment Proof" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg className="w-8 h-8 text-slate-900 dark:text-[#eef1f7]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
                         </svg>
                       </div>
@@ -297,7 +297,7 @@ export default function AdminPendingDepositsPage() {
                   {/* User */}
                   <div>
                     <p className="text-xs text-text-secondary mb-0.5">User</p>
-                    <p className="text-sm text-white font-medium truncate">{deposit.user_email}</p>
+                    <p className="text-sm text-slate-900 dark:text-[#eef1f7] font-medium truncate">{deposit.user_email}</p>
                   </div>
 
                   {/* TXID / Order ID */}

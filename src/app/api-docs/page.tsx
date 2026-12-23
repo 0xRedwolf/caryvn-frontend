@@ -2,17 +2,29 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft, ArrowRight, Check, Copy, Eye, EyeOff, KeyRound } from 'lucide-react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useAuth } from '@/contexts/AuthContext';
-import { formatCurrency } from '@/lib/utils';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 
 const API_ENDPOINT = 'https://www.caryvn.com/api/v2/';
 
 // Supported actions
-type Action = 'services' | 'add' | 'status' | 'status_batch' | 'balance' | 'refill' | 'refill_status';
+type Action =
+  | 'services'
+  | 'add'
+  | 'status'
+  | 'status_batch'
+  | 'balance'
+  | 'refill'
+  | 'refill_status'
+  | 'otp_services'
+  | 'otp_rent'
+  | 'otp_status'
+  | 'otp_cancel';
 type CodeLang = 'curl' | 'python' | 'javascript' | 'php';
+type Group = 'smm' | 'otp';
 
 interface ParamDef {
   name: string;
@@ -552,6 +564,353 @@ $result = json_decode($response, true);
 echo "Refill Status: " . $result["status"];
 ?>`,
   },
+  {
+    id: 'otp_services',
+    label: 'OTP Services',
+    shortDesc: 'List virtual-number services and prices for a country',
+    fullDesc: 'Returns the virtual phone-number services available for SMS verification in a country, with Caryvn retail pricing in Nigerian Naira (NGN). Use the returned service id with action=otp_rent.',
+    method: 'POST',
+    params: [
+      { name: 'key', type: 'string', required: true, desc: 'Your account API key.' },
+      { name: 'action', type: 'string', required: true, desc: 'Must be "otp_services".' },
+      { name: 'country', type: 'string', required: false, desc: 'ISO 3166-1 alpha-2 country code. Defaults to "US".' },
+      { name: 'provider', type: 'string', required: false, desc: 'Number pool: "global" (default), "usa" or "globalv2".' },
+      { name: 'service', type: 'string', required: false, desc: 'Optional service filter, e.g. "whatsapp".' },
+    ],
+    response: `{
+  "status": "success",
+  "country": "US",
+  "provider": "global",
+  "services": [
+    {
+      "service_id": "whatsapp",
+      "service_name": "WhatsApp",
+      "price": 745.00,
+      "count": 128,
+      "success_rate": 96.5,
+      "pool_id": "1",
+      "pool_name": "Global Route #1",
+      "provider": "global"
+    }
+  ]
+}`,
+    curl: `curl -X POST "${API_ENDPOINT}" \\
+  -H "Content-Type: application/x-www-form-urlencoded" \\
+  -d "key=YOUR_API_KEY" \\
+  -d "action=otp_services" \\
+  -d "country=US"`,
+    python: `import requests
+
+url = "${API_ENDPOINT}"
+payload = {
+    "key": "YOUR_API_KEY",
+    "action": "otp_services",
+    "country": "US",
+    "provider": "global"
+}
+
+response = requests.post(url, data=payload)
+data = response.json()
+for s in data["services"][:5]:
+    print(f"{s['service_id']} - NGN {s['price']} ({s.get('count', 0)} available)")`,
+    javascript: `const url = "${API_ENDPOINT}";
+const body = new URLSearchParams({
+  key: "YOUR_API_KEY",
+  action: "otp_services",
+  country: "US",
+  provider: "global"
+});
+
+const response = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body
+});
+
+const data = await response.json();
+console.log("OTP services:", data.services);`,
+    php: `<?php
+$url = "${API_ENDPOINT}";
+$data = [
+    "key"      => "YOUR_API_KEY",
+    "action"   => "otp_services",
+    "country"  => "US",
+    "provider" => "global"
+];
+
+$ch = curl_init($url);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+$result = json_decode($response, true);
+print_r($result["services"]);
+?>`,
+  },
+  {
+    id: 'otp_rent',
+    label: 'Rent Number',
+    shortDesc: 'Rent a virtual number for SMS OTP verification',
+    fullDesc: 'Atomically charges your NGN wallet and rents a short-term virtual phone number. The number is active for 15 minutes; use action=otp_status to poll for the SMS code. If no SMS arrives before expiry, the charge is refunded automatically.',
+    method: 'POST',
+    params: [
+      { name: 'key', type: 'string', required: true, desc: 'Your account API key.' },
+      { name: 'action', type: 'string', required: true, desc: 'Must be "otp_rent".' },
+      { name: 'country', type: 'string', required: true, desc: 'ISO country code, e.g. "US".' },
+      { name: 'service', type: 'string', required: true, desc: 'Service id from action=otp_services, e.g. "whatsapp".' },
+      { name: 'service_name', type: 'string', required: false, desc: 'Display name stored on the order, e.g. "WhatsApp".' },
+      { name: 'provider', type: 'string', required: false, desc: 'Number pool. Defaults to "global".' },
+      { name: 'pool', type: 'string', required: false, desc: 'Optional upstream pool id from action=otp_services.' },
+    ],
+    response: `{
+  "status": "success",
+  "message": "Number rented successfully! Waiting for incoming SMS.",
+  "order": {
+    "id": "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11",
+    "phone_number": "+16468829410",
+    "country": "US",
+    "service_id": "whatsapp",
+    "service_name": "WhatsApp",
+    "provider": "global",
+    "user_charge": "745.00",
+    "status": "PENDING",
+    "formatted_status": "Pending (Listening for SMS)",
+    "sms_code": null,
+    "full_sms": "",
+    "expires_at": "2026-12-22T22:00:00Z",
+    "created_at": "2026-12-22T21:45:00Z"
+  }
+}`,
+    curl: `curl -X POST "${API_ENDPOINT}" \\
+  -H "Content-Type: application/x-www-form-urlencoded" \\
+  -d "key=YOUR_API_KEY" \\
+  -d "action=otp_rent" \\
+  -d "country=US" \\
+  -d "service=whatsapp" \\
+  -d "service_name=WhatsApp"`,
+    python: `import requests
+
+url = "${API_ENDPOINT}"
+payload = {
+    "key": "YOUR_API_KEY",
+    "action": "otp_rent",
+    "country": "US",
+    "service": "whatsapp",
+    "service_name": "WhatsApp"
+}
+
+response = requests.post(url, data=payload)
+data = response.json()
+print("Number:", data["order"]["phone_number"])
+print("Order ID:", data["order"]["id"])`,
+    javascript: `const url = "${API_ENDPOINT}";
+const body = new URLSearchParams({
+  key: "YOUR_API_KEY",
+  action: "otp_rent",
+  country: "US",
+  service: "whatsapp",
+  service_name: "WhatsApp"
+});
+
+const response = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body
+});
+
+const data = await response.json();
+console.log("Number:", data.order.phone_number, "Order:", data.order.id);`,
+    php: `<?php
+$url = "${API_ENDPOINT}";
+$data = [
+    "key"          => "YOUR_API_KEY",
+    "action"       => "otp_rent",
+    "country"      => "US",
+    "service"      => "whatsapp",
+    "service_name" => "WhatsApp"
+];
+
+$ch = curl_init($url);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+$result = json_decode($response, true);
+echo $result["order"]["phone_number"];
+?>`,
+  },
+  {
+    id: 'otp_status',
+    label: 'OTP Status',
+    shortDesc: 'Poll an OTP order for status and the SMS code',
+    fullDesc: 'Checks the OTP order with the provider and returns the latest status. While PENDING, poll every 3-5 seconds. When status becomes RECEIVED, the sms_code and full_sms fields hold the verification code and the full message text. Cancellation is allowed after 2 minutes.',
+    method: 'POST',
+    params: [
+      { name: 'key', type: 'string', required: true, desc: 'Your account API key.' },
+      { name: 'action', type: 'string', required: true, desc: 'Must be "otp_status".' },
+      { name: 'order', type: 'string (uuid)', required: true, desc: 'The order id returned by action=otp_rent.' },
+    ],
+    response: `{
+  "status": "success",
+  "order": {
+    "id": "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11",
+    "phone_number": "+16468829410",
+    "country": "US",
+    "service_id": "whatsapp",
+    "service_name": "WhatsApp",
+    "provider": "global",
+    "user_charge": "745.00",
+    "status": "RECEIVED",
+    "formatted_status": "Received (Code Delivered)",
+    "sms_code": "849204",
+    "full_sms": "Your WhatsApp code is 849204. Do not share it.",
+    "expires_at": "2026-12-22T22:00:00Z",
+    "received_at": "2026-12-22T21:45:42Z",
+    "created_at": "2026-12-22T21:45:00Z"
+  }
+}`,
+    curl: `curl -X POST "${API_ENDPOINT}" \\
+  -H "Content-Type: application/x-www-form-urlencoded" \\
+  -d "key=YOUR_API_KEY" \\
+  -d "action=otp_status" \\
+  -d "order=6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11"`,
+    python: `import time, requests
+
+url = "${API_ENDPOINT}"
+order_id = "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11"
+
+for _ in range(40):
+    response = requests.post(url, data={
+        "key": "YOUR_API_KEY",
+        "action": "otp_status",
+        "order": order_id
+    })
+    order = response.json()["order"]
+    if order["status"] == "RECEIVED":
+        print("Code:", order["sms_code"])
+        break
+    time.sleep(3)`,
+    javascript: `const url = "${API_ENDPOINT}";
+const orderId = "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11";
+
+const poll = async () => {
+  const body = new URLSearchParams({
+    key: "YOUR_API_KEY",
+    action: "otp_status",
+    order: orderId
+  });
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body
+  });
+  const { order } = await response.json();
+  if (order.status === "RECEIVED") console.log("Code:", order.sms_code);
+  else setTimeout(poll, 3000);
+};
+
+poll();`,
+    php: `<?php
+$url = "${API_ENDPOINT}";
+$orderId = "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11";
+
+for ($i = 0; $i < 40; $i++) {
+    $data = [
+        "key"    => "YOUR_API_KEY",
+        "action" => "otp_status",
+        "order"  => $orderId
+    ];
+    $ch = curl_init($url);
+    curl_setopt($ch, CURLOPT_POST, true);
+    curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    $result = json_decode(curl_exec($ch), true);
+    curl_close($ch);
+
+    if ($result["order"]["status"] === "RECEIVED") {
+        echo "Code: " . $result["order"]["sms_code"];
+        break;
+    }
+    sleep(3);
+}
+?>`,
+  },
+  {
+    id: 'otp_cancel',
+    label: 'Cancel Number',
+    shortDesc: 'Cancel a pending number and refund in full',
+    fullDesc: 'Cancels a PENDING virtual-number rental and refunds 100% of the charge to your NGN wallet. Available after 2 minutes of waiting. The provider is checked first; if the SMS has already arrived the order is completed instead and no refund is issued.',
+    method: 'POST',
+    params: [
+      { name: 'key', type: 'string', required: true, desc: 'Your account API key.' },
+      { name: 'action', type: 'string', required: true, desc: 'Must be "otp_cancel".' },
+      { name: 'order', type: 'string (uuid)', required: true, desc: 'The order id returned by action=otp_rent.' },
+    ],
+    response: `{
+  "status": "success",
+  "message": "Order canceled. Your wallet balance has been 100% refunded.",
+  "order": {
+    "id": "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11",
+    "status": "CANCELED",
+    "formatted_status": "Canceled (Refunded)",
+    "refunded_at": "2026-12-22T21:47:10Z"
+  }
+}`,
+    curl: `curl -X POST "${API_ENDPOINT}" \\
+  -H "Content-Type: application/x-www-form-urlencoded" \\
+  -d "key=YOUR_API_KEY" \\
+  -d "action=otp_cancel" \\
+  -d "order=6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11"`,
+    python: `import requests
+
+url = "${API_ENDPOINT}"
+response = requests.post(url, data={
+    "key": "YOUR_API_KEY",
+    "action": "otp_cancel",
+    "order": "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11"
+})
+print(response.json()["message"])`,
+    javascript: `const url = "${API_ENDPOINT}";
+const body = new URLSearchParams({
+  key: "YOUR_API_KEY",
+  action: "otp_cancel",
+  order: "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11"
+});
+
+const response = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
+  body
+});
+
+const data = await response.json();
+console.log(data.message);`,
+    php: `<?php
+$url = "${API_ENDPOINT}";
+$data = [
+    "key"    => "YOUR_API_KEY",
+    "action" => "otp_cancel",
+    "order"  => "6b0f1f9e-6d1a-4a66-9a1f-1f2f4f2a9c11"
+];
+
+$ch = curl_init($url);
+curl_setopt($ch, CURLOPT_POST, true);
+curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+$result = json_decode($response, true);
+echo $result["message"];
+?>`,
+  },
 ];
 
 const ERROR_LIST = [
@@ -577,43 +936,35 @@ function CodeDisplay({ code, language }: { code: string; language: string }) {
   };
 
   return (
-    <div className="w-full max-w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-50/80 shadow-xs">
-      <div className="flex items-center justify-between px-3 sm:px-4 py-2 bg-slate-100 border-b border-slate-200">
+    <div className="cv-terminal">
+      <div className="cv-term-bar">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-          <span className="text-[11px] font-mono uppercase text-slate-600 font-bold ml-1">{language}</span>
+          <span className="cv-traffic" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="cv-card-title">{language}</span>
         </div>
         <button
-          onClick={handleCopy}
           type="button"
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer shadow-2xs"
+          onClick={handleCopy}
+          className="cv-copy-btn cursor-pointer"
+          aria-label={copied ? 'Copied' : `Copy ${language} code`}
         >
-          {copied ? (
-            <>
-              <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="text-emerald-700 text-xs font-bold">Copied</span>
-            </>
-          ) : (
-            <>
-              <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <span>Copy</span>
-            </>
-          )}
+          {copied ? <Check size={13} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={13} strokeWidth={2} aria-hidden="true" />}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
-      <div className="w-full max-w-full overflow-x-auto">
-        <pre className="p-3 sm:p-4 text-xs sm:text-sm font-mono leading-relaxed text-slate-800 whitespace-pre">
-          <code>{code}</code>
-        </pre>
-      </div>
+      <pre className="cv-code" style={{ margin: 0 }}>
+        <code>{code}</code>
+      </pre>
     </div>
   );
+}
+
+function groupOf(doc: ActionDoc): Group {
+  return doc.id.startsWith('otp_') ? 'otp' : 'smm';
 }
 
 export default function ApiDocsPage() {
@@ -625,6 +976,8 @@ export default function ApiDocsPage() {
 
   const apiKey = (user as { api_key?: string } | null)?.api_key;
   const currentActionDoc = ACTION_DOCS.find((a) => a.id === activeAction) || ACTION_DOCS[0];
+  const smmDocs = ACTION_DOCS.filter((d) => groupOf(d) === 'smm');
+  const otpDocs = ACTION_DOCS.filter((d) => groupOf(d) === 'otp');
 
   const handleCopyKey = () => {
     if (!apiKey) return;
@@ -633,242 +986,189 @@ export default function ApiDocsPage() {
     setTimeout(() => setCopiedKey(false), 2000);
   };
 
-  const apiContent = (
-    <div className="w-full max-w-full overflow-x-hidden min-w-0">
-      {/* Hero Header Section */}
-      <section className={`w-full max-w-full rounded-2xl sm:rounded-3xl bg-white border border-slate-200 p-4 sm:p-8 shadow-xs mb-6 sm:mb-8 ${
-        isAuthenticated ? 'mt-2' : 'mt-20 sm:mt-24'
-      }`}>
-        <div className="max-w-3xl min-w-0">
-          {/* Status pill */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-[11px] sm:text-xs font-bold text-emerald-700 mb-4 max-w-full">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="truncate">SMM Panel v2 Specification • Live & Operational</span>
+  const content = (
+    <div className="cv-api-docs">
+      {/* Header */}
+      <header className="cv-page-head cv-api-head">
+        <div className="cv-container">
+          <Link href="/" className="cv-back-link">
+            <ArrowLeft size={15} strokeWidth={2} aria-hidden="true" />
+            Back to home
+          </Link>
+          <div className="cv-eyebrow">
+            <span className="cv-dot-live" style={{ width: 6, height: 6 }} />
+            SMM Panel v2 · live &amp; operational
           </div>
-
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-3 wrap-break-word">
-            Developer & Reseller <span className="text-primary">API Documentation</span>
+          <h1 className="cv-h1 cv-page-title">
+            Developer &amp; Reseller <span className="cv-accent">API.</span>
           </h1>
-
-          <p className="text-xs sm:text-base text-slate-600 leading-relaxed mb-6">
-            Seamlessly automate social media growth orders, retrieve real-time service rates in Nigerian Naira (₦), track live delivery progress, and trigger automatic refills.
+          <p className="cv-lead">
+            One endpoint for social growth orders and virtual numbers. Place orders, read live
+            delivery status, trigger refills, rent numbers and read SMS codes with a single API key.
           </p>
 
-          {/* Base Endpoint Box */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 max-w-full min-w-0">
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono text-xs sm:text-sm text-slate-800 max-w-full overflow-x-auto min-w-0">
-              <span className="text-emerald-600 font-black shrink-0">POST</span>
-              <span className="font-semibold break-all">{API_ENDPOINT}</span>
-            </div>
-            <span className="text-xs text-slate-500 wrap-break-word">
-              Format: <code className="text-primary font-mono font-semibold break-all">application/x-www-form-urlencoded</code>
+          <div className="cv-api-endpoint-bar">
+            <span className="cv-status-200 cv-status-pill cv-mono">POST</span>
+            <code className="cv-mono cv-api-endpoint">{API_ENDPOINT}</code>
+            <span className="cv-small">
+              Format: <code className="cv-inline-code">application/x-www-form-urlencoded</code>
             </span>
           </div>
         </div>
+      </header>
 
-        {/* User API Key Card */}
-        <div className="mt-6 pt-6 border-t border-slate-100 max-w-3xl min-w-0">
-          {isAuthenticated ? (
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-full min-w-0">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Your Authenticated API Key
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-emerald-100 text-emerald-700 font-bold">
-                    ACTIVE
-                  </span>
-                </div>
-                {apiKey ? (
-                  <div className="flex items-center gap-2 font-mono text-xs sm:text-sm text-slate-800 truncate">
-                    <span className="truncate">{keyVisible ? apiKey : '••••••••••••••••••••••••••••••••••••••••'}</span>
-                    <button
-                      onClick={() => setKeyVisible(!keyVisible)}
-                      type="button"
-                      className="text-xs text-primary font-bold hover:underline shrink-0 ml-1 cursor-pointer"
-                    >
-                      {keyVisible ? 'Hide' : 'Reveal'}
-                    </button>
-                  </div>
+      <section className="cv-page-body" style={{ paddingTop: 40 }}>
+        <div className="cv-container cv-api-layout">
+          {/* Sticky action nav */}
+          <aside className="cv-api-nav" aria-label="API actions">
+            <div className="cv-api-key-card">
+              {isAuthenticated ? (
+                apiKey ? (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="cv-kicker flex items-center gap-1.5">
+                        <KeyRound size={12} strokeWidth={2.2} aria-hidden="true" />
+                        Your API key
+                      </span>
+                      <span className="cv-chip cv-chip-mint">active</span>
+                    </div>
+                    <div className="cv-api-key-row">
+                      <code className="cv-mono cv-api-key-value">
+                        {keyVisible ? apiKey : '••••••••••••••••••••••••'}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={() => setKeyVisible(!keyVisible)}
+                        className="cv-icon-btn cursor-pointer"
+                        aria-label={keyVisible ? 'Hide API key' : 'Reveal API key'}
+                        title={keyVisible ? 'Hide' : 'Reveal'}
+                      >
+                        {keyVisible ? <EyeOff size={15} strokeWidth={2} /> : <Eye size={15} strokeWidth={2} />}
+                      </button>
+                    </div>
+                    <div className="cv-api-key-actions">
+                      <button type="button" onClick={handleCopyKey} className="cv-btn cv-btn-primary cv-btn-sm">
+                        {copiedKey ? 'Copied' : 'Copy key'}
+                      </button>
+                      <Link href="/dashboard/settings" className="cv-btn cv-btn-ghost cv-btn-sm">
+                        Settings
+                      </Link>
+                    </div>
+                  </>
                 ) : (
-                  <p className="text-xs text-slate-500">
-                    No API key generated yet.
+                  <>
+                    <span className="cv-kicker">Your API key</span>
+                    <p className="cv-small" style={{ margin: '8px 0 14px' }}>
+                      No API key generated yet.
+                    </p>
+                    <Link href="/dashboard/settings" className="cv-btn cv-btn-primary cv-btn-sm">
+                      Generate key
+                      <ArrowRight size={15} strokeWidth={2.2} aria-hidden="true" />
+                    </Link>
+                  </>
+                )
+              ) : (
+                <>
+                  <span className="cv-kicker">Get an API key</span>
+                  <p className="cv-small" style={{ margin: '8px 0 14px' }}>
+                    Create an account or log in to get your dedicated API key instantly.
                   </p>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {apiKey ? (
-                  <button
-                    onClick={handleCopyKey}
-                    type="button"
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-all shadow-xs cursor-pointer"
-                  >
-                    {copiedKey ? 'Copied' : 'Copy API Key'}
-                  </button>
-                ) : (
-                  <Link
-                    href="/dashboard/settings"
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-all shadow-xs"
-                  >
-                    Generate Key
-                  </Link>
-                )}
-                <Link
-                  href="/dashboard/settings"
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-white transition-all"
-                >
-                  Settings
-                </Link>
-              </div>
+                  <div className="cv-api-key-actions">
+                    <Link href="/register" className="cv-btn cv-btn-primary cv-btn-sm">
+                      Create account
+                    </Link>
+                    <Link href="/login" className="cv-btn cv-btn-ghost cv-btn-sm">
+                      Log in
+                    </Link>
+                  </div>
+                </>
+              )}
             </div>
-          ) : (
-            <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 max-w-full min-w-0">
-              <div className="min-w-0">
-                <h4 className="text-xs sm:text-sm font-bold text-slate-900 mb-0.5">Want to automate with Caryvn?</h4>
-                <p className="text-xs text-slate-600">Create an account or log in to get your dedicated API key instantly.</p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Link
-                  href="/register"
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary/90 transition-all shadow-xs"
-                >
-                  Create Account
-                </Link>
-                <Link
-                  href="/login"
-                  className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-slate-900 border border-slate-200 bg-white hover:bg-slate-50 transition-all"
-                >
-                  Log in
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
 
-      {/* Main Content Area */}
-      <section className="w-full max-w-full pb-16 min-w-0">
-        {/* Mobile Horizontal Tab Navigation (Strictly contained, no page overflow) */}
-        <div className="lg:hidden mb-6 w-full max-w-full overflow-x-auto pb-2 scrollbar-none">
-          <div className="flex items-center gap-1.5 w-max">
-            {ACTION_DOCS.map((doc) => {
-              const isSelected = activeAction === doc.id;
-              return (
+            <nav className="cv-api-actions">
+              <span className="cv-kicker cv-api-group-label">Social services</span>
+              {smmDocs.map((doc) => (
                 <button
                   key={doc.id}
-                  onClick={() => setActiveAction(doc.id)}
                   type="button"
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
-                    isSelected
-                      ? 'bg-primary text-white shadow-xs'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
+                  onClick={() => setActiveAction(doc.id)}
+                  aria-current={activeAction === doc.id ? 'true' : undefined}
+                  className={`cv-api-action ${activeAction === doc.id ? 'is-active' : ''}`}
                 >
-                  <span>{doc.label}</span>
-                  <span className={`text-[9px] px-1 py-0.2 rounded uppercase font-mono ${
-                    isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
-                  }`}>
-                    POST
-                  </span>
+                  <span className="cv-api-action-label">{doc.label}</span>
+                  <span className="cv-api-action-id cv-mono">action={doc.id}</span>
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              ))}
+              <span className="cv-kicker cv-api-group-label" style={{ marginTop: 14 }}>
+                Virtual numbers · OTP
+              </span>
+              {otpDocs.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => setActiveAction(doc.id)}
+                  aria-current={activeAction === doc.id ? 'true' : undefined}
+                  className={`cv-api-action ${activeAction === doc.id ? 'is-active' : ''}`}
+                >
+                  <span className="cv-api-action-label">{doc.label}</span>
+                  <span className="cv-api-action-id cv-mono">action={doc.id}</span>
+                </button>
+              ))}
+            </nav>
 
-        <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-start w-full max-w-full min-w-0">
-          {/* Desktop Sidebar Navigation (4 cols) */}
-          <aside className="hidden lg:block lg:col-span-4 sticky top-20 space-y-4 min-w-0">
-            {/* Endpoint Actions list */}
-            <div className="rounded-2xl bg-white border border-slate-200 p-2.5 space-y-1 shadow-xs">
-              <div className="px-3 py-2 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                API v2 Endpoints
-              </div>
-              {ACTION_DOCS.map((doc) => {
-                const isSelected = activeAction === doc.id;
-                return (
-                  <button
-                    key={doc.id}
-                    onClick={() => setActiveAction(doc.id)}
-                    type="button"
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-primary text-white shadow-xs font-bold'
-                        : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1 pr-2">
-                      <p className="text-xs truncate">{doc.label}</p>
-                      <p className={`text-[10px] truncate ${isSelected ? 'text-white/80' : 'text-slate-400'}`}>
-                        action={doc.id.replace('_batch', '')}
-                      </p>
-                    </div>
-                    <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                      isSelected ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    }`}>
-                      POST
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Quick Navigation Anchors */}
-            <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2 shadow-xs text-xs">
-              <div className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">
-                Architecture & Guidance
-              </div>
-              <a href="#authentication" className="block text-slate-600 hover:text-primary transition-colors font-medium">
-                Authentication & Key Usage
-              </a>
-              <a href="#currency" className="block text-slate-600 hover:text-primary transition-colors font-medium">
-                Currency & Pricing (NGN)
-              </a>
-              <a href="#virtual-numbers" className="block text-slate-600 hover:text-primary transition-colors font-medium">
-                Virtual Numbers & OTP Notice
-              </a>
-              <a href="#errors" className="block text-slate-600 hover:text-primary transition-colors font-medium">
-                Error Codes & Troubleshooting
-              </a>
-              <a href="#limits" className="block text-slate-600 hover:text-primary transition-colors font-medium">
-                Rate Limits & Concurrency Lock
-              </a>
-            </div>
+            <nav className="cv-api-anchors" aria-label="Guides">
+              <span className="cv-kicker cv-api-group-label">Guides</span>
+              {[
+                { href: '#authentication', label: 'Authentication & key usage' },
+                { href: '#currency', label: 'Currency & pricing (NGN)' },
+                { href: '#virtual-numbers', label: 'Virtual numbers & OTP' },
+                { href: '#errors', label: 'Error codes' },
+                { href: '#limits', label: 'Rate limits & concurrency' },
+              ].map((item) => (
+                <a key={item.href} href={item.href}>
+                  {item.label}
+                </a>
+              ))}
+            </nav>
           </aside>
 
-          {/* Main Detail Panel (8 cols, min-w-0 and overflow-hidden prevent blowout on mobile) */}
-          <main className="lg:col-span-8 space-y-6 sm:space-y-8 min-w-0 max-w-full overflow-hidden">
-            {/* Active Action Detail Card */}
-            <div className="rounded-2xl sm:rounded-3xl bg-white border border-slate-200 p-4 sm:p-8 space-y-6 shadow-xs w-full max-w-full min-w-0 overflow-hidden">
-              {/* Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-slate-100">
+          {/* Main detail */}
+          <div className="cv-api-main">
+            {/* Mobile action tabs */}
+            <div className="cv-api-mobile-tabs scrollbar-none">
+              {ACTION_DOCS.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => setActiveAction(doc.id)}
+                  className={`cv-api-mobile-tab ${activeAction === doc.id ? 'is-active' : ''}`}
+                >
+                  {doc.label}
+                </button>
+              ))}
+            </div>
+
+            <article className="cv-panel cv-api-detail">
+              <div className="cv-api-detail-head">
                 <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
-                      {currentActionDoc.method}
-                    </span>
-                    <code className="text-xs font-mono text-slate-500 font-bold">
-                      action={currentActionDoc.id.replace('_batch', '')}
-                    </code>
+                  <div className="flex items-center gap-2.5">
+                    <span className="cv-status-200 cv-status-pill cv-mono">{currentActionDoc.method}</span>
+                    <code className="cv-mono cv-small">action={currentActionDoc.id}</code>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                  <h2 className="cv-h3" style={{ marginTop: 10, fontSize: '1.5rem' }}>
                     {currentActionDoc.label}
                   </h2>
                 </div>
 
-                {/* Language Selector */}
-                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <div className="cv-lang-tabs" role="tablist" aria-label="Code language">
                   {(['curl', 'python', 'javascript', 'php'] as const).map((lang) => (
                     <button
                       key={lang}
-                      onClick={() => setActiveLang(lang)}
                       type="button"
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        activeLang === lang
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-500 hover:text-slate-900'
-                      }`}
+                      role="tab"
+                      aria-selected={activeLang === lang}
+                      onClick={() => setActiveLang(lang)}
+                      className={`cv-lang-tab ${activeLang === lang ? 'is-active' : ''}`}
                     >
                       {lang === 'curl' ? 'cURL' : lang === 'python' ? 'Python' : lang === 'javascript' ? 'Node' : 'PHP'}
                     </button>
@@ -876,47 +1176,33 @@ export default function ApiDocsPage() {
                 </div>
               </div>
 
-              {/* Description */}
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p className="cv-body" style={{ fontSize: '0.9375rem' }}>
                 {currentActionDoc.fullDesc}
               </p>
 
-              {/* Parameters Table */}
-              <div className="space-y-2.5 w-full max-w-full">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Request Parameters
-                </h3>
-                <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+              <div>
+                <h3 className="cv-kicker" style={{ marginBottom: 10 }}>Request parameters</h3>
+                <div className="cv-table-wrap">
+                  <table className="cv-table">
+                    <thead>
                       <tr>
-                        <th className="px-3 sm:px-4 py-2.5">Parameter</th>
-                        <th className="px-3 sm:px-4 py-2.5">Type</th>
-                        <th className="px-3 sm:px-4 py-2.5">Status</th>
-                        <th className="px-3 sm:px-4 py-2.5">Description</th>
+                        <th>Parameter</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Description</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody>
                       {currentActionDoc.params.map((p) => (
-                        <tr key={p.name} className="hover:bg-slate-50/60 transition-colors">
-                          <td className="px-3 sm:px-4 py-2.5 font-mono font-bold text-primary whitespace-nowrap">
-                            {p.name}
-                          </td>
-                          <td className="px-3 sm:px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap text-[11px]">
-                            {p.type}
-                          </td>
-                          <td className="px-3 sm:px-4 py-2.5 whitespace-nowrap">
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
-                              p.required
-                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}>
+                        <tr key={p.name}>
+                          <td className="cv-mono cv-accent">{p.name}</td>
+                          <td className="cv-mono cv-muted">{p.type}</td>
+                          <td>
+                            <span className={`cv-req ${p.required ? 'is-required' : ''}`}>
                               {p.required ? 'Required' : 'Optional'}
                             </span>
                           </td>
-                          <td className="px-3 sm:px-4 py-2.5 text-slate-600 leading-relaxed text-xs min-w-40">
-                            {p.desc}
-                          </td>
+                          <td>{p.desc}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -924,154 +1210,144 @@ export default function ApiDocsPage() {
                 </div>
               </div>
 
-              {/* Code Sample */}
-              <div className="space-y-2.5 w-full max-w-full min-w-0">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Example Request ({activeLang.toUpperCase()})
+              <div>
+                <h3 className="cv-kicker" style={{ marginBottom: 10 }}>
+                  Example request · {activeLang === 'javascript' ? 'Node' : activeLang === 'curl' ? 'cURL' : activeLang}
                 </h3>
-                <CodeDisplay
-                  code={currentActionDoc[activeLang]}
-                  language={activeLang}
-                />
+                <CodeDisplay code={currentActionDoc[activeLang]} language={activeLang} />
               </div>
 
-              {/* Example Response */}
-              <div className="space-y-2.5 w-full max-w-full min-w-0">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Example Response (JSON)
-                </h3>
-                <CodeDisplay
-                  code={currentActionDoc.response}
-                  language="json"
-                />
+              <div>
+                <h3 className="cv-kicker" style={{ marginBottom: 10 }}>Example response · JSON</h3>
+                <CodeDisplay code={currentActionDoc.response} language="json" />
               </div>
-            </div>
+            </article>
 
-            {/* General Architecture Sections (Clean Light Theme) */}
-            <div id="authentication" className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-8 space-y-3 shadow-xs">
-              <h3 className="text-lg font-bold text-slate-900">
-                Authentication & Security
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Caryvn’s Reseller API requires authentication via your account’s unique API key. Every request to <code className="text-primary font-mono font-semibold">/api/v2/</code> must include <code className="text-primary font-mono font-semibold">key=YOUR_API_KEY</code> in the URL-encoded POST payload.
+            {/* Guides */}
+            <section id="authentication" className="cv-panel cv-api-guide">
+              <h3>Authentication &amp; security</h3>
+              <p>
+                Caryvn&apos;s Reseller API authenticates with your account&apos;s unique API key. Every request to{' '}
+                <code className="cv-inline-code">/api/v2/</code> must include{' '}
+                <code className="cv-inline-code">key=YOUR_API_KEY</code> in the URL-encoded POST payload.
               </p>
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-                <p className="font-bold text-slate-800">Security Guidelines:</p>
-                <ul className="list-disc pl-5 space-y-1 text-slate-600">
-                  <li>Never expose your API key in client-side code (mobile apps or browser scripts).</li>
-                  <li>Always route calls through your own secure backend server.</li>
-                  <li>If your key is compromised, regenerate a new one anytime in Account Settings.</li>
-                </ul>
+              <div className="cv-notice">
+                <div>
+                  <p style={{ color: 'var(--cv-text)', fontWeight: 600, margin: '0 0 6px' }}>Security guidelines</p>
+                  <ul className="cv-api-list" style={{ margin: 0, gap: 6 }}>
+                    <li><b>Server-side only.</b> Never expose your API key in client-side code.</li>
+                    <li><b>Secure backend.</b> Always route calls through your own server.</li>
+                    <li><b>Rotate on leak.</b> Regenerate a key anytime in Account Settings.</li>
+                  </ul>
+                </div>
               </div>
-            </div>
+            </section>
 
-            {/* Currency & Pricing Info */}
-            <div id="currency" className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-8 space-y-3 shadow-xs">
-              <h3 className="text-lg font-bold text-slate-900">
-                Currency & Pricing Policy
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                All services on Caryvn operate natively in <strong className="text-slate-900">Nigerian Naira (NGN - ₦)</strong>.
+            <section id="currency" className="cv-panel cv-api-guide">
+              <h3>Currency &amp; pricing policy</h3>
+              <p>
+                All services and virtual numbers operate natively in{' '}
+                <strong>Nigerian Naira (NGN — ₦)</strong>.
               </p>
-              <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <p className="font-bold text-primary mb-1">Rate Format</p>
-                  <p className="text-slate-600 leading-relaxed">
-                    Rates returned in <code className="text-primary font-mono">action=services</code> indicate the price per <strong>1,000 units</strong> in NGN.
+              <div className="cv-api-guide-grid">
+                <div className="cv-card">
+                  <p className="cv-mono cv-accent" style={{ margin: '0 0 6px', fontSize: '0.8125rem' }}>Rate format</p>
+                  <p className="cv-small" style={{ margin: 0 }}>
+                    Rates in <code className="cv-inline-code">action=services</code> are the price per{' '}
+                    <strong>1,000 units</strong> in NGN. OTP prices are per number.
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <p className="font-bold text-emerald-700 mb-1">Automatic Partial Refunds</p>
-                  <p className="text-slate-600 leading-relaxed">
-                    If an order is canceled or partially completed, unfulfilled units are refunded back to your wallet balance automatically.
+                <div className="cv-card">
+                  <p className="cv-mono cv-mint" style={{ margin: '0 0 6px', fontSize: '0.8125rem' }}>Automatic partial refunds</p>
+                  <p className="cv-small" style={{ margin: 0 }}>
+                    If an order is canceled or partially completed, unfulfilled units are refunded to your
+                    wallet automatically. OTP orders refund 100% when no SMS arrives.
                   </p>
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Virtual Numbers Notice */}
-            <div id="virtual-numbers" className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-8 space-y-3 shadow-xs">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <h3 className="text-lg font-bold text-slate-900">
-                  Virtual Numbers & SMS Verification
-                </h3>
+            <section id="virtual-numbers" className="cv-panel cv-api-guide cv-api-guide-mint">
+              <div className="flex items-center gap-2.5">
+                <span className="cv-dot-live" style={{ width: 7, height: 7 }} />
+                <h3 style={{ margin: 0 }}>Virtual numbers &amp; SMS verification</h3>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Looking to acquire virtual phone numbers for SMS OTP verification? Caryvn provides instant temporary virtual numbers for WhatsApp, Telegram, Google, OpenAI, TikTok, and 500+ services.
+              <p>
+                Rent temporary numbers for WhatsApp, Telegram, Google, OpenAI, TikTok and 500+ services
+                through the same API key. The flow is four calls:{' '}
+                <code className="cv-inline-code">otp_services</code> →{' '}
+                <code className="cv-inline-code">otp_rent</code> → poll{' '}
+                <code className="cv-inline-code">otp_status</code> → optionally{' '}
+                <code className="cv-inline-code">otp_cancel</code>.
               </p>
-              <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-slate-900">Interactive OTP Dashboard Active</p>
-                  <p className="text-[11px] text-emerald-800">Rent numbers with real-time SMS stream and 100% auto-refund guarantee.</p>
+              <div className="cv-notice cv-notice-success" style={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                <div>
+                  <p style={{ color: 'var(--cv-text)', fontWeight: 600, margin: 0, fontSize: '0.8125rem' }}>
+                    Numbers are live for 15 minutes
+                  </p>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.75rem', opacity: 0.85 }}>
+                    Cancel after 2 minutes for a full refund, or let expiry refund automatically.
+                  </p>
                 </div>
-                <Link
-                  href="/dashboard/virtual-numbers"
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors whitespace-nowrap text-center shadow-xs"
-                >
-                  Open OTP Hub
+                <Link href="/dashboard/virtual-numbers" className="cv-btn cv-btn-mint cv-btn-sm">
+                  Open OTP hub
+                  <ArrowRight size={14} strokeWidth={2.2} aria-hidden="true" />
                 </Link>
               </div>
-            </div>
+            </section>
 
-            {/* Errors Reference Table */}
-            <div id="errors" className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-8 space-y-3 shadow-xs w-full max-w-full">
-              <h3 className="text-lg font-bold text-slate-900">
-                Error Codes Reference
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                When a request fails, the API responds with a non-200 HTTP status code and a JSON payload containing an <code className="text-rose-600 font-mono">error</code> message.
+            <section id="errors" className="cv-panel cv-api-guide">
+              <h3>Error codes reference</h3>
+              <p>
+                When a request fails, the API responds with a non-200 HTTP status code and a JSON payload
+                containing an <code className="cv-inline-code" style={{ color: 'var(--cv-rose)' }}>error</code> message.
               </p>
-
-              <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+              <div className="cv-table-wrap">
+                <table className="cv-table">
+                  <thead>
                     <tr>
-                      <th className="px-3 sm:px-4 py-2.5">HTTP Code</th>
-                      <th className="px-3 sm:px-4 py-2.5">Error Message</th>
-                      <th className="px-3 sm:px-4 py-2.5">Resolution</th>
+                      <th>HTTP</th>
+                      <th>Error message</th>
+                      <th>Resolution</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {ERROR_LIST.map((err, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-3 sm:px-4 py-2.5 font-mono font-bold text-amber-600 whitespace-nowrap">
-                          {err.code}
-                        </td>
-                        <td className="px-3 sm:px-4 py-2.5 font-mono text-rose-600 whitespace-nowrap text-[11px]">
-                          {err.error}
-                        </td>
-                        <td className="px-3 sm:px-4 py-2.5 text-slate-600 min-w-44">
-                          {err.meaning}
-                        </td>
+                      <tr key={idx}>
+                        <td className="cv-mono" style={{ color: 'var(--cv-amber)' }}>{err.code}</td>
+                        <td className="cv-mono" style={{ color: 'var(--cv-rose)', fontSize: '0.75rem' }}>{err.error}</td>
+                        <td>{err.meaning}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
 
-            {/* Rate Limits & Concurrency */}
-            <div id="limits" className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-8 space-y-3 shadow-xs">
-              <h3 className="text-lg font-bold text-slate-900">
-                Rate Limits & Concurrency Locks
-              </h3>
-              <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <p className="font-bold text-amber-700 mb-1">200 Requests / Minute</p>
-                  <p className="text-slate-600 leading-relaxed">
-                    API calls are throttled to 200 requests per minute per API key. If exceeded, HTTP 429 is returned. Implement exponential backoff for resilience.
+            <section id="limits" className="cv-panel cv-api-guide">
+              <h3>Rate limits &amp; concurrency locks</h3>
+              <div className="cv-api-guide-grid">
+                <div className="cv-card">
+                  <p className="cv-mono" style={{ margin: '0 0 6px', fontSize: '0.8125rem', color: 'var(--cv-amber)' }}>
+                    200 requests / minute
+                  </p>
+                  <p className="cv-small" style={{ margin: 0 }}>
+                    API calls are throttled to 200 requests per minute per API key. If exceeded, HTTP 429
+                    is returned. Implement exponential backoff for resilience.
                   </p>
                 </div>
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                  <p className="font-bold text-blue-700 mb-1">Concurrency Lock</p>
-                  <p className="text-slate-600 leading-relaxed">
-                    Orders for the exact same service and destination link cannot be placed while an earlier order is still active, protecting against duplicate charges.
+                <div className="cv-card">
+                  <p className="cv-mono cv-accent" style={{ margin: '0 0 6px', fontSize: '0.8125rem' }}>
+                    Concurrency lock
+                  </p>
+                  <p className="cv-small" style={{ margin: 0 }}>
+                    Orders for the exact same service and destination link cannot be placed while an earlier
+                    order is still active, protecting against duplicate charges.
                   </p>
                 </div>
               </div>
-            </div>
-          </main>
+            </section>
+          </div>
         </div>
       </section>
     </div>
@@ -1079,18 +1355,16 @@ export default function ApiDocsPage() {
 
   if (isAuthenticated) {
     return (
-      <DashboardShell showBanner={false}>
-        {apiContent}
-      </DashboardShell>
+      <div className="cv-landing min-h-screen" style={{ background: 'var(--cv-bg)' }}>
+        <DashboardShell showBanner={false}>{content}</DashboardShell>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col w-full max-w-full overflow-x-hidden">
+    <div className="cv-landing min-h-screen flex flex-col">
       <Navbar />
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 min-w-0">
-        {apiContent}
-      </div>
+      <main className="flex-1">{content}</main>
       <Footer />
     </div>
   );

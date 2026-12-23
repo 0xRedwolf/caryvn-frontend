@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { OTPOrder, OTPProviderSetting, adminOtpApi } from '@/lib/api';
+import { getToken } from '@/lib/tokenStore';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
 // Custom Caryvn Status Dropdown
@@ -140,7 +141,7 @@ export default function AdminOTPPage() {
 
   // Load Settings and Upstream Balance
   const loadSettingsAndBalance = async () => {
-    const token = localStorage.getItem('caryvn_token') || '';
+    const token = getToken() || '';
     try {
       const sRes = await adminOtpApi.getSettings(token);
       if (sRes.data) {
@@ -168,7 +169,7 @@ export default function AdminOTPPage() {
   // Load Orders
   const loadOrders = async () => {
     setLoadingOrders(true);
-    const token = localStorage.getItem('caryvn_token') || '';
+    const token = getToken() || '';
     try {
       const res = await adminOtpApi.getOrders(
         {
@@ -201,7 +202,7 @@ export default function AdminOTPPage() {
     setSaveSuccess(false);
     setSaveError(null);
 
-    const token = localStorage.getItem('caryvn_token') || '';
+    const token = getToken() || '';
     try {
       const res = await adminOtpApi.updateSettings(
         {

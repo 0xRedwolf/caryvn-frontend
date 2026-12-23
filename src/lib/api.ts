@@ -2,6 +2,12 @@
  * API utilities for Caryvn frontend.
  */
 
+import {
+  getRefreshToken,
+  setAccessToken,
+  setRefreshToken,
+} from '@/lib/tokenStore';
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
 interface ApiOptions {
@@ -30,7 +36,7 @@ async function getNewAccessToken(): Promise<string | null> {
   isRefreshingPromise = (async () => {
     try {
       if (typeof window === 'undefined') return null;
-      const storedRefresh = localStorage.getItem('caryvn_refresh');
+      const storedRefresh = getRefreshToken();
       if (!storedRefresh) return null;
 
       const res = await fetch(`${API_URL}/token/refresh/`, {
@@ -48,9 +54,9 @@ async function getNewAccessToken(): Promise<string | null> {
 
       const data = await res.json().catch(() => ({}));
       if (data?.access) {
-        localStorage.setItem('caryvn_token', data.access);
+        setAccessToken(data.access);
         if (data.refresh) {
-          localStorage.setItem('caryvn_refresh', data.refresh);
+          setRefreshToken(data.refresh);
         }
         window.dispatchEvent(new CustomEvent(TOKEN_REFRESHED_EVENT, { detail: { access: data.access } }));
         return data.access as string;

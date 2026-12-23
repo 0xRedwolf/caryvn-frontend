@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { OTPOrder, otpApi } from '@/lib/api';
+import { getToken } from '@/lib/tokenStore';
 
 interface OtpLiveTerminalProps {
   order: OTPOrder;
@@ -59,7 +60,7 @@ export default function OtpLiveTerminal({ order, onUpdate, onCanceled }: OtpLive
 
     const interval = setInterval(async () => {
       try {
-        const token = localStorage.getItem('caryvn_token') || undefined;
+        const token = getToken() || undefined;
         const res = await otpApi.pollSms(order.id, token);
         if (res.data?.order) {
           onUpdate(res.data.order);
@@ -94,7 +95,7 @@ export default function OtpLiveTerminal({ order, onUpdate, onCanceled }: OtpLive
     setIsCanceling(true);
     setCancelError(null);
     try {
-      const token = localStorage.getItem('caryvn_token') || undefined;
+      const token = getToken() || undefined;
       const res = await otpApi.cancelOrder(order.id, token);
       if (res.error) {
         setCancelError(res.error);

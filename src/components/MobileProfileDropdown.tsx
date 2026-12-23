@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils';
+import { ThemeToggle } from '@/contexts/ThemeContext';
 
 interface User {
   id?: string;
@@ -24,33 +25,45 @@ interface MobileProfileDropdownProps {
 export default function MobileProfileDropdown({ user, logout, isAdmin = false }: MobileProfileDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+
+  const close = useCallback(() => {
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  }, []);
 
   // Close when route changes
   useEffect(() => {
     setIsOpen(false);
   }, [pathname]);
 
-  // Close on outside click
+  // Close on outside click / Escape; lock document scroll while open.
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    };
 
     if (isOpen) {
       document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('keydown', handleKey);
+      const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+      return () => {
+        document.removeEventListener('mousedown', handleOutsideClick);
+        document.removeEventListener('keydown', handleKey);
+        document.body.style.overflow = prevOverflow;
+      };
     }
-
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   const initials = (
     user?.first_name?.[0] ||
@@ -204,13 +217,17 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
     <div className="relative" ref={dropdownRef}>
       {/* Trigger Avatar Button */}
       <button
+        ref={triggerRef}
         onClick={() => setIsOpen((prev) => !prev)}
         type="button"
         aria-label="User profile menu"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        aria-controls="profile-menu"
         className="relative flex items-center justify-center w-9 h-9 rounded-full bg-linear-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs shadow-sm ring-2 ring-primary/20 hover:ring-primary transition-all active:scale-95"
       >
         <span>{initials}</span>
-        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-[#0a0e19] rounded-full"></span>
       </button>
 
       {/* Backdrop for mobile */}
@@ -218,12 +235,18 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
         <div
           className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs lg:hidden animate-in fade-in duration-200"
           onClick={() => setIsOpen(false)}
+          aria-hidden="true"
         />
       )}
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-xl py-2 animate-in fade-in slide-in-from-top-2 duration-150">
+        <div
+          id="profile-menu"
+          role="menu"
+          aria-label="Profile and account"
+          className="absolute right-0 top-12 z-50 w-72 max-h-[85vh] overflow-y-auto overscroll-contain rounded-2xl bg-white dark:bg-[#0d111c] border border-slate-200 dark:border-white/10 shadow-xl py-2 animate-in fade-in slide-in-from-top-2 duration-150"
+        >
           {/* User Profile Card */}
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/70">
             <div className="flex items-center gap-3">
@@ -285,17 +308,21 @@ export default function MobileProfileDropdown({ user, logout, isAdmin = false }:
             })}
           </div>
 
-          {/* Logout Section */}
-          <div className="pt-2 border-t border-slate-100 px-2 pb-1">
+          {/* Preferences + Logout Section */}
+          <div className="pt-2 border-t border-slate-100 dark:border-white/10 px-2 pb-1 space-y-0.5">
+            <div className="px-1 pb-1">
+              <ThemeToggle className="w-full justify-between border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />
+            </div>
             <button
               onClick={async () => {
                 setIsOpen(false);
                 await logout();
               }}
               type="button"
+              role="menuitem"
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 transition-colors"
             >
-              <svg className="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
               <span>Log out</span>

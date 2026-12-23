@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { ZoomIn, X } from 'lucide-react';
 
@@ -15,46 +15,44 @@ function getImageAspectStyles(aspect?: string): { containerClass: string; imageC
   switch (aspect) {
     case '1:1':
     case 'square':
-      return {
-        containerClass: 'aspect-square max-w-xl mx-auto',
-        imageClass: 'object-cover',
-      };
+      return { containerClass: 'aspect-square max-w-xl mx-auto', imageClass: 'object-cover' };
     case '9:16':
-      return {
-        containerClass: 'aspect-[9/16] max-w-xs sm:max-w-sm mx-auto',
-        imageClass: 'object-cover',
-      };
+      return { containerClass: 'aspect-[9/16] max-w-xs sm:max-w-sm mx-auto', imageClass: 'object-cover' };
     case '3:4':
-      return {
-        containerClass: 'aspect-[3/4] max-w-md sm:max-w-lg mx-auto',
-        imageClass: 'object-cover',
-      };
+      return { containerClass: 'aspect-[3/4] max-w-md sm:max-w-lg mx-auto', imageClass: 'object-cover' };
     case '4:3':
-      return {
-        containerClass: 'aspect-[4/3] w-full',
-        imageClass: 'object-cover',
-      };
+      return { containerClass: 'aspect-[4/3] w-full', imageClass: 'object-cover' };
     case '16:9':
-      return {
-        containerClass: 'aspect-video w-full',
-        imageClass: 'object-cover',
-      };
+      return { containerClass: 'aspect-video w-full', imageClass: 'object-cover' };
     case 'auto':
     case 'natural':
       return {
         containerClass: 'aspect-16/10 sm:aspect-16/9 w-full',
-        imageClass: 'object-contain bg-slate-900/5',
+        imageClass: 'object-contain',
       };
     default:
-      return {
-        containerClass: 'aspect-16/10 sm:aspect-16/9 w-full',
-        imageClass: 'object-cover',
-      };
+      return { containerClass: 'aspect-16/10 sm:aspect-16/9 w-full', imageClass: 'object-cover' };
   }
 }
 
 export default function BlogImage({ src, alt = '', caption, aspect }: BlogImageProps) {
   const [isOpen, setIsOpen] = useState(false);
+
+  const close = useCallback(() => setIsOpen(false), []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isOpen, close]);
 
   if (!src) return null;
 
@@ -63,9 +61,15 @@ export default function BlogImage({ src, alt = '', caption, aspect }: BlogImageP
   return (
     <>
       <figure className="my-8 group relative">
-        <div
+        <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className={`relative ${containerClass} w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/80 shadow-xs cursor-zoom-in transition-all duration-300 hover:shadow-lg hover:border-slate-300`}
+          aria-label={alt || caption ? `Enlarge image: ${alt || caption}` : 'Enlarge image'}
+          className={`relative ${containerClass} w-full rounded-2xl overflow-hidden cursor-zoom-in block`}
+          style={{
+            background: 'var(--cv-surface-2)',
+            border: '1px solid var(--cv-line)',
+          }}
         >
           <Image
             src={src}
@@ -75,34 +79,44 @@ export default function BlogImage({ src, alt = '', caption, aspect }: BlogImageP
             sizes="(max-width: 768px) 100vw, 850px"
           />
 
-          {/* Hover Overlay with Zoom Icon */}
-          <div className="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 transition-all duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
-            <span className="p-2.5 rounded-full bg-white/90 text-slate-800 shadow-md backdrop-blur-xs transform scale-90 group-hover:scale-100 transition-all">
+          <span
+            className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            style={{ background: 'rgba(7, 10, 18, 0.28)' }}
+            aria-hidden="true"
+          >
+            <span
+              className="p-2.5 rounded-full"
+              style={{ background: 'rgba(13, 17, 28, 0.85)', color: '#eef1f7', border: '1px solid rgba(255,255,255,0.14)' }}
+            >
               <ZoomIn className="w-5 h-5" />
             </span>
-          </div>
-        </div>
+          </span>
+        </button>
 
         {caption && (
-          <figcaption className="mt-2.5 text-center text-xs text-slate-500 font-medium italic leading-relaxed px-4">
+          <figcaption className="mt-2.5 text-center text-xs font-medium italic leading-relaxed px-4" style={{ color: 'var(--cv-faint)' }}>
             {caption}
           </figcaption>
         )}
       </figure>
 
-      {/* Lightbox Modal */}
       {isOpen && (
         <div
-          onClick={() => setIsOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-4 sm:p-8 animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-label={alt || caption || 'Image preview'}
+          onClick={close}
+          className="fixed inset-0 z-[130] flex flex-col items-center justify-center p-4 sm:p-8 animate-in fade-in duration-200"
+          style={{ background: 'rgba(2, 4, 10, 0.9)', backdropFilter: 'blur(10px)' }}
         >
           <button
             type="button"
-            onClick={() => setIsOpen(false)}
+            onClick={close}
             aria-label="Close image preview"
-            className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
+            className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2.5 rounded-full cursor-pointer transition-colors"
+            style={{ background: 'rgba(255,255,255,0.1)', color: '#fff' }}
           >
-            <X className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
 
           <div
@@ -120,7 +134,7 @@ export default function BlogImage({ src, alt = '', caption, aspect }: BlogImageP
               />
             </div>
             {caption && (
-              <p className="mt-3 text-center text-xs sm:text-sm text-slate-200 font-medium max-w-xl">
+              <p className="mt-3 text-center text-xs sm:text-sm font-medium max-w-xl" style={{ color: '#c3cbdb' }}>
                 {caption}
               </p>
             )}

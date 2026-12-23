@@ -211,7 +211,7 @@ export default function AdminSettingsPage() {
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex justify-between items-start gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Site Settings</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#eef1f7] mb-1">Site Settings</h1>
           <p className="text-text-secondary">Manage global application configurations</p>
         </div>
         <button
@@ -241,7 +241,7 @@ export default function AdminSettingsPage() {
       {/* ── Manual Bank Deposit ─────────────────────────────────────────── */}
       <div className="bg-surface-dark rounded-xl border border-border-dark overflow-hidden">
         <div className="px-6 py-4 border-b border-border-dark bg-surface-darker/50">
-          <h2 className="text-lg font-semibold text-white">Manual Bank Deposit</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-[#eef1f7]">Manual Bank Deposit</h2>
           <p className="text-text-secondary text-sm">Bank account users transfer to when using Manual Bank Deposit.</p>
         </div>
         {bankMessage.text && <div className={`mx-6 mt-4 ${alertClass(bankMessage.type)}`}>{bankMessage.text}</div>}
@@ -284,7 +284,7 @@ export default function AdminSettingsPage() {
             </svg>
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white">Crypto Deposit Configuration</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-[#eef1f7]">Crypto Deposit Configuration</h2>
             <p className="text-text-secondary text-sm">Binance Pay ID and on-chain wallet addresses shown to users.</p>
           </div>
         </div>
@@ -295,7 +295,7 @@ export default function AdminSettingsPage() {
 
           {/* Binance Pay */}
           <div>
-            <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7] mb-3 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
               Binance Pay
             </h3>
@@ -315,7 +315,7 @@ export default function AdminSettingsPage() {
                   className="border-2 border-dashed border-border-dark rounded-xl p-3 text-center cursor-pointer hover:border-amber-500/50 transition-colors bg-surface-darker/50"
                 >
                   {qrFile ? (
-                    <p className="text-sm text-white truncate">{qrFile?.name}<span className="text-text-secondary text-xs ml-2">— click to change</span></p>
+                    <p className="text-sm text-slate-900 dark:text-[#eef1f7] truncate">{qrFile?.name}<span className="text-text-secondary text-xs ml-2">— click to change</span></p>
                   ) : settings.binance_pay_qr ? (
                     <p className="text-sm text-emerald-400">✓ QR uploaded<span className="text-text-secondary text-xs ml-2">— click to replace</span></p>
                   ) : (
@@ -328,7 +328,7 @@ export default function AdminSettingsPage() {
 
           {/* On-Chain Addresses */}
           <div>
-            <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-[#eef1f7] mb-3 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-cyan-400 inline-block" />
               On-Chain Wallet Addresses
             </h3>
@@ -366,7 +366,7 @@ export default function AdminSettingsPage() {
       <div className="bg-surface-dark rounded-xl border border-border-dark overflow-hidden">
         <div className="px-6 py-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-white">Show Inactive Services</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-[#eef1f7]">Show Inactive Services</h2>
             <p className="text-text-secondary text-sm">Toggle whether regular users can see deactivated SMM services.</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer">
@@ -379,14 +379,14 @@ export default function AdminSettingsPage() {
       {/* ── Payment Methods ───────────────────────────────────────────────── */}
       <div className="bg-surface-dark rounded-xl border border-border-dark overflow-hidden">
         <div className="px-6 py-4 border-b border-border-dark bg-surface-darker/50">
-          <h2 className="text-lg font-semibold text-white">Payment Methods</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-[#eef1f7]">Payment Methods</h2>
           <p className="text-text-secondary text-sm">Enable or disable payment methods available to users on the wallet top-up page.</p>
         </div>
         <div className="divide-y divide-border-dark">
           {/* Squad */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
-              <p className="text-white font-medium">Squad (Automatic / Card)</p>
+              <p className="text-slate-900 dark:text-[#eef1f7] font-medium">Squad (Automatic / Card)</p>
               <p className="text-text-secondary text-sm">Online card payments processed instantly via Squad.</p>
             </div>
             <div className="flex items-center gap-3">
@@ -402,7 +402,7 @@ export default function AdminSettingsPage() {
           {/* NexaPay */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
-              <p className="text-white font-medium">NexaPay (Automatic / Virtual Bank Account)</p>
+              <p className="text-slate-900 dark:text-[#eef1f7] font-medium">NexaPay (Automatic / Virtual Bank Account)</p>
               <p className="text-text-secondary text-sm">Automated bank transfer with dynamic virtual accounts via NexaPay.</p>
             </div>
             <div className="flex items-center gap-3">
@@ -418,7 +418,7 @@ export default function AdminSettingsPage() {
           {/* Manual Bank */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
-              <p className="text-white font-medium">Manual Bank Transfer</p>
+              <p className="text-slate-900 dark:text-[#eef1f7] font-medium">Manual Bank Transfer</p>
               <p className="text-text-secondary text-sm">Users transfer manually and upload a payment proof for admin review.</p>
             </div>
             <div className="flex items-center gap-3">
@@ -434,7 +434,7 @@ export default function AdminSettingsPage() {
           {/* Crypto */}
           <div className="px-6 py-4 flex items-center justify-between">
             <div>
-              <p className="text-white font-medium">Crypto (Binance Pay / On-Chain)</p>
+              <p className="text-slate-900 dark:text-[#eef1f7] font-medium">Crypto (Binance Pay / On-Chain)</p>
               <p className="text-text-secondary text-sm">Users deposit using Binance Pay or on-chain wallets (USDT, SOL).</p>
             </div>
             <div className="flex items-center gap-3">
@@ -459,7 +459,7 @@ export default function AdminSettingsPage() {
             </svg>
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white">Provider Low-Balance Alerts</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-[#eef1f7]">Provider Low-Balance Alerts</h2>
             <p className="text-text-secondary text-sm">
               Receive in-app alerts and native desktop notifications before orders from connected resellers and users fail.
             </p>

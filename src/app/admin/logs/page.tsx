@@ -10,10 +10,16 @@ interface ApiLog {
   action: string;
   request_data: unknown;
   response_data: unknown;
-  status_code: number;
-  response_time: number;
-  is_success: boolean;
+  response_code: number | null;
+  error: string;
+  duration_ms: number | null;
+  user_email?: string | null;
   created_at: string;
+}
+
+function isLogSuccess(log: ApiLog) {
+  if (log.error) return false;
+  return log.response_code === null || (log.response_code >= 200 && log.response_code < 400);
 }
 
 const actionFilters = ['All', 'services', 'add', 'status', 'balance'];
@@ -75,7 +81,7 @@ export default function AdminLogsPage() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white mb-1">API Logs</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-[#eef1f7] mb-1">API Logs</h1>
         <p className="text-text-secondary">Monitor SMM provider API requests</p>
       </div>
 
@@ -88,7 +94,7 @@ export default function AdminLogsPage() {
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
               actionFilter === action
                 ? 'bg-primary text-white'
-                : 'bg-surface-dark text-text-secondary hover:text-white border border-border-dark'
+                : 'bg-surface-dark text-text-secondary hover:text-slate-900 dark:hover:text-white border border-border-dark'
             }`}
           >
             {action}
@@ -113,14 +119,19 @@ export default function AdminLogsPage() {
                 className="w-full p-4 flex items-center justify-between text-left hover:bg-surface-darker/50 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-4">
-                  <span className={`w-2 h-2 rounded-full ${log.is_success ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                  <span className="text-white font-mono text-sm uppercase">{log.action}</span>
-                  <span className={`text-sm ${log.is_success ? 'text-emerald-500' : 'text-red-500'}`}>
-                    {log.status_code}
+                  <span className={`w-2 h-2 rounded-full ${isLogSuccess(log) ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                  <span className="text-slate-900 dark:text-[#eef1f7] font-mono text-sm uppercase">{log.action}</span>
+                  <span className={`text-sm ${isLogSuccess(log) ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                    {log.response_code ?? 'ERR'}
                   </span>
                   <span className="text-text-secondary text-sm">
-                    {log.response_time}ms
+                    {log.duration_ms !== null ? `${log.duration_ms}ms` : '—'}
                   </span>
+                  {log.error && (
+                    <span className="hidden md:inline text-xs text-red-500 truncate max-w-56" title={log.error}>
+                      {log.error}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-text-secondary text-sm">{formatDate(log.created_at)}</span>
@@ -184,7 +195,7 @@ export default function AdminLogsPage() {
       {deleteConfirm !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
           <div className="bg-surface-dark rounded-2xl border border-border-dark p-6 mx-4 max-w-sm w-full">
-            <h3 className="text-lg font-bold text-white mb-2">Delete Log</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-[#eef1f7] mb-2">Delete Log</h3>
             <p className="text-text-secondary text-sm mb-6">
               Are you sure you want to permanently delete this API log entry?
             </p>

@@ -10,107 +10,46 @@ import FloatingChatMenu from '@/components/FloatingChatMenu';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import { formatCurrency } from '@/lib/utils';
 import CountUpBalance from '@/components/CountUpBalance';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useActivityTracker } from '@/hooks/useActivityTracker';
+import { useMobileDrawer } from '@/hooks/useMobileDrawer';
 import { otpApi } from '@/lib/api';
 import MobileProfileDropdown from '@/components/MobileProfileDropdown';
+import { ThemeToggle } from '@/contexts/ThemeContext';
+import {
+  LayoutDashboard,
+  PlusCircle,
+  ListOrdered,
+  Wallet,
+  Smartphone,
+  Code2,
+  Settings,
+  RefreshCw,
+  LogOut,
+  X,
+  Menu,
+  ArrowUpRight,
+} from 'lucide-react';
 
-const sidebarLinks = [
-  {
-    name: 'Dashboard',
-    href: '/dashboard',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'New Order',
-    href: '/dashboard/new-order',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'My Orders',
-    href: '/dashboard/orders',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'Wallet',
-    href: '/dashboard/wallet',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'Virtual Numbers',
-    href: '/dashboard/virtual-numbers',
-    badge: 'NEW',
-    icon: (
-      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-        />
-      </svg>
-    ),
-  },
-  {
-    name: 'API Docs',
-    href: '/api-docs',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-      </svg>
-    ),
-  },
-  {
-    name: 'Settings',
-    href: '/dashboard/settings',
-    icon: (
-      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-        />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
-    ),
-  },
+interface SidebarLink {
+  name: string;
+  href: string;
+  icon: React.ReactNode;
+  badge?: string;
+}
+
+const icon = (Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>) => (
+  <Icon size={18} strokeWidth={1.75} />
+);
+
+const sidebarLinks: SidebarLink[] = [
+  { name: 'Dashboard', href: '/dashboard', icon: icon(LayoutDashboard) },
+  { name: 'New Order', href: '/dashboard/new-order', icon: icon(PlusCircle) },
+  { name: 'My Orders', href: '/dashboard/orders', icon: icon(ListOrdered) },
+  { name: 'Wallet', href: '/dashboard/wallet', icon: icon(Wallet) },
+  { name: 'Virtual Numbers', href: '/dashboard/virtual-numbers', icon: icon(Smartphone), badge: 'NEW' },
+  { name: 'API Docs', href: '/api-docs', icon: icon(Code2) },
+  { name: 'Settings', href: '/dashboard/settings', icon: icon(Settings) },
 ];
 
 interface DashboardShellProps {
@@ -118,12 +57,19 @@ interface DashboardShellProps {
   showBanner?: boolean;
 }
 
+function isActiveRoute(pathname: string, href: string) {
+  if (href === '/dashboard') return pathname === '/dashboard';
+  if (href === '/api-docs') return pathname === '/api-docs' || pathname.startsWith('/api-docs/');
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function DashboardShell({ children, showBanner = true }: DashboardShellProps) {
   const pathname = usePathname();
   const { user, logout, refreshUser, isLoading } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { open: sidebarOpen, close: closeSidebar, openDrawer, drawerRef, triggerRef } = useMobileDrawer();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [otpEnabled, setOtpEnabled] = useState(true);
+  const navRef = useRef<HTMLElement | null>(null);
   useActivityTracker();
 
   useEffect(() => {
@@ -133,6 +79,12 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
       }
     }).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!navRef.current) return;
+    const active = navRef.current.querySelector<HTMLElement>('[aria-current="page"]');
+    active?.scrollIntoView({ block: 'nearest' });
+  }, [pathname]);
 
   const visibleLinks = sidebarLinks.filter((link) => {
     if (link.href === '/dashboard/virtual-numbers' && !otpEnabled) return false;
@@ -148,166 +100,166 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
 
   return (
     <ProtectedRoute>
-      <div className={`min-h-screen bg-slate-50 flex pb-16 md:pb-0 ${sidebarOpen ? 'overflow-hidden h-screen' : ''}`}>
+      <div className="min-h-screen bg-slate-50 dark:bg-[#070a12] flex pb-28 lg:pb-0">
         {/* Mobile backdrop */}
         {sidebarOpen && (
           <div
-            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden transition-opacity"
-            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden"
+            onClick={closeSidebar}
+            aria-hidden="true"
           />
         )}
 
-        {/* Clean Light Sidebar Drawer */}
+        {/* Sidebar drawer — single scroll region */}
         <aside
-          className={`w-72 bg-white border-r border-slate-200 flex flex-col fixed h-screen z-50 transition-transform duration-300 overflow-y-auto ${
+          ref={drawerRef}
+          id="user-sidebar"
+          role={sidebarOpen ? 'dialog' : undefined}
+          aria-modal={sidebarOpen ? 'true' : undefined}
+          aria-label="Dashboard navigation"
+          tabIndex={-1}
+          className={`user-sidebar fixed inset-y-0 left-0 w-72 max-w-[84vw] z-50 flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          } lg:translate-x-0 shadow-sm`}
+          } lg:translate-x-0`}
         >
-          {/* Drawer Header */}
-          <div className="h-20 flex items-center justify-between px-6 border-b border-slate-200">
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <Logo width={180} height={40} />
+          {/* Header */}
+          <div className="h-16 shrink-0 flex items-center justify-between px-5 border-b border-slate-200 dark:border-white/[0.07]">
+            <Link href="/dashboard" className="flex items-center" aria-label="Caryvn dashboard">
+              <Logo width={148} height={30} className="dark:hidden" />
+              <Logo width={148} height={30} variant="dark" className="hidden dark:block" />
             </Link>
             <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              type="button"
+              onClick={closeSidebar}
+              className="lg:hidden p-2 rounded-lg text-slate-500 dark:text-[#9aa3b5] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+              aria-label="Close navigation"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X size={18} strokeWidth={2} />
             </button>
           </div>
 
-          {/* Quick Balance Hero Tile in Sidebar */}
-          <div className="p-4 border-b border-slate-200">
-            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 shadow-sm">
+          {/* Balance block */}
+          <div className="shrink-0 p-4 border-b border-slate-200 dark:border-white/[0.07]">
+            <div className="rounded-[14px] p-4 bg-slate-50 border border-slate-200 dark:bg-[#121828] dark:border-white/[0.08]">
               <div className="flex items-center justify-between mb-1">
-                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">
-                  Available Balance
+                <p className="text-[10px] font-mono uppercase tracking-[0.08em] text-slate-500 dark:text-[#8a94a8]">
+                  Available balance
                 </p>
                 <button
+                  type="button"
                   onClick={handleRefreshBalance}
                   disabled={isRefreshing}
-                  className="text-slate-400 hover:text-primary transition-colors cursor-pointer"
-                  title="Refresh Balance"
+                  className="p-1 rounded-md text-slate-400 hover:text-primary dark:text-[#6b7386] dark:hover:text-[#8ab4ff] transition-colors cursor-pointer"
+                  title="Refresh balance"
+                  aria-label="Refresh balance"
                 >
-                  <svg
-                    className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                    />
-                  </svg>
+                  <RefreshCw size={14} strokeWidth={2} className={isRefreshing ? 'animate-spin' : ''} />
                 </button>
               </div>
-              <p className="text-primary text-2xl font-black tracking-tight">
+              <p className="text-[#2563eb] dark:text-[#8ab4ff] text-2xl font-bold tracking-tight tabular-nums">
                 <CountUpBalance value={user?.balance || '0'} />
               </p>
               <Link
                 href="/dashboard/wallet"
-                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                onClick={closeSidebar}
+                className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563eb] dark:text-[#8ab4ff] hover:underline"
               >
-                <span>Add Funds / Deposit</span>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
+                <span>Add funds</span>
+                <ArrowUpRight size={13} strokeWidth={2.2} />
               </Link>
             </div>
           </div>
 
-          {/* Navigation Links */}
-          <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
+          {/* Single scroll region */}
+          <nav ref={navRef} className="user-sidebar-nav flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-1">
             {visibleLinks.map((link) => {
-              const isActive = pathname === link.href;
+              const active = isActiveRoute(pathname, link.href);
               return (
-                <div key={link.href}>
-                  <Link
-                    href={link.href}
-                    onClick={() => setSidebarOpen(false)}
-                    className={`flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 ${
-                      isActive
-                        ? 'drawer-active-pill'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div className="shrink-0">{link.icon}</div>
-                      <span className="text-sm">{link.name}</span>
-                    </div>
-                    {(link as any).badge && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500 text-white rounded-md shadow-xs">
-                        {(link as any).badge}
-                      </span>
-                    )}
-                  </Link>
-                </div>
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={closeSidebar}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-[10px] text-[13px] transition-colors ${
+                    active
+                      ? 'drawer-active-pill'
+                      : 'text-slate-600 dark:text-[#9aa3b5] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] font-medium'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="shrink-0">{link.icon}</span>
+                    <span>{link.name}</span>
+                  </span>
+                  {link.badge && (
+                    <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 rounded-md">
+                      {link.badge}
+                    </span>
+                  )}
+                </Link>
               );
             })}
           </nav>
 
-          {/* Luxury Bottom User Profile & Logout */}
-          <div className="p-4 border-t border-slate-200 bg-slate-50">
-            <div className="flex items-center gap-3 mb-3 px-1">
-              <div className="w-10 h-10 rounded-full bg-blue-100 text-primary font-bold flex items-center justify-center border border-blue-200 shadow-xs shrink-0">
+          {/* Footer */}
+          <div className="shrink-0 p-3 border-t border-slate-200 dark:border-white/[0.07] space-y-2">
+            <div className="flex items-center gap-3 px-1 pb-2">
+              <div className="w-9 h-9 rounded-[10px] bg-blue-50 dark:bg-[#3d6bff]/15 text-[#2563eb] dark:text-[#8ab4ff] font-semibold text-xs flex items-center justify-center border border-blue-100 dark:border-[#3d6bff]/25 shrink-0">
                 {user?.first_name?.[0] || user?.email?.[0]?.toUpperCase() || '?'}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-slate-900 font-semibold text-sm truncate">
+                <p className="text-slate-900 dark:text-[#eef1f7] font-semibold text-[13px] truncate">
                   {user?.first_name ? `${user.first_name} ${user.last_name || ''}` : user?.email?.split('@')[0]}
                 </p>
-                <p className="text-slate-500 text-xs truncate">
+                <p className="text-slate-500 dark:text-[#8a94a8] text-[11px] truncate">
                   {user?.username ? `@${user.username}` : user?.email}
                 </p>
               </div>
             </div>
 
-            <button
-              onClick={logout}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-red-600 bg-red-50 hover:bg-red-500 hover:text-white border border-red-200 transition-all text-xs font-bold shadow-xs cursor-pointer"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                />
-              </svg>
-              <span>Log out</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle className="flex-1 border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:text-[#c3cbdb] dark:hover:bg-white/[0.06]" />
+              <button
+                type="button"
+                onClick={logout}
+                className="flex-1 flex items-center justify-center gap-2 h-9 px-3 rounded-full text-[12px] font-semibold text-rose-600 dark:text-[#ff8c84] bg-rose-50 dark:bg-[#ff5a52]/10 border border-rose-200 dark:border-[#ff5a52]/25 hover:bg-rose-100 dark:hover:bg-[#ff5a52]/20 transition-colors cursor-pointer"
+              >
+                <LogOut size={14} strokeWidth={2} />
+                <span>Log out</span>
+              </button>
+            </div>
           </div>
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 lg:ml-72 min-w-0 overflow-hidden">
+        <main className="flex-1 lg:ml-72 min-w-0">
           {/* Mobile Top App Bar */}
-          <div className="lg:hidden sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-4">
+          <div className="lg:hidden sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#0a0e19]/95 backdrop-blur-md border-b border-slate-200 dark:border-white/[0.07] flex items-center justify-between px-4">
             <button
-              onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              ref={triggerRef}
+              type="button"
+              onClick={openDrawer}
+              aria-label="Open dashboard navigation"
+              aria-expanded={sidebarOpen}
+              aria-controls="user-sidebar"
+              className="p-2 -ml-2 rounded-xl text-slate-600 dark:text-[#c3cbdb] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+              <Menu size={22} strokeWidth={2} />
             </button>
-            <Link href="/dashboard" className="flex items-center justify-center">
-              <Logo width={160} height={32} />
+            <Link href="/dashboard" className="flex items-center justify-center" aria-label="Caryvn dashboard">
+              <Logo width={140} height={28} className="dark:hidden" />
+              <Logo width={140} height={28} variant="dark" className="hidden dark:block" />
             </Link>
-            <MobileProfileDropdown user={user} logout={logout} />
+            <div className="flex items-center gap-1.5">
+              <MobileProfileDropdown user={user} logout={logout} />
+            </div>
           </div>
 
           <div className="p-4 sm:p-6 lg:p-8 min-w-0 max-w-7xl mx-auto">
             {/* Low Balance Warning Banner */}
             {showBanner && !isLoading && user && parseFloat(user.balance) < 500 && (
-              <div className="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-xs">
+              <div className="mb-6 bg-amber-50 dark:bg-amber-400/10 border border-amber-200 dark:border-amber-400/25 rounded-2xl p-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center shrink-0 text-amber-600">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-400/15 flex items-center justify-center shrink-0 text-amber-600">
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -318,17 +270,17 @@ export default function DashboardShell({ children, showBanner = true }: Dashboar
                     </svg>
                   </div>
                   <div>
-                    <h3 className="text-amber-800 font-bold text-sm">Low Wallet Balance</h3>
-                    <p className="text-slate-600 text-xs mt-0.5">
+                    <h3 className="text-amber-800 dark:text-amber-200 font-bold text-sm">Low wallet balance</h3>
+                    <p className="text-slate-600 dark:text-[#a6b0c3] text-xs mt-0.5">
                       Your balance is currently {formatCurrency(user.balance)}. Top up to prevent service interruptions.
                     </p>
                   </div>
                 </div>
                 <Link
                   href="/dashboard/wallet"
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-colors shrink-0 shadow-xs"
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-colors shrink-0"
                 >
-                  Deposit Now
+                  Deposit now
                 </Link>
               </div>
             )}

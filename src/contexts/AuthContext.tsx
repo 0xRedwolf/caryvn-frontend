@@ -2,6 +2,14 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from 'react';
 import { authApi } from '@/lib/api';
+import {
+  clearTokens,
+  getRefreshToken as readRefreshToken,
+  getToken as readAccessToken,
+  setAccessToken,
+  setRefreshToken as persistRefreshToken,
+  setTokens,
+} from '@/lib/tokenStore';
 
 interface User {
   id: string;
@@ -23,16 +31,13 @@ interface AuthContextType {
   isAuthenticated: boolean;
   sessionExpired: boolean;
   closeSessionExpired: () => void;
-  login: (loginIdentifier: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (loginIdentifier: string, password: string, remember?: boolean) => Promise<{ success: boolean; error?: string }>;
   register: (data: { email: string; username: string; password: string; password2: string; first_name?: string; last_name?: string }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const TOKEN_KEY = 'caryvn_token';
-const REFRESH_KEY = 'caryvn_refresh';
 
 // Refresh the access token 5 minutes before the 30-minute expiry
 const REFRESH_INTERVAL_MS = 25 * 60 * 1000; // 25 minutes
@@ -54,14 +59,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  const stopRefreshTimer = () => {
+  const stopRefreshTimer = useCallback(() => {
     if (refreshTimerRef.current) {
       clearInterval(refreshTimerRef.current);
       refreshTimerRef.current = null;
     }
-  };
+  }, []);
 
-  const handleLogoutCleanup = () => {
+  const handleLogoutCleanup = useCallback(() => {
     stopRefreshTimer();
     if (inactivityTimerRef.current) {
       clearTimeout(inactivityTimerRef.current);
@@ -70,20 +75,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setToken(null);
     setRefreshToken(null);
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(REFRESH_KEY);
-  };
+    clearTokens();
+  }, [stopRefreshTimer]);
 
   const handleSessionTimeout = useCallback(() => {
     handleLogoutCleanup();
     setSessionExpired(true);
-  }, []);
+  }, [handleLogoutCleanup]);
 
   const closeSessionExpired = () => {
     setSessionExpired(false);
   };
 
   // ── Inactivity Tracker ────────────────────────────────────────────────────
+
   const resetInactivityTimer = useCallback(() => {
     if (!user) return;
     if (inactivityTimerRef.current) {
@@ -103,7 +108,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Start 5-min inactivity timer
     resetInactivityTimer();
 
     // Throttled activity listener for mouse, keyboard, touch, scroll
@@ -155,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * Called proactively every 25 minutes so API calls never hit an expired token.
    */
   const silentRefresh = useCallback(async () => {
-    const storedRefresh = localStorage.getItem(REFRESH_KEY);
+    const storedRefresh = readRefreshToken();
     if (!storedRefresh) {
       stopRefreshTimer();
       return;
@@ -165,11 +169,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (result.data) {
         const { access, refresh } = result.data as { access: string; refresh?: string };
         setToken(access);
-        localStorage.setItem(TOKEN_KEY, access);
+        setAccessToken(access);
         // Django rotates refresh tokens — update if a new one was returned
         if (refresh) {
           setRefreshToken(refresh);
-          localStorage.setItem(REFRESH_KEY, refresh);
+          persistRefreshToken(refresh);
         }
       } else {
         // Refresh token is invalid / blacklisted — force logout & notify
@@ -178,8 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Network error — don't log out, just let the next interval try again
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handleSessionTimeout]);
+  }, [handleSessionTimeout, stopRefreshTimer]);
 
   /**
    * Start the proactive refresh timer.
@@ -188,14 +191,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const startRefreshTimer = useCallback(() => {
     stopRefreshTimer();
     refreshTimerRef.current = setInterval(silentRefresh, REFRESH_INTERVAL_MS);
-  }, [silentRefresh]);
+  }, [silentRefresh, stopRefreshTimer]);
 
   // ── Auth state bootstrap ─────────────────────────────────────────────────
 
-  // Initialize auth state from localStorage on first mount
+  // Initialize auth state from storage on first mount (local or per-tab session)
   useEffect(() => {
-    const storedToken = localStorage.getItem(TOKEN_KEY);
-    const storedRefresh = localStorage.getItem(REFRESH_KEY);
+    const storedToken = readAccessToken();
+    const storedRefresh = readRefreshToken();
 
     if (storedToken && storedRefresh) {
       setToken(storedToken);
@@ -212,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // ── Core functions ────────────────────────────────────────────────────────
 
-  const fetchUser = async (accessToken: string, refreshTkn?: string) => {
+  const fetchUser = useCallback(async (accessToken: string, refreshTkn?: string) => {
     try {
       const result = await authApi.getProfile(accessToken);
       if (result.data) {
@@ -221,16 +224,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         startRefreshTimer();
       } else if (result.status === 401) {
         // Access token expired — try to refresh immediately
-        const storedRefresh = refreshTkn ?? localStorage.getItem(REFRESH_KEY);
+        const storedRefresh = refreshTkn ?? readRefreshToken();
         if (storedRefresh) {
           const refreshResult = await authApi.refreshToken(storedRefresh);
           if (refreshResult.data) {
             const { access, refresh } = refreshResult.data as { access: string; refresh?: string };
             setToken(access);
-            localStorage.setItem(TOKEN_KEY, access);
+            setAccessToken(access);
             if (refresh) {
               setRefreshToken(refresh);
-              localStorage.setItem(REFRESH_KEY, refresh);
+              persistRefreshToken(refresh);
             }
             await fetchUser(access);
             return;
@@ -244,11 +247,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [handleLogoutCleanup, startRefreshTimer]);
+
+  const refreshUser = useCallback(async () => {
+    if (token) {
+      await fetchUser(token);
+    }
+  }, [token, fetchUser]);
 
   // ── Public API ────────────────────────────────────────────────────────────
 
-  const login = async (loginIdentifier: string, password: string) => {
+  const login = async (loginIdentifier: string, password: string, remember: boolean = true) => {
     try {
       const result = await authApi.login({ login: loginIdentifier, password });
 
@@ -259,8 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setToken(data.tokens.access);
           setRefreshToken(data.tokens.refresh);
           setSessionExpired(false);
-          localStorage.setItem(TOKEN_KEY, data.tokens.access);
-          localStorage.setItem(REFRESH_KEY, data.tokens.refresh);
+          setTokens(data.tokens.access, data.tokens.refresh, remember);
           // Start timer fresh on every login
           startRefreshTimer();
           return { success: true };
@@ -285,8 +293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setToken(responseData.tokens.access);
           setRefreshToken(responseData.tokens.refresh);
           setSessionExpired(false);
-          localStorage.setItem(TOKEN_KEY, responseData.tokens.access);
-          localStorage.setItem(REFRESH_KEY, responseData.tokens.refresh);
+          setTokens(responseData.tokens.access, responseData.tokens.refresh, true);
           startRefreshTimer();
           return { success: true };
         }
@@ -305,13 +312,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     handleLogoutCleanup();
   };
-
-  const refreshUser = useCallback(async () => {
-    if (token) {
-      await fetchUser(token);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
 
   return (
     <AuthContext.Provider

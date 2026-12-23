@@ -26,11 +26,11 @@ export default function AdminTicketsPage() {
 
     if (token) {
       loadTickets();
-      
-      // Auto-refresh tickets every 5 seconds
+
+      // Auto-refresh tickets every 20 seconds; paused while the tab is hidden.
       interval = setInterval(() => {
-        loadTickets(false);
-      }, 5000);
+        if (!document.hidden) loadTickets(false);
+      }, 20000);
     }
 
     return () => {
@@ -83,7 +83,7 @@ export default function AdminTicketsPage() {
     <div>
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-white mb-1">Support Tickets</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#eef1f7] mb-1">Support Tickets</h1>
           <p className="text-text-secondary">Manage and respond to user inquiries</p>
         </div>
       </div>
@@ -94,7 +94,6 @@ export default function AdminTicketsPage() {
             <thead className="text-xs text-text-secondary uppercase bg-surface-darker/50 border-b border-border-dark">
               <tr>
                 <th className="px-6 py-4 font-medium">Subject</th>
-                <th className="px-6 py-4 font-medium">User</th>
                 <th className="px-6 py-4 font-medium">Priority</th>
                 <th className="px-6 py-4 font-medium">Status</th>
                 <th className="px-6 py-4 font-medium">Date</th>
@@ -104,27 +103,25 @@ export default function AdminTicketsPage() {
             <tbody className="divide-y divide-border-dark">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center">
+                  <td colSpan={5} className="px-6 py-8 text-center">
                     <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
                   </td>
                 </tr>
               ) : tickets.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-8 text-center text-text-secondary">
+                  <td colSpan={5} className="px-6 py-8 text-center text-text-secondary">
                     No support tickets found
                   </td>
                 </tr>
               ) : (
                 tickets.map((ticket) => (
                   <tr key={ticket.id} className="hover:bg-surface-darker/50 transition-colors group cursor-pointer" onClick={() => router.push(`/admin/tickets/${ticket.id}`)}>
-                    <td className="px-6 py-4 hidden group-hover:-translate-y-px transition-transform">
-                      <p className="text-white font-medium truncate max-w-[250px]">{ticket.subject}</p>
-                    </td>
-                    <td className="px-6 py-4 table-cell group-hover:-translate-y-px transition-transform">
-                      {ticket.user_email}
+                    <td className="px-6 py-4">
+                      <p className="text-slate-900 dark:text-[#eef1f7] font-medium truncate max-w-[280px]">{ticket.subject}</p>
+                      <p className="text-xs text-text-secondary mt-0.5">{ticket.user_email}</p>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`capitalize ${getPriorityBadge(ticket.priority)}`}>
+                      <span className={`capitalize text-xs font-semibold ${getPriorityBadge(ticket.priority)}`}>
                         {ticket.priority}
                       </span>
                     </td>
@@ -142,9 +139,9 @@ export default function AdminTicketsPage() {
                           e.stopPropagation();
                           router.push(`/admin/tickets/${ticket.id}`);
                         }}
-                        className="text-primary hover:text-white transition-colors font-medium text-sm"
+                        className="text-primary hover:text-slate-900 dark:hover:text-white transition-colors font-medium text-sm cursor-pointer"
                       >
-                        View & Reply
+                        View &amp; Reply
                       </button>
                     </td>
                   </tr>

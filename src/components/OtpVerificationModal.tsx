@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { OTPOrder, otpApi } from '@/lib/api';
+import { getToken } from '@/lib/tokenStore';
 
 interface OtpVerificationModalProps {
   order: OTPOrder | null;
@@ -29,7 +30,7 @@ export default function OtpVerificationModal({
   const playArrivalChime = () => {
     if (audioPlayedRef.current) return;
     try {
-      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
@@ -42,7 +43,7 @@ export default function OtpVerificationModal({
       osc.start();
       osc.stop(audioCtx.currentTime + 0.5);
       audioPlayedRef.current = true;
-    } catch (e) {
+    } catch {
       console.warn('Audio chime playback omitted or unsupported');
     }
   };
@@ -68,7 +69,7 @@ export default function OtpVerificationModal({
 
     const interval = setInterval(async () => {
       try {
-        const token = localStorage.getItem('caryvn_token') || undefined;
+        const token = getToken() || undefined;
         const res = await otpApi.pollSms(order.id, token);
         if (res.data?.order) {
           onUpdate(res.data.order);
@@ -87,6 +88,19 @@ export default function OtpVerificationModal({
   useEffect(() => {
     setShowCancelConfirm(false);
   }, [order?.id]);
+
+  // Escape closes the dialog
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !order) return null;
 
@@ -113,7 +127,7 @@ export default function OtpVerificationModal({
     setIsCanceling(true);
     setCancelError(null);
     try {
-      const token = localStorage.getItem('caryvn_token') || undefined;
+      const token = getToken() || undefined;
       const res = await otpApi.cancelOrder(order.id, token);
       if (res.error) {
         setCancelError(res.error);
@@ -122,8 +136,8 @@ export default function OtpVerificationModal({
         onUpdate(res.data.order);
         onClose();
       }
-    } catch (err: any) {
-      setCancelError(err.message || 'Failed to cancel order');
+    } catch (err) {
+      setCancelError((err instanceof Error ? err.message : '') || 'Failed to cancel order');
     } finally {
       setIsCanceling(false);
     }
@@ -141,12 +155,23 @@ export default function OtpVerificationModal({
   const secondsUntilCancel = Math.max(0, 120 - secondsElapsed);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 max-w-lg w-full text-center ring-1 ring-black/5 animate-in zoom-in-95 duration-150 relative">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${order.service_name} verification number ${order.phone_number}`}
+        className="bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 max-w-lg w-full text-center ring-1 ring-black/5 animate-in zoom-in-95 duration-150 relative"
+      >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
+          aria-label="Close verification dialog"
           className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
